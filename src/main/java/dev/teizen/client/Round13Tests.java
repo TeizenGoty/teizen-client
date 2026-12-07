@@ -769,8 +769,8 @@ final class Round13Tests {
             case 791 -> {
                 if (!after(5)) return true;
                 BlockPos b = mc.player.blockPosition();
+                apBase = b;
                 cmd("fill " + (b.getX() - 2) + " " + (b.getY() + 1) + " " + (b.getZ() - 2) + " " + (b.getX() + 2) + " " + (b.getY() + 80) + " " + (b.getZ() + 2) + " air");
-                tp(b.getX() + 0.5, b.getY() + 78, b.getZ() + 0.5);
                 Fly fly = get(Fly.class);
                 fly.setting("modus").setText("kreativ");
                 fly.setting("tempo").setNumber(4);
@@ -780,8 +780,14 @@ final class Round13Tests {
                 next();
             }
             case 792 -> {
+                if (!after(10)) return true;
+                tp(apBase.getX() + 0.5, apBase.getY() + 70, apBase.getZ() + 0.5);
+                next();
+            }
+            case 793 -> {
                 // Runde 0: Shift gedrückt halten; Runde 1: Umschalt-Schleichen (Taste einmal tippen = an, nochmal = aus)
                 if (!after(20)) return true;
+                mc.player.getAbilities().flying = true; // wie 2x Leertaste
                 boolean toggle = flyRound == 1;
                 mc.options.toggleCrouch().set(toggle);
                 mc.options.keyShift.setDown(true);
@@ -789,28 +795,29 @@ final class Round13Tests {
                 d1 = mc.player.getY();
                 next();
             }
-            case 793 -> {
+            case 794 -> {
                 if (!after(10)) return true;
                 boolean toggle = flyRound == 1;
                 double sank = d1 - mc.player.getY();
-                // loslassen bzw. nochmal tippen
                 if (toggle) { mc.options.keyShift.setDown(true); mc.options.keyShift.setDown(false); }
                 else mc.options.keyShift.setDown(false);
-                SelfTest.log2("Fly-Shift " + (toggle ? "umschalten" : "halten") + ": gesunken=" + String.format(Locale.ROOT, "%.2f", sank) + " shiftNochUnten=" + mc.options.keyShift.isDown());
+                SelfTest.log2("Fly-Shift " + (toggle ? "umschalten" : "halten") + ": gesunken=" + String.format(Locale.ROOT, "%.2f", sank)
+                        + " flying=" + mc.player.getAbilities().flying + " shiftNochUnten=" + mc.options.keyShift.isDown());
                 next();
             }
-            case 794 -> {
+            case 795 -> {
                 if (!after(10)) return true;
                 d1 = mc.player.getY();
                 next();
             }
-            case 795 -> {
+            case 796 -> {
                 if (!after(20)) return true;
                 boolean toggle = flyRound == 1;
                 double after = d1 - mc.player.getY();
                 result("Fly Shift " + (toggle ? "umschalten" : "halten") + ": nach dem Loslassen noch gesunken " + String.format(Locale.ROOT, "%.2f", after) + " " + ok(after < 0.5));
                 SelfTest.log2("Fly-Shift-Stop " + (toggle ? "umschalten" : "halten") + ": nachher=" + String.format(Locale.ROOT, "%.2f", after)
-                        + " shift=" + mc.options.keyShift.isDown() + " flying=" + mc.player.getAbilities().flying + " wiederAn=" + get(Fly.class).flyRestored + " vy=" + String.format(Locale.ROOT, "%.3f", mc.player.getDeltaMovement().y));
+                        + " shift=" + mc.options.keyShift.isDown() + " flying=" + mc.player.getAbilities().flying + " wiederAn=" + get(Fly.class).flyRestored
+                        + " vy=" + String.format(Locale.ROOT, "%.3f", mc.player.getDeltaMovement().y));
                 if (flyRound++ == 0) { SelfTest.jump(792); return true; }
                 mc.options.toggleCrouch().set(false);
                 mc.options.keyShift.setDown(false);
