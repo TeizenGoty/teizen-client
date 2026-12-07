@@ -167,6 +167,7 @@ final class Round13Tests {
     private static BlockPos brushPos, wrongTop, apBase;
     private static boolean ncWasSpec;
     private static int flyRound, treeLogs0;
+    private static String atlasId;
     private static void cmd(String c) { SelfTest.cmd2(c); }
     private static boolean after(int t) { return SelfTest.after2(t); }
     private static int local() { return SelfTest.local(); }
@@ -870,6 +871,30 @@ final class Round13Tests {
                         + " " + ok(left <= 0 && house == 4 && got >= treeLogs0 - 2));
                 SelfTest.log2("TreeBot-Test: vorher=" + treeLogs0 + " uebrig=" + left + " eingesammelt=" + got + " haus=" + house + " gepflanzt=" + tb.planted + " status=" + tb.info());
                 off(tb);
+                next();
+            }
+            // ------------------------------------------------ Seed Atlas: deine Einstellung bleibt nach Neu-Betreten
+            case 800 -> {
+                if (!after(40)) return true;
+                if (!dev.teizen.client.compat.SeedMapCompat.seedAtlas()) { result("Seed Atlas merken: Seed Atlas fehlt"); SelfTest.jump(730); return true; }
+                SelfTest.log2("SeedAtlas-API: " + dev.teizen.client.compat.SeedMapCompat.atlasConfigMethods());
+                String id = dev.teizen.client.compat.SeedMapCompat.atlasFirstMarker();
+                atlasId = id;
+                // wie wenn du im Menü von Seed Atlas eine Markierung ausschaltest
+                dev.teizen.client.compat.SeedMapCompat.atlasSetMarker(id, false);
+                boolean read = Boolean.FALSE.equals(dev.teizen.client.compat.SeedMapCompat.atlasMarkerOn(id));
+                dev.teizen.client.compat.SeedMapCompat.atlasSnapshot();
+                Boolean saved = dev.teizen.client.compat.SeedMapCompat.savedMarkers.get(id);
+                // wie ein Zurücksetzen beim Neu-Betreten
+                dev.teizen.client.compat.SeedMapCompat.atlasShowAll();
+                boolean resetOn = Boolean.TRUE.equals(dev.teizen.client.compat.SeedMapCompat.atlasMarkerOn(id));
+                int n = dev.teizen.client.compat.SeedMapCompat.atlasRestore();
+                Boolean after = dev.teizen.client.compat.SeedMapCompat.atlasMarkerOn(id);
+                result("Seed Atlas merken: " + id + " aus gelesen=" + yes(read) + ", gemerkt=" + saved + ", nach Reset an=" + yes(resetOn) + ", nach Wiederherstellen=" + after
+                        + " (" + n + " Markierungen, " + dev.teizen.client.compat.SeedMapCompat.stateApi + ") " + ok(read && Boolean.FALSE.equals(saved) && Boolean.FALSE.equals(after)));
+                SelfTest.log2("SeedAtlas-Merken: id=" + id + " gelesen=" + read + " gemerkt=" + saved + " resetAn=" + resetOn + " danach=" + after + " n=" + n + " api=" + dev.teizen.client.compat.SeedMapCompat.stateApi);
+                dev.teizen.client.compat.SeedMapCompat.atlasSetMarker(id, true);
+                dev.teizen.client.compat.SeedMapCompat.atlasSnapshot();
                 SelfTest.jump(730);
             }
             // ------------------------------------------------ Neues Menü: AutoMine rechts, Kategorie Abbau, Schalter per Klick

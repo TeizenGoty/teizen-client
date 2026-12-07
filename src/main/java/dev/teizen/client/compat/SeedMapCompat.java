@@ -137,6 +137,127 @@ public final class SeedMapCompat {
         }
     }
 
+    // ------------------------------------------------------------ Einstellungen von Seed Atlas merken
+
+    /** Gemerkter Zustand: layer, structures und je Markierung an/aus (wird in der Teizen-Config gespeichert). */
+    public static Boolean savedLayer, savedStructures;
+    public static final java.util.Map<String, Boolean> savedMarkers = new java.util.LinkedHashMap<>();
+    /** Erst merken, wenn nach dem Betreten wiederhergestellt wurde (sonst merkt man sich den zurückgesetzten Stand). */
+    private static long restoredAt = -1;
+    /** Für Selbsttest/Fehlersuche: wie der Zustand gelesen wird. */
+    public static String stateApi = "";
+
+    private static Object atlasConfig() throws Exception {
+        Class<?> st = Class.forName("org.seedatlas.xaero.config.SeedAtlasClientState");
+        return st.getMethod("config").invoke(null);
+    }
+
+    private static Object call0(Object o, String name) {
+        try { var m = o.getClass().getMethod(name); m.setAccessible(true); return m.invoke(o); } catch (Throwable t) { return null; }
+    }
+
+    /** Ist diese Markierung an? null = nicht lesbar. */
+    private static Boolean markerOn(Object cfg, String id) {
+        Class<?> st;
+        try { st = Class.forName("org.seedatlas.xaero.config.SeedAtlasClientState"); } catch (Throwable t) { return null; }
+        for (String n : new String[]{"isMarkerEnabled", "markerEnabled", "getMarkerEnabled"}) {
+            try { Object r = st.getMethod(n, String.class).invoke(null, id); if (r instanceof Boolean b) { stateApi = "State." + n; return b; } } catch (Throwable ignored) {}
+            try { Object r = cfg.getClass().getMethod(n, String.class).invoke(cfg, id); if (r instanceof Boolean b) { stateApi = "Config." + n; return b; } } catch (Throwable ignored) {}
+        }
+        // eine Liste/Map der Markierungen in der Config
+        for (var m : cfg.getClass().getMethods()) {
+            if (m.getParameterCount() != 0 || !m.getName().toLowerCase(java.util.Locale.ROOT).contains("marker")) continue;
+            try {
+                Object v = m.invoke(cfg);
+                if (v instanceof java.util.Map<?, ?> map) {
+                    Object b = map.get(id);
+                    if (b instanceof Boolean bb) { stateApi = "Config." + m.getName() + "(Map)"; return bb; }
+                    for (var e : map.entrySet()) if (String.valueOf(e.getKey()).equalsIgnoreCase(id) && e.getValue() instanceof Boolean bb) { stateApi = "Config." + m.getName() + "(Map)"; return bb; }
+                    stateApi = "Config." + m.getName() + "(Map, fehlt=an)";
+                    return !map.containsKey(id) || !(map.get(id) instanceof Boolean) || (Boolean) map.get(id);
+                }
+                if (v instanceof java.util.Collection<?> c) {
+                    boolean has = false;
+                    for (Object o : c) if (String.valueOf(o).equalsIgnoreCase(id) || (o instanceof Enum<?> en && en.name().equalsIgnoreCase(id))) has = true;
+                    boolean disabled = m.getName().toLowerCase(java.util.Locale.ROOT).contains("disabled") || m.getName().toLowerCase(java.util.Locale.ROOT).contains("hidden");
+                    stateApi = "Config." + m.getName() + "(Liste" + (disabled ? ", aus" : "") + ")";
+                    return disabled != has;
+                }
+            } catch (Throwable ignored) {}
+        }
+        return null;
+    }
+
+    @SuppressWarnings({"rawtypes"})
+    private static java.util.List<String> markerIds() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        try {
+            Class mt = Class.forName("org.seedatlas.xaero.config.MarkerType");
+            for (Object m : mt.getEnumConstants()) out.add((String) mt.getMethod("id").invoke(m));
+        } catch (Throwable ignored) {}
+        return out;
+    }
+
+    /** Selbsttest: Markierung lesen / setzen, Methoden der Config auflisten. */
+    public static Boolean atlasMarkerOn(String id) { try { return markerOn(atlasConfig(), id); } catch (Throwable t) { return null; } }
+    public static void atlasSetMarker(String id, boolean on) {
+        try { Class.forName("org.seedatlas.xaero.config.SeedAtlasClientState").getMethod("setMarkerEnabled", String.class, boolean.class).invoke(null, id, on); } catch (Throwable ignored) {}
+    }
+    public static String atlasFirstMarker() { var l = markerIds(); return l.isEmpty() ? null : l.get(l.size() > 3 ? 3 : 0); }
+    public static String atlasConfigMethods() {
+        try {
+            Object cfg = atlasConfig();
+            StringBuilder b = new StringBuilder(cfg.getClass().getName() + ":");
+            for (var m : cfg.getClass().getMethods()) if (m.getDeclaringClass() == cfg.getClass()) b.append(' ').append(m.getName()).append('/').append(m.getParameterCount()).append("->").append(m.getReturnType().getSimpleName());
+            return b.toString();
+        } catch (Throwable t) { return "keine Config: " + t; }
+    }
+
+    /** Aktuellen Zustand von Seed Atlas merken. @return true wenn sich etwas geändert hat */
+    public static boolean atlasSnapshot() {
+        if (!seedAtlas()) return false;
+        try {
+            Object cfg = atlasConfig();
+            Boolean layer = (Boolean) call0(cfg, "layerEnabled"), str = (Boolean) call0(cfg, "structuresEnabled");
+            java.util.Map<String, Boolean> mk = new java.util.LinkedHashMap<>();
+            for (String id : markerIds()) { Boolean b = markerOn(cfg, id); if (b != null) mk.put(id, b); }
+            boolean changed = !java.util.Objects.equals(layer, savedLayer) || !java.util.Objects.equals(str, savedStructures) || !mk.equals(savedMarkers);
+            if (changed) {
+                savedLayer = layer;
+                savedStructures = str;
+                savedMarkers.clear();
+                savedMarkers.putAll(mk);
+            }
+            return changed;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** Gemerkten Zustand wieder einstellen. @return Anzahl gesetzter Markierungen, -1 = nichts gemerkt */
+    public static int atlasRestore() {
+        if (!seedAtlas() || (savedLayer == null && savedStructures == null && savedMarkers.isEmpty())) return -1;
+        try {
+            Class<?> st = Class.forName("org.seedatlas.xaero.config.SeedAtlasClientState");
+            if (savedLayer != null) st.getMethod("setLayerEnabled", boolean.class).invoke(null, savedLayer);
+            if (savedStructures != null) st.getMethod("setStructuresEnabled", boolean.class).invoke(null, savedStructures);
+            Method setMarker = st.getMethod("setMarkerEnabled", String.class, boolean.class);
+            int n = 0;
+            for (var e : savedMarkers.entrySet()) { setMarker.invoke(null, e.getKey(), e.getValue()); n++; }
+            return n;
+        } catch (Throwable t) {
+            TeizenClient.LOG.warn("Seed Atlas: Einstellungen wiederherstellen ging nicht", t);
+            return -1;
+        }
+    }
+
+    /** Jede Sekunde: Änderungen, die du in Seed Atlas machst, merken (erst ein paar Sekunden nach dem Wiederherstellen). */
+    public static void atlasWatch() {
+        if (!seedAtlas() || mc.player == null || restoredAt < 0) return;
+        if (System.currentTimeMillis() - restoredAt < 4000) return;
+        if (atlasSnapshot()) dev.teizen.client.core.Config.save();
+    }
+
     private static String autoWorld;
     /** Für Selbsttest/Meldung: was die automatische Übergabe zuletzt gemacht hat. */
     public static String autoInfo = "";
@@ -155,8 +276,12 @@ public final class SeedMapCompat {
         dev.teizen.client.core.Seed.fetch(sd -> {
             if (sd == null) { autoWorld = null; return; }
             if (clientCommand("seedatlas seed " + sd)) givenAtlas = sd;
-            int n = atlasShowAll();
-            autoInfo = "Seed " + sd + ", " + n + " Markierungen an";
+            // deine eigenen Einstellungen wiederherstellen; nur beim allerersten Mal (noch nichts gemerkt) alles an
+            int n = atlasRestore();
+            String how = "deine Einstellungen (" + n + " Markierungen)";
+            if (n < 0) { n = atlasShowAll(); how = n + " Markierungen an (erstes Mal)"; atlasSnapshot(); dev.teizen.client.core.Config.save(); }
+            restoredAt = System.currentTimeMillis();
+            autoInfo = "Seed " + sd + ", " + how;
             TeizenClient.LOG.info("Seed Atlas automatisch: " + autoInfo);
         });
     }

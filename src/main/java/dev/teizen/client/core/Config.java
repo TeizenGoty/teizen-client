@@ -70,6 +70,15 @@ public final class Config {
             root.addProperty("toggleSoundName", Module.soundName);
             root.addProperty("toggleSoundV2", true);
             root.addProperty("noclipV2", true);
+            {
+                var sa = new com.google.gson.JsonObject();
+                if (dev.teizen.client.compat.SeedMapCompat.savedLayer != null) sa.addProperty("layer", dev.teizen.client.compat.SeedMapCompat.savedLayer);
+                if (dev.teizen.client.compat.SeedMapCompat.savedStructures != null) sa.addProperty("structures", dev.teizen.client.compat.SeedMapCompat.savedStructures);
+                var mk = new com.google.gson.JsonObject();
+                for (var e : dev.teizen.client.compat.SeedMapCompat.savedMarkers.entrySet()) mk.addProperty(e.getKey(), e.getValue());
+                sa.add("markers", mk);
+                root.add("seedAtlas", sa);
+            }
             if (dev.teizen.client.modules.NoClip.savedPrev != null) root.addProperty("noclipPrev", dev.teizen.client.modules.NoClip.savedPrev);
             root.addProperty("menuKlick", dev.teizen.client.gui.Clicks.current);
             root.addProperty("merken", Restore.enabled);
@@ -102,6 +111,13 @@ public final class Config {
             if (root.has("toggleSound")) Module.sound = root.get("toggleSound").getAsBoolean();
             if (root.has("toggleSoundName")) Module.soundName = root.get("toggleSoundName").getAsString();
             dev.teizen.client.modules.NoClip.savedPrev = root.has("noclipPrev") ? root.get("noclipPrev").getAsString() : null;
+            if (root.has("seedAtlas") && root.get("seedAtlas").isJsonObject()) {
+                var sa = root.getAsJsonObject("seedAtlas");
+                dev.teizen.client.compat.SeedMapCompat.savedLayer = sa.has("layer") ? sa.get("layer").getAsBoolean() : null;
+                dev.teizen.client.compat.SeedMapCompat.savedStructures = sa.has("structures") ? sa.get("structures").getAsBoolean() : null;
+                dev.teizen.client.compat.SeedMapCompat.savedMarkers.clear();
+                if (sa.has("markers")) for (var e : sa.getAsJsonObject("markers").entrySet()) dev.teizen.client.compat.SeedMapCompat.savedMarkers.put(e.getKey(), e.getValue().getAsBoolean());
+            }
             if (root.has("menuKlick")) dev.teizen.client.gui.Clicks.current = Math.max(0, Math.min(dev.teizen.client.gui.Clicks.NAMES.length - 1, root.get("menuKlick").getAsInt()));
             // alter Standard "klick" (Minecraft-Knopf) -> einmalig auf den neuen Pop umstellen
             if (!root.has("toggleSoundV2")) { if (Module.soundName.equals("klick")) Module.soundName = "teizen"; }
