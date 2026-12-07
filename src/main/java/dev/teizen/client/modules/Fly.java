@@ -199,7 +199,7 @@ public final class Fly extends Module {
         // Darum beim Fliegen mit Fallschutz höchstens 2.9 Blöcke pro Tick sinken.
         // Der Server bekommt manchmal ZWEI Pakete in einem seiner Ticks und zählt deren Fallhöhe zusammen. Darum pro
         // Paket höchstens MAX_DROP (zwei zusammen bleiben unter 3 Blöcken = kein Schaden).
-        if (f != null && f.isEnabled() && f.noFall.on() && !Double.isNaN(sentY) && sentY - p.getY() > MAX_DROP && !p.isFallFlying()) {
+        if (f != null && f.isEnabled() && f.noFall.on() && !Double.isNaN(sentY) && sentY - p.getY() > MAX_DROP + 0.01 && !p.isFallFlying()) {
             p.setPos(p.getX(), sentY - MAX_DROP, p.getZ());
             p.setDeltaMovement(p.getDeltaMovement().x, Math.max(p.getDeltaMovement().y, -MAX_DROP), p.getDeltaMovement().z);
         }
@@ -226,10 +226,12 @@ public final class Fly extends Module {
         // mit dem Streitkolben geht bei einem echten Sturz ohne Fly.
         boolean flyWants = f != null && (f.noFall.on() || dipPacket) && (f.isEnabled() || f.guardUntilGround);
         // nie beim Elytra-Gleiten ("am Boden" würde das Gleiten beim Server beenden)
-        if (noFallWants && sentY - p.getY() > MAX_DROP && mc.level.noCollision(p, p.getBoundingBox().move(0, sentY - MAX_DROP - p.getY(), 0))) {
-            // schneller Sturz -> bremsen, sonst Schaden (zwei Pakete in einem Server-Tick zählen zusammen)
+        if (noFallWants && sentY - p.getY() > MAX_DROP + 0.01 && mc.level.noCollision(p, p.getBoundingBox().move(0, sentY - MAX_DROP - p.getY(), 0))) {
+            // schneller Sturz -> bremsen, sonst Schaden (zwei Pakete in einem Server-Tick zählen zusammen).
+            // Nur begrenzen, nie auf -1.45 SETZEN: sonst bleibt der Schwung beim Fliegen für immer (nach dem
+            // Loslassen von Shift sank man weiter, 1.45 Blöcke pro Tick, ohne zu stoppen).
             p.setPos(p.getX(), sentY - MAX_DROP, p.getZ());
-            p.setDeltaMovement(p.getDeltaMovement().x, -MAX_DROP, p.getDeltaMovement().z);
+            p.setDeltaMovement(p.getDeltaMovement().x, Math.max(p.getDeltaMovement().y, -MAX_DROP), p.getDeltaMovement().z);
         }
         if ((flyWants || noFallWants) && !p.isCreative() && !p.isSpectator() && !p.isFallFlying() && falling) {
             p.setOnGround(true);
