@@ -40,6 +40,7 @@ public final class ModuleManager {
         // Abbau
         add(new XRay());
         add(new AutoMine());
+        add(new TreeBot());
         add(new Nuker());
         add(new AutoTool());
         add(new SpawnerProtect());

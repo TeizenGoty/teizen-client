@@ -155,10 +155,10 @@ public final class Commands {
                 fc.teleportHere();
             }
             case "tree", "baum", "trees", "baeume" -> {
-                AutoMine m = mm.get(AutoMine.class);
-                if (a.length >= 2 && (a[1].equalsIgnoreCase("stop") || a[1].equalsIgnoreCase("aus"))) { m.setEnabled(false); Chat.info("TreeBot §caus"); return; }
-                m.startFarm("oak_log,spruce_log,birch_log,jungle_log,acacia_log,dark_oak_log,mangrove_log,cherry_log,pale_oak_log", false);
-                Chat.ok("TreeBot: fällt Bäume in der Nähe. Stop: §f///tree stop");
+                var tb = mm.get(dev.teizen.client.modules.TreeBot.class);
+                if (a.length >= 2 && (a[1].equalsIgnoreCase("stop") || a[1].equalsIgnoreCase("aus"))) { tb.setEnabled(false); Chat.info("TreeBot §caus"); return; }
+                tb.setEnabled(true);
+                Chat.info("Stop: §f///tree stop");
                 Config.save();
             }
             case "farm" -> {

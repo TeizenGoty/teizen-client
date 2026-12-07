@@ -166,7 +166,7 @@ final class Round13Tests {
 
     private static BlockPos brushPos, wrongTop, apBase;
     private static boolean ncWasSpec;
-    private static int flyRound;
+    private static int flyRound, treeLogs0;
     private static void cmd(String c) { SelfTest.cmd2(c); }
     private static boolean after(int t) { return SelfTest.after2(t); }
     private static int local() { return SelfTest.local(); }
@@ -824,6 +824,52 @@ final class Round13Tests {
                 mc.options.keyShift.setDown(false);
                 off(get(Fly.class));
                 off(get(NoFall.class));
+                next();
+            }
+            // ------------------------------------------------ TreeBot: 3 Bäume fällen, Holzhaus bleibt stehen
+            case 797 -> {
+                if (!after(10)) return true;
+                BlockPos b = mc.player.blockPosition();
+                int x = b.getX(), y = b.getY(), z = b.getZ();
+                apBase = b;
+                cmd("fill " + (x - 14) + " " + (y - 1) + " " + (z - 14) + " " + (x + 14) + " " + (y - 1) + " " + (z + 14) + " grass_block");
+                cmd("fill " + (x - 14) + " " + y + " " + (z - 14) + " " + (x + 14) + " " + (y + 30) + " " + (z + 14) + " air");
+                cmd("place feature minecraft:oak " + (x + 5) + " " + y + " " + z);
+                cmd("place feature minecraft:birch " + (x - 5) + " " + y + " " + (z + 4));
+                cmd("place feature minecraft:spruce " + x + " " + y + " " + (z - 7));
+                // "Holzhaus": Holzsäule mit Brettern, ohne Blätter -> muss stehen bleiben
+                cmd("fill " + (x + 8) + " " + y + " " + (z + 8) + " " + (x + 8) + " " + (y + 3) + " " + (z + 8) + " oak_log");
+                cmd("fill " + (x + 9) + " " + y + " " + (z + 8) + " " + (x + 10) + " " + (y + 3) + " " + (z + 8) + " oak_planks");
+                cmd("clear @s");
+                cmd("item replace entity @s hotbar.0 with minecraft:diamond_axe");
+                cmd("item replace entity @s hotbar.1 with minecraft:dirt 64");
+                cmd("item replace entity @s hotbar.2 with minecraft:oak_sapling 4");
+                next();
+            }
+            case 798 -> {
+                if (!after(30)) return true;
+                int logs = 0;
+                for (BlockPos p : BlockPos.betweenClosed(apBase.offset(-13, 0, -13), apBase.offset(13, 25, 13)))
+                    if (mc.level.getBlockState(p).is(net.minecraft.tags.BlockTags.LOGS)) logs++;
+                treeLogs0 = logs - 4;
+                on(get(TreeBot.class));
+                next();
+            }
+            case 799 -> {
+                TreeBot tb = get(TreeBot.class);
+                int left = 0;
+                for (BlockPos p : BlockPos.betweenClosed(apBase.offset(-13, 0, -13), apBase.offset(13, 25, 13)))
+                    if (mc.level.getBlockState(p).is(net.minecraft.tags.BlockTags.LOGS)) left++;
+                left -= 4; // Haus
+                if (left > 0 && tb.isEnabled() && !after(2400)) return true;
+                int house = 0;
+                for (int dy = 0; dy <= 3; dy++) if (mc.level.getBlockState(apBase.offset(8, dy, 8)).is(net.minecraft.world.level.block.Blocks.OAK_LOG)) house++;
+                int got = 0;
+                for (int i = 0; i < 36; i++) { var it = mc.player.getInventory().getItem(i); if (it.is(net.minecraft.tags.ItemTags.LOGS)) got += it.getCount(); }
+                result("TreeBot: Bäume vorher " + treeLogs0 + " Stämme, übrig " + Math.max(0, left) + ", eingesammelt " + got + ", Haus heil " + house + "/4, gepflanzt " + tb.planted
+                        + " " + ok(left <= 0 && house == 4 && got >= treeLogs0 - 2));
+                SelfTest.log2("TreeBot-Test: vorher=" + treeLogs0 + " uebrig=" + left + " eingesammelt=" + got + " haus=" + house + " gepflanzt=" + tb.planted + " status=" + tb.info());
+                off(tb);
                 SelfTest.jump(730);
             }
             // ------------------------------------------------ Neues Menü: AutoMine rechts, Kategorie Abbau, Schalter per Klick
