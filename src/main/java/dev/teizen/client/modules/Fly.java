@@ -240,8 +240,8 @@ public final class Fly extends Module {
         dipPacket = false;
         if (logPackets > 0) {
             logPackets--;
-            dev.teizen.client.TeizenClient.LOG.info(String.format(java.util.Locale.ROOT, "Fly-Paket: y=%.3f amBoden=%s vy=%.3f fallDist=%.2f",
-                    p.getY(), p.onGround(), p.getDeltaMovement().y, (double) p.fallDistance));
+            dev.teizen.client.TeizenClient.LOG.info(String.format(java.util.Locale.ROOT, "Fly-Paket: y=%.3f amBoden=%s vy=%.3f fallDist=%.2f fliegt=%s shift=%s nf=%s fw=%s float=%d",
+                    p.getY(), p.onGround(), p.getDeltaMovement().y, (double) p.fallDistance, p.getAbilities().flying, mc.options.keyShift.isDown(), noFallWants, flyWants, f == null ? -1 : f.floatStage));
         }
         sentY = p.getY();
     }

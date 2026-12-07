@@ -801,6 +801,7 @@ final class Round13Tests {
                 double sank = d1 - mc.player.getY();
                 if (toggle) { mc.options.keyShift.setDown(true); mc.options.keyShift.setDown(false); }
                 else mc.options.keyShift.setDown(false);
+                Fly.logPackets = 8;
                 SelfTest.log2("Fly-Shift " + (toggle ? "umschalten" : "halten") + ": gesunken=" + String.format(Locale.ROOT, "%.2f", sank)
                         + " flying=" + mc.player.getAbilities().flying + " shiftNochUnten=" + mc.options.keyShift.isDown());
                 next();
