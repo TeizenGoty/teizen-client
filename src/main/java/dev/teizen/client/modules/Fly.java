@@ -46,6 +46,7 @@ public final class Fly extends Module {
         if (!inGame()) return;
         hadMayfly = mc.player.getAbilities().mayfly;
         baseY = Double.NaN;
+        wasFlying = false;
         if (special()) return;
         // schon in der Luft? Dann gleich fliegen, damit man nicht runterfällt
         if (!mc.player.onGround()) mc.player.getAbilities().flying = true;
@@ -72,6 +73,10 @@ public final class Fly extends Module {
         if (special()) { tickSpecial(a); return; }
         a.mayfly = true;
         if (!doubleJump.on()) a.flying = true;
+        // Fliegen wurde ausgeschaltet, ohne dass du 2x Leertaste gedrückt hast (z.B. vom Spiel, weil es beim
+        // Runtergehen kurz "am Boden" dachte, oder vom Server) und du bist nicht wirklich am Boden -> weiterfliegen.
+        // Sonst fällt man nach dem Runterfliegen einfach weiter (gebremst auf 1.45 Blöcke pro Tick).
+        if (wasFlying && !a.flying && !mc.options.keyJump.isDown() && !reallyOnGround()) { a.flying = true; flyRestored++; }
         // Minecraft verdoppelt beim Sprinten selbst -> den Rest hier dazu
         // nur wenn die Sprint-Taste WIRKLICH gedrückt ist (sonst war man zufällig schnell: Sprint vom Boden mitgenommen,
         // 2x W getippt oder AutoSprint)
@@ -86,10 +91,12 @@ public final class Fly extends Module {
             mc.player.setDeltaMovement(dv.x, Math.max(dv.y, 0.8), dv.z);
         }
         if (!a.flying) {
+            wasFlying = false;
             // nicht am Fliegen (z.B. nach 2x Leertaste in der Luft): Fallschaden verhindert beforeSendPosition
             if (noFall.on()) mc.player.fallDistance = 0;
             return;
         }
+        wasFlying = true;
         var p = mc.player;
         var v = p.getDeltaMovement();
         // Tempo begrenzen: sonst setzt der Server dich zurück ("buggt", plötzlich woanders)
@@ -322,6 +329,16 @@ public final class Fly extends Module {
             if (!lavaOnly || fs.is(net.minecraft.tags.FluidTags.LAVA)) return true;
         }
         return false;
+    }
+
+    private boolean wasFlying;
+    /** Selbsttest: so oft wurde das Fliegen wieder eingeschaltet. */
+    public int flyRestored;
+
+    /** Steht der Spieler wirklich auf einem Block (nicht nur "am Boden" fürs Paket)? */
+    private boolean reallyOnGround() {
+        var p = mc.player;
+        return !mc.level.noCollision(p, p.getBoundingBox().move(0, -0.05, 0));
     }
 
     private static boolean groundSpoofed;

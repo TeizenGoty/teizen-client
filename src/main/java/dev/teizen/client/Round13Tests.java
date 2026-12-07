@@ -810,7 +810,7 @@ final class Round13Tests {
                 double after = d1 - mc.player.getY();
                 result("Fly Shift " + (toggle ? "umschalten" : "halten") + ": nach dem Loslassen noch gesunken " + String.format(Locale.ROOT, "%.2f", after) + " " + ok(after < 0.5));
                 SelfTest.log2("Fly-Shift-Stop " + (toggle ? "umschalten" : "halten") + ": nachher=" + String.format(Locale.ROOT, "%.2f", after)
-                        + " shift=" + mc.options.keyShift.isDown() + " flying=" + mc.player.getAbilities().flying + " vy=" + String.format(Locale.ROOT, "%.3f", mc.player.getDeltaMovement().y));
+                        + " shift=" + mc.options.keyShift.isDown() + " flying=" + mc.player.getAbilities().flying + " wiederAn=" + get(Fly.class).flyRestored + " vy=" + String.format(Locale.ROOT, "%.3f", mc.player.getDeltaMovement().y));
                 if (flyRound++ == 0) { SelfTest.jump(792); return true; }
                 mc.options.toggleCrouch().set(false);
                 mc.options.keyShift.setDown(false);
