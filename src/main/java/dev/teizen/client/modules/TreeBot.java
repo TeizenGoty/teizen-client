@@ -36,6 +36,8 @@ public final class TreeBot extends Module {
     /** Gecachte Baum-Prüfung je Stamm-Block (Tick der Prüfung, Ergebnis). */
     private final Map<BlockPos, long[]> treeCache = new HashMap<>();
     private int replantCd;
+    /** Der Baum, der gerade gefällt wird: erst wenn er ganz weg ist, kommt der nächste dran. */
+    private Set<BlockPos> current = new HashSet<>();
     /** Für den Selbsttest. */
     public int planted;
 
@@ -51,8 +53,10 @@ public final class TreeBot extends Module {
         treeCache.clear();
         planted = 0;
         AutoMine m = miner();
-        m.targetFilter = onlyTrees.on() ? this::isTreeLog : null;
+        current = new HashSet<>();
+        m.targetFilter = this::allowed;
         m.onFarmBreak = this::broke;
+        m.nearestFirst = true;
         m.startFarm(LOGS, false);
         Chat.ok("TreeBot: fällt Bäume in der Nähe. Für hohe Bäume Erde oder Cobblestone mitnehmen (zum Hochbauen).");
     }
@@ -62,6 +66,7 @@ public final class TreeBot extends Module {
         AutoMine m = miner();
         m.targetFilter = null;
         m.onFarmBreak = null;
+        m.nearestFirst = false;
         if (m.isEnabled() && m.farmMode) m.setEnabled(false);
         bases.clear();
     }
@@ -72,9 +77,37 @@ public final class TreeBot extends Module {
         AutoMine m = miner();
         // AutoMine wurde woanders ausgeschaltet -> TreeBot auch aus
         if (!m.isEnabled() || !m.farmMode) { setEnabled(false); return; }
-        m.targetFilter = onlyTrees.on() ? this::isTreeLog : null;
+        m.targetFilter = this::allowed;
         if (mc.player.tickCount % 200 == 0) treeCache.clear();
+        // gerade angefangener Baum: alle seine Stämme merken
+        BlockPos t = m.currentTarget();
+        if (t != null && !current.contains(t) && isLog(mc.level.getBlockState(t))) current = trunk(t);
+        current.removeIf(p -> !isLog(mc.level.getBlockState(p)));
         if (replant.on()) replantTick();
+    }
+
+    /** Darf AutoMine diesen Stamm als nächstes nehmen? Erst den angefangenen Baum ganz fertig machen. */
+    private boolean allowed(BlockPos p) {
+        if (!current.isEmpty()) return current.contains(p);
+        return !onlyTrees.on() || isTreeLog(p);
+    }
+
+    /** Alle verbundenen Stämme (auch schräg, z.B. Akazie). */
+    private Set<BlockPos> trunk(BlockPos start) {
+        Set<BlockPos> seen = new HashSet<>();
+        ArrayDeque<BlockPos> q = new ArrayDeque<>();
+        q.add(start.immutable());
+        seen.add(start.immutable());
+        while (!q.isEmpty() && seen.size() < 300) {
+            BlockPos p = q.poll();
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dz = -1; dz <= 1; dz++) {
+                        BlockPos n = p.offset(dx, dy, dz);
+                        if (isLog(mc.level.getBlockState(n)) && seen.add(n.immutable())) q.add(n.immutable());
+                    }
+        }
+        return seen;
     }
 
     // ------------------------------------------------------------ Was ist ein Baum?

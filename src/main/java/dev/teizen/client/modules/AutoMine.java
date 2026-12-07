@@ -122,6 +122,8 @@ public final class AutoMine extends Module {
     public java.util.function.Predicate<BlockPos> targetFilter;
     /** Wird bei jedem selbst abgebauten Block im Farm-Modus gerufen (TreeBot: Stamm merken zum Nachpflanzen). */
     public java.util.function.Consumer<BlockPos> onFarmBreak;
+    /** Einfach das nächste Ziel nehmen (TreeBot), statt große Adern zu bevorzugen. */
+    public boolean nearestFirst;
 
     /** Farm-Modus: wo zuletzt selbst abgebaut wurde (Position, Tick) – nur dort liegende Drops werden eingesammelt. */
     private final java.util.ArrayDeque<long[]> recentBreaks = new java.util.ArrayDeque<>();
@@ -467,7 +469,7 @@ public final class AutoMine extends Module {
         list.removeIf(p -> failed.getOrDefault(p, 0) >= 2 || (targetFilter != null && !targetFilter.test(p)));
         if (list.isEmpty()) return false;
         // große Adern zuerst: Weg geteilt durch Adergröße (4er-Ader in 10 m schlägt Einzelblock in 5 m)
-        Map<BlockPos, Integer> vein = veinSizes(list);
+        Map<BlockPos, Integer> vein = nearestFirst ? new HashMap<>() : veinSizes(list);
         list.sort(Comparator.comparingDouble(p -> Math.sqrt(p.distSqr(me) + Math.abs(p.getY() - me.getY()) * 6)
                 / Math.min(vein.getOrDefault(p, 1), 8)));
         target = list.get(0);
