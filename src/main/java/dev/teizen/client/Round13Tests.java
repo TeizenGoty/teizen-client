@@ -736,6 +736,32 @@ final class Round13Tests {
                 SelfTest.log2("Taste-Speichern: system=" + dev.teizen.client.compat.K.SYSTEM + " gesetzt=" + test + " geladen=" + back);
                 nc.key = old;
                 dev.teizen.client.core.Config.save();
+                next();
+            }
+            // ------------------------------------------------ AntiLevitation: Levitation 5 -> bleibt unten
+            case 788 -> {
+                if (!after(5)) return true;
+                BlockPos b = mc.player.blockPosition();
+                cmd("fill " + (b.getX() - 2) + " " + (b.getY() - 1) + " " + (b.getZ() - 2) + " " + (b.getX() + 2) + " " + (b.getY() - 1) + " " + (b.getZ() + 2) + " stone");
+                cmd("fill " + (b.getX() - 2) + " " + b.getY() + " " + (b.getZ() - 2) + " " + (b.getX() + 2) + " " + (b.getY() + 12) + " " + (b.getZ() + 2) + " air");
+                on(get(AntiLevitation.class));
+                next();
+            }
+            case 789 -> {
+                if (!after(20)) return true;
+                d1 = mc.player.getY();
+                cmd("effect give @s minecraft:levitation 10 5");
+                next();
+            }
+            case 790 -> {
+                if (!after(40)) return true;
+                AntiLevitation al = get(AntiLevitation.class);
+                double rise = mc.player.getY() - d1;
+                boolean has = mc.player.hasEffect(net.minecraft.world.effect.MobEffects.LEVITATION);
+                result("AntiLevitation: gestiegen " + String.format(Locale.ROOT, "%.2f", rise) + " Blöcke, entfernt=" + al.removed + " " + ok(rise < 0.5 && al.removed > 0 && !has));
+                SelfTest.log2("AntiLevitation-Test: rise=" + rise + " removed=" + al.removed + " hatEffekt=" + has);
+                off(al);
+                cmd("effect clear @s");
                 SelfTest.jump(730);
             }
             // ------------------------------------------------ Neues Menü: AutoMine rechts, Kategorie Abbau, Schalter per Klick

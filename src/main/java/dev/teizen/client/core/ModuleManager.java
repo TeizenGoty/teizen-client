@@ -48,6 +48,7 @@ public final class ModuleManager {
         add(new Fly());
         add(new Speed());
         add(new NoFall());
+        add(new AntiLevitation());
         add(new Step());
         add(new FastSneak());
         add(new AutoSprint());
