@@ -90,6 +90,8 @@ public final class VerlustListe extends Module {
         save();
     }
 
+    private static String dimName(String d) { return d.contains("nether") ? "Nether" : d.contains("end") ? "End" : d.equals("overworld") ? "Oberwelt" : d; }
+
     public static int deaths() { load(); return DEATHS.size(); }
 
     public static List<ListScreen.Line> lines() {
@@ -101,7 +103,7 @@ public final class VerlustListe extends Module {
             long ago = Math.max(1, (System.currentTimeMillis() - o.get("zeit").getAsLong()) / 60000);
             String when = ago < 60 ? "vor " + ago + " min" : ago < 1440 ? "vor " + ago / 60 + " h" : "vor " + ago / 1440 + " Tagen";
             l.add(ListScreen.Line.head("Tod " + k++ + ": " + o.get("x").getAsInt() + " " + o.get("y").getAsInt() + " " + o.get("z").getAsInt()
-                    + " (" + o.get("dim").getAsString() + ") – " + when + " – Level " + o.get("xp").getAsInt()));
+                    + " (" + dimName(o.get("dim").getAsString()) + ") – " + when + " – Level " + o.get("xp").getAsInt()));
             for (var e : o.getAsJsonArray("items")) {
                 JsonObject it = e.getAsJsonObject();
                 ItemStack icon;

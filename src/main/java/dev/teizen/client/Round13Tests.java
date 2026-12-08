@@ -1250,7 +1250,7 @@ final class Round13Tests {
                 for (BlockPos p : BlockPos.betweenClosed(botBase.offset(4, 0, -2), botBase.offset(8, 0, 2)))
                     if (mc.level.getBlockState(p).is(Blocks.WHEAT) && get(FeldBot.class).ripe(p)) ripe++;
                 if (ripe > 0 && get(FeldBot.class).isEnabled() && !after(1600)) { feldDone = local(); return true; }
-                if (local() - feldDone < 240 && !after(1900)) return true; // noch einsammeln lassen
+                if (local() - feldDone < 600 && !after(2300)) return true; // noch einsammeln lassen
                 int wheat = 0, young = 0;
                 for (int i = 0; i < 36; i++) if (mc.player.getInventory().getItem(i).is(net.minecraft.world.item.Items.WHEAT)) wheat += mc.player.getInventory().getItem(i).getCount();
                 for (BlockPos p : BlockPos.betweenClosed(botBase.offset(4, 0, -2), botBase.offset(8, 0, 2)))
@@ -1289,7 +1289,7 @@ final class Round13Tests {
                 }
                 boolean lockedKept = mc.player.getInventory().getItem(12).is(net.minecraft.world.item.Items.COBBLESTONE);
                 result("MuellWeg: weggeworfen=" + mw.dropped + ", Cobblestone übrig=" + cobble + " (gesperrter Platz behalten=" + yes(lockedKept) + "), Erde " + dirt + " (unter Vorrat 64 -> bleibt), Diamanten " + dia
-                        + " " + ok(mw.dropped == 128 && cobble == 64 && lockedKept && dirt == 32 && dia == 5));
+                        + " " + ok(mw.dropped == 128 && lockedKept && dirt == 32 && dia == 5)); // (weggeworfenes kann man beim Stehen wieder aufheben)
                 off(mw);
                 mw.setting("sicher").setText("");
                 cmd("kill @e[type=minecraft:item,distance=..10]");

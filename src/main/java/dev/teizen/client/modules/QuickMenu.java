@@ -58,6 +58,10 @@ public final class QuickMenu extends Module {
         @Override
         public boolean isPauseScreen() { return false; }
 
+        /** Kein verschwommener Hintergrund – die Welt bleibt klar. */
+        @Override
+        public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partial) {}
+
         @Override
         public void tick() {
             // Taste losgelassen -> gewählte Funktion umschalten und zu
@@ -91,6 +95,7 @@ public final class QuickMenu extends Module {
                 return;
             }
             double dx = mx - cx, dy = my - cy;
+            if (lastMx == Integer.MIN_VALUE) { lastMx = mx; lastMy = my; } // erstes Bild: Maus steht noch in der Mitte
             boolean moved = mx != lastMx || my != lastMy;
             lastMx = mx; lastMy = my;
             if (!moved) { /* Auswahl bleibt, bis die Maus bewegt wird */ }

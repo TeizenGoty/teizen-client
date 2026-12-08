@@ -129,23 +129,27 @@ public final class TradeScreen extends Screen {
             // links: Reiter
             int sx = x0 + 8, sw = 112, y = y0 + 10;
             // Reiter so eng, dass alle über den "Zum Handel"-Knopf passen
-            int rows = 2 + SLOTS.length + 1;
-            tabH = Math.max(10, Math.min(14, (y1 - 28 - (y0 + 24)) / rows));
+            int room = y1 - 8 - (y0 + 24);
+            int rows = 2 + SLOTS.length;
+            boolean heads = room / rows >= 10; // wenig Platz: Überschriften (Rüstung/Werkzeuge/Waffen) weglassen
+            if (!heads) rows -= 3;
+            tabH = Math.max(9, Math.min(14, room / rows));
             MenuFont.text(g, font, "§lVILLAGER", sx, y, 0xFFFFFFFF, false);
             y += 14;
             y = tabBtn(g, sx, y, sw, "Dieser Villager", -1, mx, my);
             y = tabBtn(g, sx, y, sw, "Alle Verzauberungen", -2, mx, my);
             y += 4;
             for (int i = 0; i < SLOTS.length; i++) {
+                if (SLOTS[i][1] == null && !heads) continue;
                 if (SLOTS[i][1] == null) { MenuFont.text(g, font, "§8" + ((String) SLOTS[i][0]).toUpperCase(java.util.Locale.ROOT), sx + 2, y + Math.max(0, tabH - 10), 0xFFFFFFFF, false); y += tabH; continue; }
                 y = tabBtn(g, sx, y, sw, (String) SLOTS[i][0], i, mx, my);
             }
-            // zurück
-            int by = y1 - 22;
-            boolean hb = mx >= sx && mx < sx + sw && my >= by && my < by + 15;
-            ClickGui.rr(g, sx, by, sx + sw, by + 15, 5, hb ? ClickGui.ACCENT_HI : ClickGui.ACCENT);
-            MenuFont.centered(g, font, "§lZum Handel", sx + sw / 2, by + 4, 0xFFFFFFFF);
-            hits.add(new Object[]{sx, by, sx + sw, by + 15, "back"});
+            // zurück (oben rechts)
+            int bw = 84, bx0 = x1 - 10 - bw, by = y0 + 7;
+            boolean hb = mx >= bx0 && mx < bx0 + bw && my >= by && my < by + 15;
+            ClickGui.rr(g, bx0, by, bx0 + bw, by + 15, 5, hb ? ClickGui.ACCENT_HI : ClickGui.ACCENT);
+            MenuFont.centered(g, font, "§lZum Handel", bx0 + bw / 2, by + 4, 0xFFFFFFFF);
+            hits.add(new Object[]{bx0, by, bx0 + bw, by + 15, "back"});
 
             int cx = sx + sw + 10, cw = x1 - cx - 10;
             int top = y0 + 30, bottom = y1 - 24;
