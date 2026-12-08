@@ -90,6 +90,10 @@ public final class MuellWeg extends Module {
             String id = BuiltInRegistries.ITEM.getKey(st.getItem()).getPath();
             int t = total.getOrDefault(id, 0);
             if (t - st.getCount() < keep.integer()) continue;
+            // liegt dieses Zeug schon direkt bei dir am Boden (gerade weggeworfen und wieder aufgehoben)? -> erst weiterlaufen,
+            // sonst wirft er es endlos weg und hebt es wieder auf
+            final var item = st.getItem();
+            if (!mc.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, mc.player.getBoundingBox().inflate(2.5), e -> e.getItem().is(item)).isEmpty()) continue;
             int n = st.getCount();
             mc.gameMode.handleContainerInput(mc.player.inventoryMenu.containerId, dev.teizen.client.util.Inv.menuSlot(i), 1, ContainerInput.THROW, mc.player);
             dropped += n;
