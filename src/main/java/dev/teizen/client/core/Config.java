@@ -29,8 +29,24 @@ public final class Config {
         return FabricLoader.getInstance().getConfigDir().resolve("teizenclient.json");
     }
 
+    /** Standard-Einstellungen (vor dem Laden der Datei gemerkt) – für "Zurücksetzen". */
+    public static JsonObject DEFAULTS;
+
     public static void save() {
         try {
+            Files.writeString(file(), GSON.toJson(toJson()), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            TeizenClient.LOG.warn("Config konnte nicht gespeichert werden", e);
+        }
+    }
+
+    public static String pretty(JsonObject o) { return GSON.toJson(o); }
+
+    public static JsonObject parse(String s) { return GSON.fromJson(s, JsonObject.class); }
+
+    /** Alle Einstellungen als JSON (so wie in der Datei). */
+    public static JsonObject toJson() {
+        {
             JsonObject root = new JsonObject();
             JsonObject mods = new JsonObject();
             for (Module m : TeizenClient.modules().all()) {
@@ -87,18 +103,30 @@ public final class Config {
             root.add("eigeneSeeds", ms);
             root.add("profile", Profiles.toJson());
             root.add("hudPositionen", dev.teizen.client.gui.HudLayout.toJson());
-            Files.writeString(file(), GSON.toJson(root), StandardCharsets.UTF_8);
-        } catch (Exception e) {
-            TeizenClient.LOG.warn("Config konnte nicht gespeichert werden", e);
+            root.add("panik", dev.teizen.client.modules.PanicButton.toJson());
+            return root;
         }
     }
 
     public static void load() {
+        if (DEFAULTS == null) { try { DEFAULTS = toJson(); } catch (Throwable t) { TeizenClient.LOG.warn("Standard merken", t); } }
         Path f = file();
         if (!Files.exists(f)) return;
         try {
             JsonObject root = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), JsonObject.class);
             if (root == null) return;
+            apply(root, false);
+        } catch (Exception e) {
+            TeizenClient.LOG.warn("Config konnte nicht geladen werden", e);
+        }
+    }
+
+    /**
+     * Einstellungen übernehmen. live = gerade im Spiel (Profil laden / Zurücksetzen): Cheats gleich an/aus statt
+     * erst beim Betreten einer Welt.
+     */
+    public static void apply(JsonObject root, boolean live) {
+        try {
             boolean sameSystem = root.has("tastenSystem") && dev.teizen.client.compat.K.SYSTEM.equals(root.get("tastenSystem").getAsString());
             if (sameSystem && root.has("menuTasteNativ")) { int mk = root.get("menuTasteNativ").getAsInt(); if (mk >= 0) TeizenClient.menuKey = mk; }
             else if (root.has("menuTaste")) { int mk = dev.teizen.client.compat.K.fromGlfw(root.get("menuTaste").getAsInt()); if (mk >= 0) TeizenClient.menuKey = mk; }
@@ -124,6 +152,7 @@ public final class Config {
             if (root.has("eigeneSeeds")) for (var e : root.getAsJsonObject("eigeneSeeds").entrySet()) dev.teizen.client.core.Seed.MANUAL.put(e.getKey(), e.getValue().getAsLong());
             if (root.has("profile")) Profiles.fromJson(root.getAsJsonObject("profile"));
             if (root.has("hudPositionen")) dev.teizen.client.gui.HudLayout.fromJson(root.getAsJsonObject("hudPositionen"));
+            if (root.has("panik") && root.get("panik").isJsonObject()) dev.teizen.client.modules.PanicButton.fromJson(root.getAsJsonObject("panik"));
             if (root.has("freunde")) for (JsonElement e : root.getAsJsonArray("freunde")) Friends.add(e.getAsString());
             if (!root.has("funktionen")) return;
             JsonObject mods = root.getAsJsonObject("funktionen");
@@ -157,10 +186,12 @@ public final class Config {
                     }
                 }
                 // eingeschaltete Funktionen merken: beim ersten Betreten einer Welt wieder an (siehe Restore)
-                if (o.has("an") && o.get("an").getAsBoolean()) Restore.PENDING.add(m.name);
+                boolean an = o.has("an") && o.get("an").getAsBoolean();
+                if (live) { if (m.isEnabled() != an) m.setEnabled(an); }
+                else if (an) Restore.PENDING.add(m.name);
             }
         } catch (Exception e) {
-            TeizenClient.LOG.warn("Config konnte nicht geladen werden", e);
+            TeizenClient.LOG.warn("Config konnte nicht übernommen werden", e);
         }
     }
 }

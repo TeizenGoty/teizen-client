@@ -95,8 +95,6 @@ public final class ModuleManager {
         add(new LowHealthWarning());
         add(new ChunkFinder());
         add(new Chunks());
-        add(new TimeChanger());
-        add(new WeatherChanger());
         // Bauen
         add(new AutoBuild());
         add(new Scaffold());
@@ -121,7 +119,6 @@ public final class ModuleManager {
         add(new AutoMend());
         add(new AutoRescue());
         add(new NameProtect());
-        add(new SkinChanger());
         add(new AirJump());
         add(new AntiAFK());
         add(new AntiHunger());
@@ -142,6 +139,7 @@ public final class ModuleManager {
         add(new PopChams());
         add(new BreakIndicators());
         add(new FakePlayer());
+        add(new dev.teizen.client.gui.Design());
         add(new EntityOwner());
         add(new AutoBreed());
         add(new AutoSign());
@@ -191,7 +189,7 @@ public final class ModuleManager {
     public static boolean hideOp;
 
     /** Wird die Funktion im Menü / in der Übersicht gezeigt? */
-    public static boolean shown(Module m) { return !hideOp || !m.needsOp(); }
+    public static boolean shown(Module m) { return !(m instanceof dev.teizen.client.modules.FakePlayer) && !(m instanceof dev.teizen.client.gui.Design) && (!hideOp || !m.needsOp()); }
 
     /** Wie viele Funktionen gerade versteckt sind. */
     public int hiddenCount() {

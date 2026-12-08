@@ -212,7 +212,7 @@ final class Round11Tests {
             case 503 -> {
                 if (!after(10)) return;
                 Profiles.off(false);
-                dev.teizen.client.modules.PanicButton.panic();
+                dev.teizen.client.modules.PanicButton.allOff();
                 Profiles.toggle("pvp");
                 flag1 = "PvP".equals(Profiles.active) && mod("killaura").isEnabled() && mod("criticals").isEnabled() && mod("autototem").isEnabled()
                         && mod("antiknockback").isEnabled();
@@ -225,7 +225,7 @@ final class Round11Tests {
                 t("///set tracers distanz 77");
                 boolean saved = Profiles.save("testprofil");
                 t("///set tracers distanz 20");
-                dev.teizen.client.modules.PanicButton.panic();
+                dev.teizen.client.modules.PanicButton.allOff();
                 Profiles.toggle("testprofil");
                 boolean ownOn = mod("fullbright").isEnabled() && mod("tracers").isEnabled() && Math.round(mod("tracers").setting("distanz").num()) == 77;
                 Profiles.toggle("testprofil");
@@ -328,7 +328,7 @@ final class Round11Tests {
             // ---------------------------------------------- ESP-Leistung: viele Mobs, Items, Kisten + Linien – alt (Pixel-Linien) gegen neu
             case 511 -> {
                 if (!after(10)) return;
-                dev.teizen.client.modules.PanicButton.panic();
+                dev.teizen.client.modules.PanicButton.allOff();
                 cmd(String.format(Locale.ROOT, "tp @s %s -90 0", xyz(area, 0.5, 0, 0.5)));
                 cmd("kill @e[type=minecraft:husk]");
                 for (int i = 0; i < 30; i++) {
@@ -374,7 +374,7 @@ final class Round11Tests {
                 cmd("kill @e[type=minecraft:item]");
                 cmd("fill " + blk(area.offset(-6, 0, 5)) + " " + blk(area.offset(5, 0, 6)) + " minecraft:air");
                 t("///set playeresp mobs aus");
-                dev.teizen.client.modules.PanicButton.panic();
+                dev.teizen.client.modules.PanicButton.allOff();
                 next();
             }
             // ---------------------------------------------- AutoBuild baut auch ab: Erde wo die Schematic Luft hat (Loch), falsche Blöcke weg
@@ -523,7 +523,7 @@ final class Round11Tests {
             // ---------------------------------------------- Favorit per Mittelklick (prüft die Maustasten-Zuordnung für 26.3)
             case 519 -> {
                 if (!after(5)) return;
-                dev.teizen.client.modules.PanicButton.panic();
+                dev.teizen.client.modules.PanicButton.allOff();
                 mc.gui.setScreen(new Overview());
                 next();
             }
@@ -545,7 +545,7 @@ final class Round11Tests {
             }
             case 521 -> {
                 if (!after(5)) return;
-                dev.teizen.client.modules.PanicButton.panic();
+                dev.teizen.client.modules.PanicButton.allOff();
                 // ---- HighJump (mit OP): springt wirklich höher, kein Zurückziehen
                 area = o.offset(40, 0, 40);
                 cmd("fill " + blk(area.offset(-2, -1, -2)) + " " + blk(area.offset(2, -1, 2)) + " minecraft:stone");
@@ -1081,7 +1081,7 @@ final class Round11Tests {
             // ---------------------------------------------- NoFall: 40 Blöcke freier Fall auf Stein -> kein Schaden
             case 567 -> {
                 if (!after(10)) return;
-                dev.teizen.client.modules.PanicButton.panic();
+                dev.teizen.client.modules.PanicButton.allOff();
                 area = o.offset(30, 0, -40); // nah genug, damit die Chunks geladen sind
                 cmd("fill " + blk(area.offset(-2, -1, -2)) + " " + blk(area.offset(2, -1, 2)) + " minecraft:stone");
                 cmd("fill " + blk(area.offset(-2, 0, -2)) + " " + blk(area.offset(2, 45, 2)) + " minecraft:air");
@@ -1173,7 +1173,7 @@ final class Round11Tests {
             }
             case 526 -> {
                 if (!after(5)) return;
-                dev.teizen.client.modules.PanicButton.panic();
+                dev.teizen.client.modules.PanicButton.allOff();
                 for (String n : before) { Module m = TeizenClient.modules().byName(n); if (m != null && !m.isEnabled()) m.setEnabled(true); }
                 dev.teizen.client.core.Config.save();
                 SelfTest.jump(152);

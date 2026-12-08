@@ -96,6 +96,16 @@ public final class HudLayout {
         int[] o = offset(id, g.guiWidth(), g.guiHeight());
         g.pose().pushMatrix();
         g.pose().translate(o[0], o[1]);
+        // Größe / aus (Einstellungen -> Anzeigen): um die Ecke skalieren, an der das Teil hängt
+        float sc = Design.hudScale(id);
+        if (Math.abs(sc - 1f) > 0.001f) {
+            Box b = bounds(id, g.guiWidth(), g.guiHeight());
+            float ax = b.x2() > g.guiWidth() / 2 + 10 && b.x1() > g.guiWidth() / 3 ? b.x2() : b.x1();
+            float ay = b.y2() > g.guiHeight() / 2 + 10 && b.y1() > g.guiHeight() / 3 ? b.y2() : b.y1();
+            g.pose().translate(ax, ay);
+            g.pose().scale(Math.max(0.0001f, sc), Math.max(0.0001f, sc));
+            g.pose().translate(-ax, -ay);
+        }
     }
 
     public static void pop(GuiGraphicsExtractor g) {

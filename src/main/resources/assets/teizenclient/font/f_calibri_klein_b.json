@@ -1,0 +1,1 @@
+{"providers": [{"type": "ttf", "file": "teizenclient:win/calibrib.ttf", "size": 7.5, "oversample": 8.0, "shift": [0.0, 1.0], "skip": ""}, {"type": "reference", "id": "minecraft:include/default"}, {"type": "reference", "id": "minecraft:include/unifont"}]}

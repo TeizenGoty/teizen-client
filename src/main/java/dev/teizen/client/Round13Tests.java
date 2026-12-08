@@ -174,6 +174,7 @@ final class Round13Tests {
     private static void next() { SelfTest.next2(); }
     private static void result(String r) { SelfTest.result(r); }
     private static void log(String s) { SelfTest.log2(s); }
+    private static dev.teizen.client.gui.Design d() { return dev.teizen.client.gui.Design.get(); }
     private static void t(String c) { Commands.handle(c); }
     private static String ok(boolean v) { return v ? "OK" : "FEHLER"; }
     private static String yes(boolean v) { return v ? "ja" : "nein"; }
@@ -934,6 +935,131 @@ final class Round13Tests {
                         + "x, Hänger " + get(AutoMine.class).unstuckCount + " " + ok(treeLogs0 > 0 && oak == 0 && tall < 14));
                 SelfTest.log2("TreeBot-hoch: zweiter=" + treeLogs0 + " uebrig=" + oak + " hoch=" + tall + " losgelassen=" + tb.stuckTrees + " haenger=" + get(AutoMine.class).unstuckCount + " status=" + tb.info());
                 off(tb);
+                next();
+            }
+            // ------------------------------------------------ Einstellungen: Aussehen, Schrift, Unschärfe
+            case 804 -> {
+                if (!after(10)) return true;
+                var d = dev.teizen.client.gui.Design.get();
+                d.akzent.setText("gruen");
+                d.durchsichtig.setNumber(80);
+                d.ecken.setNumber(0);
+                d.groesse.setNumber(120);
+                d.schrift.setText("arial");
+                d.hintergrund.setText("verschwommen");
+                dev.teizen.client.gui.ClickGui gui = new dev.teizen.client.gui.ClickGui();
+                mc.gui.setScreen(gui);
+                gui.expand(d);
+                next();
+            }
+            case 805 -> {
+                if (!after(25)) return true;
+                SelfTest.shot2("95-einstellungen-gruen");
+                int acc = dev.teizen.client.gui.ClickGui.accentNow();
+                boolean green = acc == 0xFF22C55E;
+                boolean blur = dev.teizen.client.gui.ClickGui.blurred > 0;
+                boolean hidden = !dev.teizen.client.core.ModuleManager.shown(dev.teizen.client.gui.Design.get())
+                        && TeizenClient.modules().byName("SkinChanger") == null && TeizenClient.modules().byName("TimeChanger") == null
+                        && TeizenClient.modules().byName("WeatherChanger") == null && !dev.teizen.client.core.ModuleManager.shown(get(FakePlayer.class));
+                String font = dev.teizen.client.gui.Design.fontKey(false);
+                boolean winFont = dev.teizen.client.util.WinFonts.has("arial.ttf");
+                result("Einstellungen: Akzent grün=" + yes(green) + ", verschwommen=" + yes(blur) + " (" + dev.teizen.client.gui.ClickGui.blurred + "x), Schrift=" + font + " Datei da=" + yes(winFont)
+                        + ", 4 Module raus/versteckt=" + yes(hidden) + " " + ok(green && hidden && "f_arial_normal".equals(font)));
+                SelfTest.log2("Design-Test: akzent=" + Integer.toHexString(acc) + " blur=" + dev.teizen.client.gui.ClickGui.blurred + " font=" + font + " win=" + winFont + " hidden=" + hidden);
+                // Klick-Geräusch über die Einstellung
+                d().klick.setText("Glocke");
+                boolean glocke = dev.teizen.client.gui.Clicks.name().equals("Glocke");
+                int before = dev.teizen.client.gui.Clicks.played;
+                dev.teizen.client.gui.Clicks.play(1f);
+                boolean played = dev.teizen.client.gui.Clicks.played > before;
+                d().lautstaerke.setNumber(0);
+                int b2 = dev.teizen.client.gui.Clicks.played;
+                dev.teizen.client.gui.Clicks.play(1f);
+                boolean muted = dev.teizen.client.gui.Clicks.played == b2;
+                d().lautstaerke.setNumber(70);
+                result("Klick: 20 Klänge=" + yes(dev.teizen.client.gui.Clicks.NAMES.length == 21) + ", Glocke gewählt=" + yes(glocke) + ", spielt=" + yes(played) + ", Lautstärke 0 = still=" + yes(muted)
+                        + " " + ok(glocke && played && muted && dev.teizen.client.gui.Clicks.NAMES.length == 21));
+                mc.gui.setScreen(null);
+                next();
+            }
+            // ------------------------------------------------ Popups + Teizen-Nachrichten
+            case 806 -> {
+                if (!after(10)) return true;
+                d().chat.setText("popup");
+                d().popupGroesse.setNumber(150);
+                dev.teizen.client.util.Chat.ok("Test-Popup von Teizen");
+                next();
+            }
+            case 807 -> {
+                if (!after(10)) return true;
+                SelfTest.shot2("96-popup");
+                boolean pop = "Test-Popup von Teizen".equals(dev.teizen.client.gui.Popup.last);
+                d().chat.setText("chat");
+                d().popupGroesse.setNumber(100);
+                result("Popup: Teizen-Nachricht als Popup=" + yes(pop) + " " + ok(pop));
+                next();
+            }
+            // ------------------------------------------------ Panik: bleibt an, Anzeigen weg, nochmal = wieder an
+            case 808 -> {
+                if (!after(5)) return true;
+                on(get(Fullbright.class));
+                on(get(AutoSprint.class));
+                get(PanicButton.class).setting("bleibenan").setText("fullbright");
+                int n = PanicButton.panic();
+                boolean fbOn = get(Fullbright.class).isEnabled(), asOff = !get(AutoSprint.class).isEnabled();
+                boolean hud = PanicButton.hideHud();
+                int m = PanicButton.panic();
+                boolean back = get(AutoSprint.class).isEnabled() && !PanicButton.active();
+                result("Panik: aus=" + n + ", Fullbright blieb an=" + yes(fbOn) + ", AutoSprint aus=" + yes(asOff) + ", Anzeigen weg=" + yes(hud) + ", nochmal -> wieder an=" + yes(back) + " (" + m + ") "
+                        + ok(fbOn && asOff && hud && back && n > 0 && m < 0));
+                get(PanicButton.class).setting("bleibenan").setText("");
+                off(get(Fullbright.class));
+                off(get(AutoSprint.class));
+                next();
+            }
+            // ------------------------------------------------ Anzeigen auf dem Bildschirm: Liste oben rechts aus / größer
+            case 809 -> {
+                if (!after(5)) return true;
+                on(get(AutoSprint.class));
+                d().setting("groesse_liste").setNumber(220);
+                next();
+            }
+            case 810 -> {
+                if (!after(10)) return true;
+                SelfTest.shot2("97-liste-gross");
+                float big = dev.teizen.client.gui.Design.hudScale("liste");
+                d().setting("anzeige_liste").setBool(false);
+                float offS = dev.teizen.client.gui.Design.hudScale("liste");
+                d().setting("anzeige_liste").setBool(true);
+                d().setting("groesse_liste").setNumber(100);
+                off(get(AutoSprint.class));
+                result("Anzeigen: Liste größer=" + big + ", aus=" + offS + " " + ok(Math.abs(big - 2.2f) < 0.01f && offS == 0f));
+                next();
+            }
+            // ------------------------------------------------ Profile, Zurücksetzen mit Sicherheitsfrage, Zurückholen
+            case 811 -> {
+                if (!after(5)) return true;
+                d().durchsichtig.setNumber(80);
+                boolean saved = dev.teizen.client.gui.SettingsFiles.saveProfile("Test");
+                d().durchsichtig.setNumber(5);
+                boolean loaded = dev.teizen.client.gui.SettingsFiles.loadProfile("Test");
+                double afterLoad = d().durchsichtig.num();
+                dev.teizen.client.gui.SettingsFiles.resetAsk(); // fragt nur
+                double afterAsk = d().durchsichtig.num();
+                dev.teizen.client.gui.SettingsFiles.resetAsk(); // jetzt wirklich
+                double afterReset = d().durchsichtig.num();
+                String accReset = d().akzent.str();
+                boolean back = dev.teizen.client.gui.SettingsFiles.restoreBackup();
+                double afterBack = d().durchsichtig.num();
+                boolean exp = dev.teizen.client.gui.SettingsFiles.export();
+                boolean inList = dev.teizen.client.gui.SettingsFiles.profiles().contains("Test");
+                result("Sichern/Laden: Profil gesichert=" + yes(saved && inList) + ", geladen 80=" + yes(loaded && afterLoad == 80) + ", erste Frage ändert nichts=" + yes(afterAsk == 80)
+                        + ", zurückgesetzt 30/" + accReset + "=" + yes(afterReset == 30 && accReset.equals("lila")) + ", zurückgeholt 80=" + yes(back && afterBack == 80) + ", Export=" + yes(exp)
+                        + " " + ok(saved && inList && afterLoad == 80 && afterAsk == 80 && afterReset == 30 && back && afterBack == 80 && exp));
+                SelfTest.log2("Profil-Test: load=" + afterLoad + " ask=" + afterAsk + " reset=" + afterReset + "/" + accReset + " back=" + afterBack);
+                // wieder Standard-Aussehen für die nächsten Menü-Bilder
+                d().akzent.setText("lila"); d().durchsichtig.setNumber(30); d().ecken.setNumber(9); d().groesse.setNumber(100);
+                d().schrift.setText("teizen"); d().hintergrund.setText("leicht");
                 SelfTest.jump(730);
             }
             // ------------------------------------------------ Neues Menü: AutoMine rechts, Kategorie Abbau, Schalter per Klick

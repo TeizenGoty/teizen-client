@@ -18,9 +18,7 @@
     "GameRendererMixin",
     "LivingEntityAccessor",
     "ConnectionMixin",
-    "LevelMixin",
     "StringDecomposerMixin",
-    "AbstractClientPlayerMixin",
     "DefaultPlayerSkinAccessor",
     "LivingEntityMixin",
     "AbstractBoatMixin",
@@ -30,7 +28,8 @@
     "ScreenEffectRendererMixin",
     "TitleScreenMixin",
     "WeatherEffectRendererMixin",
-    "ParticleEngineMixin"
+    "ParticleEngineMixin",
+    "MultiPackResourceManagerMixin"
   ],
   "injectors": {
     "defaultRequire": 0

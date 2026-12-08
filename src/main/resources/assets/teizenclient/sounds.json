@@ -58,5 +58,55 @@
     "sounds": [
       "teizenclient:click_10"
     ]
+  },
+  "click_11": {
+    "sounds": [
+      "teizenclient:click_11"
+    ]
+  },
+  "click_12": {
+    "sounds": [
+      "teizenclient:click_12"
+    ]
+  },
+  "click_13": {
+    "sounds": [
+      "teizenclient:click_13"
+    ]
+  },
+  "click_14": {
+    "sounds": [
+      "teizenclient:click_14"
+    ]
+  },
+  "click_15": {
+    "sounds": [
+      "teizenclient:click_15"
+    ]
+  },
+  "click_16": {
+    "sounds": [
+      "teizenclient:click_16"
+    ]
+  },
+  "click_17": {
+    "sounds": [
+      "teizenclient:click_17"
+    ]
+  },
+  "click_18": {
+    "sounds": [
+      "teizenclient:click_18"
+    ]
+  },
+  "click_19": {
+    "sounds": [
+      "teizenclient:click_19"
+    ]
+  },
+  "click_20": {
+    "sounds": [
+      "teizenclient:click_20"
+    ]
   }
 }

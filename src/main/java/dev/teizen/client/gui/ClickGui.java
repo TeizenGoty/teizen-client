@@ -28,9 +28,27 @@ import java.util.List;
  */
 public final class ClickGui extends Screen {
     private static final int TEXT = 0xFFF4F4F8, SOFT = 0xFFD2D2DE, MUTED = 0xFFA3A3B5, DIM = 0xFF7C7C8E,
-            ACCENT = 0xFF8B5CF6, ACCENT_HI = 0xFFA78BFA, SURF = 0x16FFFFFF, SURF_H = 0x2CFFFFFF, SEL = 0x408B5CF6, SEL_H = 0x598B5CF6,
-            FAV = 0xFFFBBF24, PANIC = 0xFFDC2626, PANIC_H = 0xFFEF4444, BODY = 0xB00B0B11, EDGE = 0x34FFFFFF, SIDE = 0x3A000000,
+            SURF = 0x16FFFFFF, SURF_H = 0x2CFFFFFF,
+            FAV = 0xFFFBBF24, PANIC = 0xFFDC2626, PANIC_H = 0xFFEF4444, EDGE = 0x34FFFFFF,
             TRACK = 0x46FFFFFF, ON_TEXT = 0xFF6EE7B7;
+    /** Farben aus den Einstellungen (Akzentfarbe, Durchsichtigkeit) – jedes Bild neu. */
+    static int ACCENT = 0xFF8B5CF6, ACCENT_HI = 0xFFA78BFA, SEL = 0x408B5CF6, SEL_H = 0x598B5CF6, BODY = 0xB00B0B11, SIDE = 0x3A000000;
+
+    /** Akzentfarbe mit eigener Deckkraft (für die Einstellungs-Zeilen). */
+    static int acc(int alpha) { return (alpha << 24) | (ACCENT & 0xFFFFFF); }
+
+    public static int accentNow() { return ACCENT; }
+
+    static void updateColors() {
+        int a = Design.accentRgb();
+        ACCENT = 0xFF000000 | a;
+        ACCENT_HI = 0xFF000000 | Design.lighter(a, 0.3f);
+        SEL = 0x40000000 | a;
+        SEL_H = 0x59000000 | a;
+        int body = Design.bodyAlpha();
+        BODY = (body << 24) | 0x0B0B11;
+        SIDE = (Math.max(0, Math.min(255, body * 0x3A / 0xB0)) << 24);
+    }
 
     /** Gewählte Kategorie und Funktion – bleiben beim nächsten Öffnen. */
     private static Module.Category category = Module.Category.KAMPF;
@@ -54,7 +72,7 @@ public final class ClickGui extends Screen {
     private int drawerX = Integer.MAX_VALUE;
 
     private enum Kind { CAT, FAV_TAB, ALL_TAB, FILTER, CARD, SWITCH, SETTING, PANIC, OP, MERKEN, DETAIL_SWITCH, PROFILE, HUD, SCHEM, PACKS, KEY, STAR,
-        BAR_MID, BAR_RIGHT, CLOSE, SOUND }
+        BAR_MID, BAR_RIGHT, CLOSE, SOUND, DESIGN }
     private record Hit(Kind kind, int x1, int y1, int x2, int y2, Object a, Object b) {
         boolean in(double mx, double my) { return mx >= x1 && mx < x2 && my >= y1 && my < y2; }
     }
@@ -130,6 +148,7 @@ public final class ClickGui extends Screen {
     static void rr(GuiGraphicsExtractor g, int x1, int y1, int x2, int y2, int r, int c, boolean left, boolean right) {
         int w = x2 - x1, h = y2 - y1;
         if (w <= 0 || h <= 0) return;
+        r = Math.round(r * Design.cornerScale());
         r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
         for (int i = 0; i < r; i++) {
             double dy = r - i - 0.5;
@@ -153,11 +172,64 @@ public final class ClickGui extends Screen {
     }
 
     /** Schalter 16x9. */
-    private static void toggle(GuiGraphicsExtractor g, int x, int y, boolean on) {
-        rr(g, x, y, x + 16, y + 9, 4, on ? ACCENT : TRACK);
-        int k = on ? x + 8 : x + 1;
+    private static void toggle(GuiGraphicsExtractor g, int x, int y, boolean on) { toggle(g, x, y, on, null); }
+
+    /** Wo der Knopf der Schalter gerade steht (0 = aus, 1 = an) – für das Gleiten. */
+    private static final java.util.Map<Object, Float> KNOB = new java.util.HashMap<>();
+    private static long lastFrame;
+    private static float frameMs;
+
+    private static void toggle(GuiGraphicsExtractor g, int x, int y, boolean on, Object key) {
+        float t = on ? 1f : 0f;
+        if (key != null && Design.anim()) {
+            Float cur = KNOB.get(key);
+            if (cur == null) cur = t;
+            float step = frameMs / Math.max(30f, Design.animMs() * 0.7f);
+            cur = cur < t ? Math.min(t, cur + step) : Math.max(t, cur - step);
+            KNOB.put(key, cur);
+            t = cur;
+        }
+        rr(g, x, y, x + 16, y + 9, 4, t >= 0.5f ? ACCENT : TRACK);
+        int k = x + 1 + Math.round(7 * t);
         rr(g, k, y + 1, k + 7, y + 8, 3, 0xFFFFFFFF);
     }
+
+    private static float ease(float p) { p = Math.max(0, Math.min(1, p)); return 1 - (1 - p) * (1 - p) * (1 - p); }
+
+    /** Fortschritt einer Animation, die bei {@code start} begann (1 = fertig / Animationen aus). */
+    private static float prog(long start) {
+        if (!Design.anim()) return 1f;
+        return ease((System.currentTimeMillis() - start) / Math.max(1f, Design.animMs()));
+    }
+
+    private final long openedAt = System.currentTimeMillis();
+    private long drawerAt;
+
+    /** Hintergrund verschwommen (Minecraft-Unschärfe, wie im Pausenmenü) – per Reflection, Name ändert sich je Version. */
+    private static java.lang.reflect.Method blurM;
+    private static boolean blurOnScreen, blurTried;
+
+    private void blur(GuiGraphicsExtractor g) {
+        if (!blurTried) {
+            blurTried = true;
+            try {
+                for (var m : g.getClass().getMethods())
+                    if (m.getName().toLowerCase(java.util.Locale.ROOT).contains("blur") && m.getParameterCount() == 0) { blurM = m; break; }
+                if (blurM == null) {
+                    for (Class<?> c = Screen.class; c != null && blurM == null; c = c.getSuperclass())
+                        for (var m : c.getDeclaredMethods())
+                            if (m.getName().toLowerCase(java.util.Locale.ROOT).contains("blur") && m.getParameterCount() == 1
+                                    && m.getParameterTypes()[0].isInstance(g)) { m.setAccessible(true); blurM = m; blurOnScreen = true; break; }
+                }
+                TeizenClient.LOG.info("Menü-Unschärfe: " + (blurM == null ? "nicht gefunden" : blurM));
+            } catch (Throwable t) { blurM = null; }
+        }
+        if (blurM == null) return;
+        try { if (blurOnScreen) blurM.invoke(this, g); else blurM.invoke(g); blurred++; } catch (Throwable t) { blurM = null; }
+    }
+
+    /** Für den Selbsttest: so oft wurde verschwommen. */
+    public static int blurred;
 
     private static void big(GuiGraphicsExtractor g, Font font, String s, int x, int y, int color) {
         g.pose().pushMatrix();
@@ -208,10 +280,26 @@ public final class ClickGui extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
         if (!textOn) { textOn = true; TextFocus.on(); }
         int realW = width, realH = height;
-        uiScale = Math.min(1f, Math.min(realW / (float) VIRTUAL_W, realH / (float) VIRTUAL_H));
+        updateColors();
+        long nowMs = System.currentTimeMillis();
+        frameMs = lastFrame == 0 ? 16f : Math.min(100f, nowMs - lastFrame);
+        lastFrame = nowMs;
+        uiScale = Math.min(1f, Math.min(realW / (float) VIRTUAL_W, realH / (float) VIRTUAL_H)) * Design.menuScale();
+        uiScale = Math.min(uiScale, Math.min(realW / 480f, realH / 280f)); // nie größer als der Bildschirm
         width = Math.round(realW / uiScale);
         height = Math.round(realH / uiScale);
+        String bg = Design.get() == null ? "leicht" : Design.get().hintergrund.str();
+        if (bg.equals("verschwommen")) blur(g);
+        int dim = switch (bg) { case "klar" -> 0; case "dunkel" -> 0x90000000; case "verschwommen" -> 0x18000000; default -> 0x30000000; };
+        if (dim != 0) g.fill(0, 0, realW, realH, dim); // Welt bleibt sichtbar, nur abgedunkelt
         g.pose().pushMatrix();
+        float open = prog(openedAt);
+        if (open < 1f) { // Menü blendet weich ein: wächst leicht und rutscht nach oben
+            float sc = 0.94f + 0.06f * open;
+            g.pose().translate(realW / 2f, realH / 2f + (1 - open) * 10);
+            g.pose().scale(sc, sc);
+            g.pose().translate(-realW / 2f, -realH / 2f);
+        }
         g.pose().scale(uiScale, uiScale);
         tipScale = uiScale;
         try {
@@ -234,7 +322,6 @@ public final class ClickGui extends Screen {
         wh = Math.min(height - 20, 430);
         wx = (width - ww) / 2;
         wy = (height - wh) / 2;
-        g.fill(0, 0, width, height, 0x30000000); // Welt bleibt sichtbar, nur leicht abgedunkelt
         rr(g, wx, wy, wx + ww, wy + wh, 9, BODY);
         outline(g, wx, wy, wx + ww, wy + wh, 5, EDGE);
         MenuFont.active = true;
@@ -244,7 +331,12 @@ public final class ClickGui extends Screen {
         drawerX = dr ? wx + ww - dw : Integer.MAX_VALUE;
         drawSide(g, font, sw, mx, my);
         drawMiddle(g, font, wx + sw, ww - sw - dw, mx, my);
-        if (dr) drawDrawer(g, font, wx + ww - dw, dw, mx, my);
+        if (dr) {
+            int off = Math.round((1 - prog(drawerAt)) * dw);
+            if (off > 0) g.enableScissor(wx + ww - dw, wy, wx + ww, wy + wh);
+            drawDrawer(g, font, wx + ww - dw + off, dw, mx, my);
+            if (off > 0) g.disableScissor();
+        }
     }
 
     private void drawSide(GuiGraphicsExtractor g, Font font, int sw, int mx, int my) {
@@ -272,7 +364,7 @@ public final class ClickGui extends Screen {
         int by = wy + wh - 22;
         boolean ph = over(mx, my, x, by, x2, by + 14);
         rr(g, x, by, x2, by + 14, 5, ph ? PANIC_H : PANIC);
-        MenuFont.centered(g, font, "§lPANIK", x + w / 2, by + 3, 0xFFFFFFFF);
+        MenuFont.centered(g, font, dev.teizen.client.modules.PanicButton.active() ? "§lPANIK VORBEI" : "§lPANIK", x + w / 2, by + 3, 0xFFFFFFFF);
         hits.add(new Hit(Kind.PANIC, x, by, x2, by + 14, null, null));
         by -= 15;
         chip(g, font, x, by, w, "Merken", dev.teizen.client.core.Restore.enabled ? "an" : "aus", dev.teizen.client.core.Restore.enabled, mx, my, Kind.MERKEN);
@@ -282,8 +374,8 @@ public final class ClickGui extends Screen {
         chip(g, font, x, by, w, "Klick", Clicks.name(), Clicks.current > 0, mx, my, Kind.SOUND);
         if (over(mx, my, x, by, x2, by + 13)) tip(g, font, MenuFont.comp("Klick-Geräusch im Menü: Linksklick = nächstes, Rechtsklick = voriges"), mx, my);
         by -= 16;
-        String[] labels = {"HUD verschieben", "Schematics", "Texturpakete"};
-        Kind[] kinds = {Kind.HUD, Kind.SCHEM, Kind.PACKS};
+        String[] labels = {"Einstellungen", "HUD verschieben", "Schematics", "Texturpakete"};
+        Kind[] kinds = {Kind.DESIGN, Kind.HUD, Kind.SCHEM, Kind.PACKS};
         for (int i = 0; i < labels.length; i++) {
             boolean h = over(mx, my, x, by, x2, by + 13);
             rr(g, x, by, x2, by + 13, 4, h ? SURF_H : SURF);
@@ -411,7 +503,7 @@ public final class ClickGui extends Screen {
         rr(g, cx, cy, cx + cw, cy + h, 5, on ? (hv ? SEL_H : SEL) : (hv ? SURF_H : SURF));
         if (sel) outline(g, cx, cy, cx + cw, cy + h, 3, ACCENT_HI);
         int line = wide ? cy + 5 : cy + 3;
-        toggle(g, cx + 5, wide ? cy + 5 : cy + 2, on);
+        toggle(g, cx + 5, wide ? cy + 5 : cy + 2, on, m);
         // rechts: Stern, davor die Taste
         int starX = cx + cw - 12;
         boolean hs = over(mx, my, starX - 2, cy, cx + cw, cy + (wide ? 16 : h)) && hv;
@@ -499,6 +591,8 @@ public final class ClickGui extends Screen {
         hits.add(new Hit(Kind.CLOSE, x2 - 12, wy + 8, x2 + 2, wy + 22, null, null));
         big(g, font, "§l" + cut(font, m.name, (iw - 18) * 2 / 3), x, wy + 9, TEXT);
         int y = wy + 28;
+        boolean plain = m instanceof Design; // Einstellungen: kein an/aus, kein Favorit, keine Taste
+        if (!plain) {
         // An/Aus + Favorit
         int half = (iw - 4) / 2;
         boolean on = m.isEnabled(), h1 = over(mx, my, x, y, x + half, y + 15), h2 = over(mx, my, x + half + 4, y, x2, y + 15);
@@ -524,6 +618,10 @@ public final class ClickGui extends Screen {
         hits.add(new Hit(Kind.KEY, x, y, x2, y + 15, m, null));
         if (hk) tip(g, font, MenuFont.comp("Anklicken, dann Taste drücken. Rechtsklick = Taste löschen."), mx, my);
         y += 21;
+        } else {
+            for (String line : wrap(font, m.description, iw, 3)) { MenuFont.text(g, font, line, x, y, MUTED, false); y += 9; }
+            y += 4;
+        }
         MenuFont.text(g, font, "EINSTELLUNGEN", x, y, DIM, false);
         y += 11;
         List<SettingRows.Row> rs = SettingRows.rows(m);
@@ -570,7 +668,7 @@ public final class ClickGui extends Screen {
         switch (hit.kind) {
             case PANIC -> {
                 int n = dev.teizen.client.modules.PanicButton.panic();
-                dev.teizen.client.util.Chat.ok("PANIK: " + n + " Cheats ausgeschaltet.");
+                dev.teizen.client.util.Chat.raw("§5§lTeizen §8» §a" + dev.teizen.client.modules.PanicButton.message(n));
             }
             case OP -> {
                 ModuleManager.hideOp = !ModuleManager.hideOp;
@@ -590,6 +688,7 @@ public final class ClickGui extends Screen {
             case HUD -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(new HudEditorScreen(this));
             case SCHEM -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(new SchematicsScreen(this));
             case PACKS -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(new TexturePackScreen(this));
+            case DESIGN -> { Design d = Design.get(); if (d != null) select(d); }
             case SWITCH, DETAIL_SWITCH -> {
                 Module m = (Module) hit.a;
                 if (button == 0) { flip(m); silent = true; }
@@ -628,6 +727,7 @@ public final class ClickGui extends Screen {
     }
 
     private void select(Module m) {
+        if (!drawer || selected == null) drawerAt = System.currentTimeMillis();
         if (selected != m) scrollRight = 0;
         selected = m;
         drawer = true;

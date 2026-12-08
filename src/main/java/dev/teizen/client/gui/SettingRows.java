@@ -69,7 +69,7 @@ public final class SettingRows {
     public Setting editing() { return editing; }
 
     private static void checkbox(GuiGraphicsExtractor g, int x, int y, boolean on) {
-        ClickGui.rr(g, x, y, x + 8, y + 8, 2, on ? 0xFF8B5CF6 : 0x40FFFFFF);
+        ClickGui.rr(g, x, y, x + 8, y + 8, 2, on ? ClickGui.ACCENT : 0x40FFFFFF);
         if (on) g.fill(x + 3, y + 3, x + 5, y + 5, 0xFFFFFFFF);
     }
 
@@ -95,8 +95,8 @@ public final class SettingRows {
             }
             case CHOICE_OPTION -> {
                 boolean on = r.option().equalsIgnoreCase(s.str());
-                ClickGui.rr(g, x, y, x + w, y + h, 3, on ? 0x508B5CF6 : (hover ? 0x2AFFFFFF : 0x10FFFFFF));
-                ClickGui.rr(g, x + 12, ty, x + 20, ty + 8, 4, on ? 0xFF8B5CF6 : 0x40FFFFFF);
+                ClickGui.rr(g, x, y, x + w, y + h, 3, on ? ClickGui.acc(0x50) : (hover ? 0x2AFFFFFF : 0x10FFFFFF));
+                ClickGui.rr(g, x + 12, ty, x + 20, ty + 8, 4, on ? ClickGui.ACCENT : 0x40FFFFFF);
                 if (on) ClickGui.rr(g, x + 14, ty + 2, x + 18, ty + 6, 2, 0xFFFFFFFF);
                 String label = s.optionLabel(r.option());
                 if (MenuFont.width(font, label) > w - 30) label = MenuFont.cut(font, label, w - 30);
@@ -107,7 +107,7 @@ public final class SettingRows {
         }
         if (s.type == Setting.Type.ACTION) {
             // Knopf
-            ClickGui.rr(g, x, y, x + w, y + h, 3, hover ? 0xA08B5CF6 : 0x668B5CF6);
+            ClickGui.rr(g, x, y, x + w, y + h, 3, hover ? ClickGui.acc(0xA0) : ClickGui.acc(0x66));
                         String l = "§f▶ " + s.str();
             if (MenuFont.width(font, l) > w - 10) l = MenuFont.cut(font, l, w - 10);
             MenuFont.text(g, font, l, x + 8, ty, 0xFFFFFFFF, false);
@@ -115,7 +115,7 @@ public final class SettingRows {
             return;
         }
         boolean isEditing = s == editing;
-        ClickGui.rr(g, x, y, x + w, y + h, 3, isEditing ? 0x508B5CF6 : (hover ? 0x2AFFFFFF : 0x14FFFFFF));
+        ClickGui.rr(g, x, y, x + w, y + h, 3, isEditing ? ClickGui.acc(0x50) : (hover ? 0x2AFFFFFF : 0x14FFFFFF));
         String label;
         if (isEditing) {
             boolean blink = (System.currentTimeMillis() / 500) % 2 == 0;
@@ -126,7 +126,7 @@ public final class SettingRows {
                 cut = true;
             }
             label = "§7" + s.name + ": §e" + (cut ? "…" : "") + vis + (blink ? "_" : " ");
-            g.fill(x + 3, y + h - 1, x + w - 3, y + h, 0xFFA78BFA);
+            g.fill(x + 3, y + h - 1, x + w - 3, y + h, ClickGui.ACCENT_HI);
         } else {
             String value = switch (s.type) {
                 case BOOL -> s.on() ? "§aan" : "§caus";

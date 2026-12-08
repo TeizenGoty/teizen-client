@@ -24,7 +24,8 @@ public final class Hud {
     public static void render(GuiGraphicsExtractor g, DeltaTracker delta) {
         long t0 = System.nanoTime();
         try {
-            renderInner(g, delta);
+            if (!dev.teizen.client.modules.PanicButton.hideHud()) renderInner(g, delta);
+            if (mc.player != null && !mc.gui.hud.isHidden()) Popup.render(g);
         } finally {
             renderNanos += System.nanoTime() - t0;
             renderFrames++;

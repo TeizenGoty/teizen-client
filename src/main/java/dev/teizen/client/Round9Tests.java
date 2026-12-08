@@ -260,35 +260,7 @@ final class Round9Tests {
                 t("///lowhealthwarning");
                 next();
             }
-            // ---------------------------------------------- TimeChanger + WeatherChanger
-            case 315 -> {
-                TimeChanger.hits = 0;
-                t("///set timechanger zeit mitternacht");
-                t("///timechanger");
-                t("///set weatherchanger wetter gewitter");
-                t("///weatherchanger");
-                tp(area, 0.5, 0, 0.5, -90, -30);
-                next();
-            }
-            case 316 -> {
-                if (!after(30)) return;
-                flag1 = TimeChanger.hits > 0;
-                flag2 = mc.level.getRainLevel(1f) > 0.99f && mc.level.getThunderLevel(1f) > 0.99f;
-                shot("43-mitternacht-gewitter");
-                t("///set weatherchanger wetter klar");
-                t("///set timechanger zeit mittag");
-                next();
-            }
-            case 317 -> {
-                if (!after(20)) return;
-                boolean clear = mc.level.getRainLevel(1f) < 0.01f && mc.level.getThunderLevel(1f) < 0.01f;
-                shot("44-mittag-klar");
-                result("TimeChanger: eigene Uhrzeit benutzt=" + yes(flag1) + " (" + TimeChanger.hits + "x); WeatherChanger: Gewitter=" + yes(flag2) + ", dann klar=" + yes(clear)
-                        + " " + ok(flag1 && flag2 && clear));
-                t("///timechanger");
-                t("///weatherchanger");
-                next();
-            }
+            case 315, 316, 317 -> next(); // TimeChanger/WeatherChanger entfernt
             // ---------------------------------------------- ChunkFinder
             case 318 -> {
                 area = o.offset(100, 0, 40);
@@ -602,36 +574,7 @@ final class Round9Tests {
                 t("///nameprotect");
                 next();
             }
-            // ---------------------------------------------- SkinChanger
-            case 357 -> {
-                String def = net.minecraft.client.resources.DefaultPlayerSkin.get(mc.player.getUUID()).body().id().getPath();
-                text = def.endsWith("/efe") ? "kai" : "efe";
-                t("///set skinchanger skin " + text);
-                t("///skinchanger");
-                next();
-            }
-            case 358 -> {
-                if (!after(15)) return;
-                String path = mc.player.getSkin().body().id().getPath();
-                flag1 = path.endsWith("/" + text);
-                cmd("tp @s ~ ~ ~ 90 0");
-                mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
-                next();
-            }
-            case 359 -> {
-                if (!after(10)) return;
-                shot("49-skinchanger");
-                mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
-                t("///skinchanger");
-                next();
-            }
-            case 360 -> {
-                if (!after(5)) return;
-                boolean back = !mc.player.getSkin().body().id().getPath().endsWith("/" + text);
-                result("SkinChanger: Skin \"" + text + "\" bei dir=" + yes(flag1) + ", aus -> wieder dein Skin=" + yes(back) + " " + ok(flag1 && back));
-                cmd("clear @s");
-                next();
-            }
+            case 357, 358, 359, 360 -> next(); // SkinChanger entfernt
             // ---------------------------------------------- Übersicht: Kategorie-Knöpfe rechts + kleinere Liste oben rechts
             case 361 -> {
                 if (!after(5)) return;

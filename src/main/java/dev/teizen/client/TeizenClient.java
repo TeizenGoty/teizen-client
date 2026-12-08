@@ -29,7 +29,7 @@ public final class TeizenClient implements ClientModInitializer {
     /** Taste fürs Menü (Standard: rechte Shift-Taste). */
     public static int menuKey = K.RIGHT_SHIFT;
     /** Build-Kennung (steht oben links im Menü) – so sieht man, welche Jar läuft. */
-    public static final String BUILD = "08.12-A";
+    public static final String BUILD = "09.12-A";
 
     private final Map<Integer, Boolean> wasDown = new HashMap<>();
     private boolean greeted;
@@ -38,6 +38,10 @@ public final class TeizenClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        if (SelfTest.ACTIVE) { // Linux-Testrechner hat keine Windows-Schriften -> DejaVu als Ersatz
+            dev.teizen.client.util.WinFonts.testFallback = java.nio.file.Path.of("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+            dev.teizen.client.util.WinFonts.testFallbackBold = java.nio.file.Path.of("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf");
+        }
         modules = new ModuleManager();
         Config.load();
         // Tasten unter Optionen -> Steuerung (Kategorie "Teizen Client")

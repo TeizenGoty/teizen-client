@@ -515,7 +515,7 @@ public final class Commands {
             }
             case "panic", "alleaus", "panik" -> {
                 int n = dev.teizen.client.modules.PanicButton.panic();
-                Chat.ok("Alle Funktionen aus (" + n + " ausgeschaltet).");
+                Chat.raw("§5§lTeizen §8» §a" + dev.teizen.client.modules.PanicButton.message(n));
             }
             default -> {
                 // ///killaura = einfach umschalten

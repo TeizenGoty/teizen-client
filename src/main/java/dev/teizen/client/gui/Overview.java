@@ -488,7 +488,7 @@ public final class Overview extends Screen {
         double mx = e.x(), my = e.y();
         if (in(mx, my, panicX, panicY, panicW, 13)) {
             int n = PanicButton.panic();
-            Chat.ok("PANIK: " + n + " Cheats ausgeschaltet.");
+            Chat.raw("§5§lTeizen §8» §a" + PanicButton.message(n));
             return true;
         }
         if (in(mx, my, opX, opY, opW, 13)) {

@@ -21,6 +21,8 @@ public final class MenuFont {
 
     private static Object regular, bold;
     private static boolean tried;
+    /** Für welche Schrift (Einstellungen -> schrift/schriftgroesse) regular/bold gerade geladen sind. */
+    private static String loadedKey;
 
     /** FontDescription.Resource(id) per Reflection (Klassen-Form kann sich zwischen Versionen ändern). */
     private static Object description(String path) {
@@ -38,14 +40,22 @@ public final class MenuFont {
     }
 
     private static void init() {
-        if (tried) return;
+        String key = Design.fontKey(false);
+        if (key == null) key = "menu";
+        if (tried && key.equals(loadedKey)) return;
+        boolean first = !tried;
         tried = true;
-        regular = description("menu");
-        bold = description("menu_bold");
-        if (regular == null) dev.teizen.client.util.Chat.error("Normale Menü-Schrift konnte nicht geladen werden – nehme Minecraft-Schrift. Schick mir latest.log!");
+        loadedKey = key;
+        regular = description(key);
+        String bk = Design.fontKey(true);
+        bold = description(bk == null ? "menu_bold" : bk);
+        if (regular == null && first) dev.teizen.client.util.Chat.error("Normale Menü-Schrift konnte nicht geladen werden – nehme Minecraft-Schrift. Schick mir latest.log!");
     }
 
-    private static boolean on() { return active && enabled; }
+    /** Minecraft-Schrift gewählt (Einstellungen -> schrift)? */
+    public static boolean minecraft() { return Design.fontKey(false) == null; }
+
+    private static boolean on() { return active && enabled && !minecraft(); }
 
     /** Normale Schrift verfügbar? (für die Anzeige im Menü) */
     public static boolean loaded() { init(); return regular != null; }

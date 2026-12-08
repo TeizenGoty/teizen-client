@@ -60,7 +60,7 @@ final class Round12Tests {
             // ------------------------------------------------ Merken: eingeschaltete Funktionen landen in der Config
             case 600 -> {
                 if (!after(5)) return true;
-                dev.teizen.client.modules.PanicButton.panic();
+                dev.teizen.client.modules.PanicButton.allOff();
                 a = o.offset(18, 45, -18);
                 platform(a);
                 tp(a.getX() + 0.5, a.getY(), a.getZ() + 0.5);
