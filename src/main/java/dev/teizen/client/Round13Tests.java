@@ -175,6 +175,7 @@ final class Round13Tests {
     private static void result(String r) { SelfTest.result(r); }
     private static void log(String s) { SelfTest.log2(s); }
     private static boolean flagBuy, flag1, flag2, flag3;
+    private static int feldDone;
     private static BlockPos botBase, ghost, ausBox;
     private static dev.teizen.client.gui.Design d() { return dev.teizen.client.gui.Design.get(); }
     private static void t(String c) { Commands.handle(c); }
@@ -1248,7 +1249,8 @@ final class Round13Tests {
                 int ripe = 0;
                 for (BlockPos p : BlockPos.betweenClosed(botBase.offset(4, 0, -2), botBase.offset(8, 0, 2)))
                     if (mc.level.getBlockState(p).is(Blocks.WHEAT) && get(FeldBot.class).ripe(p)) ripe++;
-                if (ripe > 0 && get(FeldBot.class).isEnabled() && !after(1600)) return true;
+                if (ripe > 0 && get(FeldBot.class).isEnabled() && !after(1600)) { feldDone = local(); return true; }
+                if (local() - feldDone < 240 && !after(1900)) return true; // noch einsammeln lassen
                 int wheat = 0, young = 0;
                 for (int i = 0; i < 36; i++) if (mc.player.getInventory().getItem(i).is(net.minecraft.world.item.Items.WHEAT)) wheat += mc.player.getInventory().getItem(i).getCount();
                 for (BlockPos p : BlockPos.betweenClosed(botBase.offset(4, 0, -2), botBase.offset(8, 0, 2)))
@@ -1442,8 +1444,8 @@ final class Round13Tests {
                 boolean allowOk = ChatTools.allow(net.minecraft.network.chat.Component.literal("Hallo wie gehts"));
                 var hl = ChatTools.highlight(net.minecraft.network.chat.Component.literal("<Max> ich hab einen Diamant gefunden"));
                 mc.gui.hud.getChat().addClientSystemMessage(net.minecraft.network.chat.Component.literal("<Max> ich hab einen Diamant gefunden"));
-                result("ChatTools: Werbung ausgeblendet=" + yes(!allowAd) + ", normale Nachricht bleibt=" + yes(allowOk) + ", \"Diamant\" markiert=" + yes(ChatTools.marked > m0 && hl.getString().startsWith("▌"))
-                        + " " + ok(!allowAd && allowOk && ChatTools.marked > m0 && ChatTools.blocked > b0));
+                result("ChatTools: Werbung ausgeblendet=" + yes(!allowAd) + ", normale Nachricht bleibt=" + yes(allowOk) + ", \"Diamant\" markiert=" + yes(ChatTools.marked > m0 && hl.getString().contains("▌"))
+                        + " " + ok(!allowAd && allowOk && ChatTools.marked > m0 && hl.getString().contains("▌") && ChatTools.blocked > b0));
                 off(ct);
                 // Logout-Spot (wie wenn jemand bei 10 Blöcken rausgeht)
                 LogoutSpots ls = get(LogoutSpots.class);
@@ -1517,7 +1519,7 @@ final class Round13Tests {
                 next();
             }
             case 845 -> {
-                if (!after(80)) return true;
+                if (!after(170)) return true;
                 SelfTest.shot2("109-elytra-raid-trial-portal");
                 double[] e = get(ElytraReichweite.class).estimate();
                 BlockPos lk = get(PortalRechner.class).linked();

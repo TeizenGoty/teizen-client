@@ -113,8 +113,7 @@ public final class LogoutSpots extends Module {
     @Override
     public void onTick() {
         if (!inGame() || mc.getConnection() == null) return;
-        String key = serverKey();
-        if (!key.equals(server)) { server = key; load(); online = new HashSet<>(); lastSeen.clear(); }
+        ensureServer();
         if (onMap.on()) { dev.teizen.client.compat.XaeroCompat.tick(); FarPlayers.want(); }
         String dim = mc.level.dimension().identifier().toString();
         // wo sind alle gerade?
@@ -147,8 +146,14 @@ public final class LogoutSpots extends Module {
 
     private static String shortDim(String d) { return d.endsWith("nether") ? "Nether" : d.endsWith("the_end") ? "End" : "Oberwelt"; }
 
+    private void ensureServer() {
+        String key = serverKey();
+        if (!key.equals(server)) { server = key; load(); online = new HashSet<>(); lastSeen.clear(); }
+    }
+
     /** Selbsttest: so tun, als wäre jemand bei x y z rausgegangen. */
     public void addForTest(UUID id, String name, double x, double y, double z) {
+        ensureServer();
         spots.put(id, new Spot(id, name, x, y, z, mc.level.dimension().identifier().toString(), System.currentTimeMillis()));
         save();
     }

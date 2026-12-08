@@ -683,12 +683,12 @@ public final class AutoMine extends Module {
 
     /** Ziel setzen: hinlaufen, bis {@code pos} in {@code reach} Blöcken und sichtbar ist. */
     public void walkTo(BlockPos pos, double reach, boolean dig, boolean place) {
-        if (gotoPos == null || !gotoPos.equals(pos)) { path = null; index = 0; gotoFails = 0; }
+        boolean same = gotoPos != null && gotoPos.equals(pos);
+        if (!same) { path = null; index = 0; gotoFails = 0; gotoState = 0; } // gleiches Ziel: Zustand (angekommen) behalten
         gotoPos = pos == null ? null : pos.immutable();
         gotoReach = reach;
         gotoDig = dig;
         gotoPlace = place;
-        gotoState = 0;
     }
 
     public void walkStop() { gotoPos = null; path = null; releaseKeys(); }
