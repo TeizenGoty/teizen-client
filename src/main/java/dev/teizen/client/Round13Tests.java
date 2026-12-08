@@ -1097,14 +1097,14 @@ final class Round13Tests {
                 var all = dev.teizen.client.gui.Suggest.all(dev.teizen.client.gui.Suggest.Source.BLOCKS, null);
                 var ss = new dev.teizen.client.gui.SuggestScreen(gui, "bloecke", all, e -> {});
                 mc.gui.setScreen(ss);
-                ss.setQuery("erz");
+                ss.setQuery("ore"); // Testrechner ist auf Englisch (bei dir: "erz")
                 next();
             }
             case 814 -> {
                 if (!after(10)) return true;
                 SelfTest.shot2("99-alle-anzeigen");
                 var ss = (dev.teizen.client.gui.SuggestScreen) mc.gui.screen();
-                result("Alle anzeigen: Vollbild-Liste mit Suche \"erz\" zeigt " + ss.shownCount() + " " + ok(ss.shownCount() >= 8));
+                result("Alle anzeigen: Vollbild-Liste mit Suche \"ore\" zeigt " + ss.shownCount() + " " + ok(ss.shownCount() >= 8));
                 mc.gui.setScreen(null);
                 // Villager mit Büchern (eines teuer, eines billig)
                 BlockPos b = mc.player.blockPosition();
@@ -1294,6 +1294,8 @@ final class Round13Tests {
                 // AntiGhost: Block bei dir weg (nur im Client), beim Server noch da
                 ghost = botBase.offset(-2, 0, 0);
                 cmd("setblock " + ghost.getX() + " " + ghost.getY() + " " + ghost.getZ() + " stone");
+                tp(botBase.getX() + 0.5, botBase.getY(), botBase.getZ() + 0.5);
+                cmd("item replace entity @s weapon.offhand with air");
                 next();
             }
             case 828 -> {
@@ -1324,6 +1326,7 @@ final class Round13Tests {
                 next();
             }
             case 831 -> {
+                if (local() % 100 == 0) log("LagerSortierer " + local() + ": " + get(LagerSortierer.class).debug());
                 if (get(LagerSortierer.class).isEnabled() && !after(1400)) return true;
                 int iron = dev.teizen.client.util.Chests.count(net.minecraft.world.item.Items.IRON_INGOT), logs = dev.teizen.client.util.Chests.count(net.minecraft.world.item.Items.OAK_LOG),
                         dirt = dev.teizen.client.util.Chests.count(net.minecraft.world.item.Items.DIRT);
@@ -1346,6 +1349,7 @@ final class Round13Tests {
                 next();
             }
             case 833 -> {
+                if (local() % 100 == 0) log("MaterialSucher " + local() + ": " + get(MaterialSucher.class).debug());
                 if (get(MaterialSucher.class).isEnabled() && !after(1400)) return true;
                 int planks = dev.teizen.client.util.Chests.count(net.minecraft.world.item.Items.OAK_PLANKS), glass = dev.teizen.client.util.Chests.count(net.minecraft.world.item.Items.GLASS),
                         dia = dev.teizen.client.util.Chests.count(net.minecraft.world.item.Items.DIAMOND);
@@ -1418,11 +1422,124 @@ final class Round13Tests {
                 next();
             }
             case 839 -> {
+                if (local() % 100 == 0) log("AutoOfen " + local() + ": " + get(AutoOfen.class).debug());
                 if (get(AutoOfen.class).isEnabled() && !after(2600)) return true;
                 int ingots = dev.teizen.client.util.Chests.count(net.minecraft.world.item.Items.IRON_INGOT), raw = dev.teizen.client.util.Chests.count(net.minecraft.world.item.Items.RAW_IRON);
                 result("AutoOfen: 8 Roheisen auf 2 Öfen -> Eisenbarren=" + ingots + ", Roheisen übrig=" + raw + ", Brennstoff benutzt=" + get(AutoOfen.class).fuelUsed + " " + ok(ingots == 8 && raw == 0));
                 off(get(AutoOfen.class));
                 off(get(AutoMine.class));
+                next();
+            }
+            // ------------------------------------------------ Chat-Filter + Markierung, Logout-Spot, Verlust-Liste
+            case 840 -> {
+                if (!after(5)) return true;
+                ChatTools ct = get(ChatTools.class);
+                ct.setting("filter").setText("discord.gg");
+                ct.setting("markieren").setText("diamant");
+                on(ct);
+                int b0 = ChatTools.blocked, m0 = ChatTools.marked;
+                boolean allowAd = ChatTools.allow(net.minecraft.network.chat.Component.literal("Join discord.gg/werbung jetzt!"));
+                boolean allowOk = ChatTools.allow(net.minecraft.network.chat.Component.literal("Hallo wie gehts"));
+                var hl = ChatTools.highlight(net.minecraft.network.chat.Component.literal("<Max> ich hab einen Diamant gefunden"));
+                mc.gui.hud.getChat().addClientSystemMessage(net.minecraft.network.chat.Component.literal("<Max> ich hab einen Diamant gefunden"));
+                result("ChatTools: Werbung ausgeblendet=" + yes(!allowAd) + ", normale Nachricht bleibt=" + yes(allowOk) + ", \"Diamant\" markiert=" + yes(ChatTools.marked > m0 && hl.getString().startsWith("▌"))
+                        + " " + ok(!allowAd && allowOk && ChatTools.marked > m0 && ChatTools.blocked > b0));
+                off(ct);
+                // Logout-Spot (wie wenn jemand bei 10 Blöcken rausgeht)
+                LogoutSpots ls = get(LogoutSpots.class);
+                on(ls);
+                ls.addForTest(java.util.UUID.randomUUID(), "Testspieler", mc.player.getX() + 6, mc.player.getY(), mc.player.getZ() + 3);
+                // Verlust-Liste: Tod mit Inventar
+                cmd("clear @s");
+                cmd("item replace entity @s hotbar.0 with minecraft:diamond_sword[enchantments={\"minecraft:sharpness\":5}]");
+                cmd("item replace entity @s inventory.0 with minecraft:golden_apple 3");
+                next();
+            }
+            case 841 -> {
+                if (!after(10)) return true;
+                SelfTest.shot2("106-logoutspot");
+                int before = VerlustListe.deaths();
+                VerlustListe.record();
+                var lines = VerlustListe.lines();
+                boolean hasSword = false;
+                for (var l : lines) if (l.text().contains("Sharpness") || l.text().contains("Schärfe")) hasSword = true;
+                result("LogoutSpots: Spot gespeichert=" + yes(get(LogoutSpots.class).count() >= 1) + "; VerlustListe: Tod gemerkt=" + yes(VerlustListe.deaths() > before || VerlustListe.deaths() == 15)
+                        + ", Schwert mit Schärfe drin=" + yes(hasSword) + " " + ok(get(LogoutSpots.class).count() >= 1 && hasSword));
+                off(get(LogoutSpots.class));
+                get(VerlustListe.class).toggle();
+                next();
+            }
+            case 842 -> {
+                if (!after(10)) return true;
+                SelfTest.shot2("107-verlustliste");
+                mc.gui.setScreen(null);
+                // Amboss-Planer: Schwert + 3 Bücher
+                cmd("clear @s");
+                cmd("item replace entity @s hotbar.0 with minecraft:diamond_sword");
+                cmd("item replace entity @s inventory.0 with minecraft:enchanted_book[stored_enchantments={\"minecraft:sharpness\":5}]");
+                cmd("item replace entity @s inventory.1 with minecraft:enchanted_book[stored_enchantments={\"minecraft:looting\":3}]");
+                cmd("item replace entity @s inventory.2 with minecraft:enchanted_book[stored_enchantments={\"minecraft:unbreaking\":3}]");
+                cmd("item replace entity @s inventory.3 with minecraft:enchanted_book[stored_enchantments={\"minecraft:mending\":1}]");
+                next();
+            }
+            case 843 -> {
+                if (!after(10)) return true;
+                dev.teizen.client.util.Inv.select(0);
+                var plan = AmbossPlaner.plan();
+                String total = "";
+                int steps = 0;
+                for (var l : plan) { if (l.text().startsWith("Gesamt")) total = l.text(); if (l.text().contains("→")) steps++; }
+                get(AmbossPlaner.class).toggle();
+                result("AmbossPlaner: " + steps + " Schritte, " + total + " " + ok(steps == 4 && total.startsWith("Gesamt")));
+                SelfTest.log2("Amboss: " + plan.stream().map(dev.teizen.client.gui.ListScreen.Line::text).toList());
+                next();
+            }
+            case 844 -> {
+                if (!after(10)) return true;
+                SelfTest.shot2("108-ambossplaner");
+                mc.gui.setScreen(null);
+                // Elytra-Reichweite, Portal-Rechner, Raid, Trial, Zeitschaltung, Bot-Statistik
+                cmd("clear @s");
+                cmd("item replace entity @s armor.chest with minecraft:elytra");
+                cmd("item replace entity @s inventory.0 with minecraft:firework_rocket 64");
+                BlockPos b = mc.player.blockPosition();
+                cmd("setblock " + (b.getX() + 3) + " " + b.getY() + " " + (b.getZ() - 3) + " minecraft:vault");
+                cmd("summon minecraft:pillager " + (b.getX() + 8) + " " + b.getY() + " " + b.getZ() + " {NoAI:1b,PersistenceRequired:1b}");
+                cmd("summon minecraft:vindicator " + (b.getX() + 9) + " " + b.getY() + " " + (b.getZ() + 2) + " {NoAI:1b,PersistenceRequired:1b}");
+                on(get(ElytraReichweite.class));
+                on(get(PortalRechner.class));
+                on(get(RaidHelfer.class));
+                on(get(TrialHelfer.class));
+                get(Zeitschaltung.class).setting("modul").setText("Fullbright");
+                get(Zeitschaltung.class).setting("minuten").setNumber(0.05); // 3 Sekunden
+                get(Zeitschaltung.class).setting("dann").setText("an");
+                on(get(Zeitschaltung.class));
+                next();
+            }
+            case 845 -> {
+                if (!after(80)) return true;
+                SelfTest.shot2("109-elytra-raid-trial-portal");
+                double[] e = get(ElytraReichweite.class).estimate();
+                BlockPos lk = get(PortalRechner.class).linked();
+                BlockPos me = mc.player.blockPosition();
+                boolean portal = lk != null && lk.getX() == Math.floorDiv(me.getX(), 8) && lk.getZ() == Math.floorDiv(me.getZ(), 8);
+                boolean fb = get(Fullbright.class).isEnabled();
+                dev.teizen.client.core.BotStats.add("TestBot", net.minecraft.world.item.Items.OAK_LOG, 5);
+                int stats = dev.teizen.client.core.BotStats.todayCount("TestBot");
+                result("Elytra-Reichweite: " + (e == null ? "-" : (int) e[0] + " s, " + (int) e[1] + " Raketen, ≈" + Math.round(e[3]) + " m") + ", Portal-Gegenstück ÷8=" + yes(portal)
+                        + ", Raider gezählt=" + get(RaidHelfer.class).count() + ", Tresore=" + get(TrialHelfer.class).vaultCount() + ", Zeitschaltung hat Fullbright angemacht=" + yes(fb)
+                        + ", Bot-Statistik=" + stats + " " + ok(e != null && e[0] > 400 && e[1] == 64 && portal && get(RaidHelfer.class).count() >= 2 && get(TrialHelfer.class).vaultCount() >= 1 && fb && stats >= 5));
+                off(get(ElytraReichweite.class)); off(get(PortalRechner.class)); off(get(RaidHelfer.class)); off(get(TrialHelfer.class)); off(get(Fullbright.class));
+                cmd("kill @e[type=minecraft:pillager,distance=..20]");
+                cmd("kill @e[type=minecraft:vindicator,distance=..20]");
+                get(BotStatistik.class).toggle();
+                next();
+            }
+            case 846 -> {
+                if (!after(10)) return true;
+                SelfTest.shot2("110-botstatistik");
+                mc.gui.setScreen(null);
+                cmd("clear @s");
                 SelfTest.jump(730);
             }
             // ------------------------------------------------ Neues Menü: AutoMine rechts, Kategorie Abbau, Schalter per Klick

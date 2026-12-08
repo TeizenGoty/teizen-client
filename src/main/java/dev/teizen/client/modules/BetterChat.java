@@ -37,6 +37,7 @@ public final class BetterChat extends Module {
      * @return die Nachricht, wie sie angezeigt wird
      */
     public static Component decorate(Component msg, Runnable removeLast) {
+        msg = ChatTools.highlight(msg);
         BetterChat b = active();
         if (b == null || msg == null) return msg;
         String plain = msg.getString();

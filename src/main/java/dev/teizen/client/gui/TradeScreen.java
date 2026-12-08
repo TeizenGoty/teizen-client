@@ -128,13 +128,16 @@ public final class TradeScreen extends Screen {
         try {
             // links: Reiter
             int sx = x0 + 8, sw = 112, y = y0 + 10;
+            // Reiter so eng, dass alle über den "Zum Handel"-Knopf passen
+            int rows = 2 + SLOTS.length + 1;
+            tabH = Math.max(10, Math.min(14, (y1 - 28 - (y0 + 24)) / rows));
             MenuFont.text(g, font, "§lVILLAGER", sx, y, 0xFFFFFFFF, false);
             y += 14;
             y = tabBtn(g, sx, y, sw, "Dieser Villager", -1, mx, my);
             y = tabBtn(g, sx, y, sw, "Alle Verzauberungen", -2, mx, my);
             y += 4;
             for (int i = 0; i < SLOTS.length; i++) {
-                if (SLOTS[i][1] == null) { MenuFont.text(g, font, "§8" + ((String) SLOTS[i][0]).toUpperCase(java.util.Locale.ROOT), sx + 2, y + 2, 0xFFFFFFFF, false); y += 11; continue; }
+                if (SLOTS[i][1] == null) { MenuFont.text(g, font, "§8" + ((String) SLOTS[i][0]).toUpperCase(java.util.Locale.ROOT), sx + 2, y + Math.max(0, tabH - 10), 0xFFFFFFFF, false); y += tabH; continue; }
                 y = tabBtn(g, sx, y, sw, (String) SLOTS[i][0], i, mx, my);
             }
             // zurück
@@ -166,12 +169,15 @@ public final class TradeScreen extends Screen {
         }
     }
 
+    private int tabH = 14;
+
     private int tabBtn(GuiGraphicsExtractor g, int x, int y, int w, String label, int id, int mx, int my) {
-        boolean cur = tab == id, h = mx >= x && mx < x + w && my >= y && my < y + 13;
-        if (cur || h) ClickGui.rr(g, x, y, x + w, y + 13, 4, cur ? ClickGui.SEL : 0x22FFFFFF);
-        MenuFont.text(g, font, (cur ? "§f§l" : "§7") + label, x + 6, y + 3, 0xFFFFFFFF, false);
-        hits.add(new Object[]{x, y, x + w, y + 13, id});
-        return y + 14;
+        int h = tabH - 1;
+        boolean cur = tab == id, hv = mx >= x && mx < x + w && my >= y && my < y + h;
+        if (cur || hv) ClickGui.rr(g, x, y, x + w, y + h, 4, cur ? ClickGui.SEL : 0x22FFFFFF);
+        MenuFont.text(g, font, (cur ? "§f§l" : "§7") + label, x + 6, y + (h - 8) / 2, 0xFFFFFFFF, false);
+        hits.add(new Object[]{x, y, x + w, y + h, id});
+        return y + tabH;
     }
 
     private int drawOffers(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my, int top, int bottom) {
@@ -182,9 +188,9 @@ public final class TradeScreen extends Screen {
         for (int i = 0; i < offers.size(); i++) {
             MerchantOffer o = offers.get(i);
             ItemStack res = o.getResult();
-            int rh = 26;
+            int rh = 46;
             boolean hov = mx >= x && mx < x + w && my >= y && my < y + rh && my >= top && my < bottom;
-            ClickGui.rr(g, x, y, x + w, y + rh - 2, 5, hov ? 0x2AFFFFFF : 0x14FFFFFF);
+            ClickGui.rr(g, x, y, x + w, y + rh - 3, 5, hov ? 0x2AFFFFFF : 0x14FFFFFF);
             g.item(res, x + 4, y + 4);
             String name = res.getHoverName().getString() + (res.getCount() > 1 ? " ×" + res.getCount() : "");
             String sub = "";
@@ -204,25 +210,33 @@ public final class TradeScreen extends Screen {
                 }
                 name = sb.toString();
             }
-            MenuFont.text(g, font, MenuFont.cut(font, "§f" + name, w - 230), x + 24, y + 4, 0xFFFFFFFF, false);
-            if (!sub.isEmpty()) MenuFont.text(g, font, MenuFont.cut(font, sub, w - 230), x + 24, y + 14, 0xFFFFFFFF, false);
-            // Preis
-            int px = x + w - 200;
-            g.item(o.getCostA(), px, y + 4);
+            // Zeile 1: Name, rechts "Kaufen"
+            int bx = x + w - 54;
+            MenuFont.text(g, font, MenuFont.cut(font, "§f" + name, bx - x - 30), x + 24, y + 4, 0xFFFFFFFF, false);
+            boolean hb = mx >= bx && mx < bx + 50 && my >= y + 3 && my < y + 17 && my >= top && my < bottom;
+            ClickGui.rr(g, bx, y + 3, bx + 50, y + 17, 5, hb ? ClickGui.ACCENT_HI : ClickGui.ACCENT);
+            MenuFont.centered(g, font, "§lKaufen", bx + 25, y + 6, 0xFFFFFFFF);
+            if (y + 17 > top && y + 3 < bottom) hits.add(new Object[]{bx, Math.max(top, y + 3), bx + 50, Math.min(bottom, y + 17), "buy" + i});
+            // Zeile 2: Preis + Bewertung
+            int px = x + 24, py = y + 16;
+            g.item(o.getCostA(), px, py);
             String price = "§f" + o.getCostA().getCount() + (o.getCostA().getCount() != o.getBaseCostA().getCount() ? " §8(" + o.getBaseCostA().getCount() + ")" : "");
-            MenuFont.text(g, font, price, px + 18, y + 8, 0xFFFFFFFF, false);
-            if (!o.getCostB().isEmpty()) { g.item(o.getCostB(), px + 50, y + 4); MenuFont.text(g, font, "§f" + o.getCostB().getCount(), px + 68, y + 8, 0xFFFFFFFF, false); }
-            if (rate >= 0) {
-                ClickGui.rr(g, px + 86, y + 6, px + 136, y + 18, 5, (RATE_COL[rate] & 0xFFFFFF) | 0xC0000000);
-                MenuFont.centered(g, font, "§l" + RATE_TXT[rate], px + 111, y + 8, 0xFFFFFFFF);
+            MenuFont.text(g, font, price, px + 18, py + 4, 0xFFFFFFFF, false);
+            px += 24 + MenuFont.width(font, price);
+            if (!o.getCostB().isEmpty()) {
+                MenuFont.text(g, font, "§7+", px, py + 4, 0xFFFFFFFF, false);
+                g.item(o.getCostB(), px + 8, py);
+                MenuFont.text(g, font, "§f" + o.getCostB().getCount(), px + 26, py + 4, 0xFFFFFFFF, false);
+                px += 40;
             }
-            if (o.isOutOfStock()) MenuFont.text(g, font, "§causverkauft", px + 86, y + 8, 0xFFFFFFFF, false);
-            // Kaufen
-            int bx = x + w - 56;
-            boolean hb = mx >= bx && mx < bx + 50 && my >= y + 4 && my < y + 19 && my >= top && my < bottom;
-            ClickGui.rr(g, bx, y + 4, bx + 50, y + 19, 5, hb ? ClickGui.ACCENT_HI : ClickGui.ACCENT);
-            MenuFont.centered(g, font, "§lKaufen", bx + 25, y + 8, 0xFFFFFFFF);
-            if (y + 19 > top && y + 4 < bottom) hits.add(new Object[]{bx, Math.max(top, y + 4), bx + 50, Math.min(bottom, y + 19), "buy" + i});
+            if (rate >= 0) {
+                ClickGui.rr(g, px + 4, py + 2, px + 54, py + 14, 5, (RATE_COL[rate] & 0xFFFFFF) | 0xC0000000);
+                MenuFont.centered(g, font, "§l" + RATE_TXT[rate], px + 29, py + 4, 0xFFFFFFFF);
+                px += 60;
+            }
+            if (o.isOutOfStock()) MenuFont.text(g, font, "§causverkauft", px + 4, py + 4, 0xFFFFFFFF, false);
+            // Zeile 3: Spanne
+            if (!sub.isEmpty()) MenuFont.text(g, font, MenuFont.cut(font, sub, w - 30), x + 24, y + 32, 0xFFFFFFFF, false);
             y += rh;
         }
         return y - start;
@@ -244,28 +258,28 @@ public final class TradeScreen extends Screen {
             int max = e.value().getMaxLevel();
             String nm = e.value().description().getString();
             boolean trade = e.is(EnchantmentTags.TRADEABLE);
-            int rh = 24;
-            ClickGui.rr(g, x, y, x + w, y + rh - 2, 5, 0x14FFFFFF);
-            g.item(new ItemStack(Items.ENCHANTED_BOOK), x + 4, y + 3);
-            MenuFont.text(g, font, "§f" + nm + " §7max " + roman(max) + (e.is(EnchantmentTags.CURSE) ? " §c(Fluch)" : ""), x + 24, y + 3, 0xFFFFFFFF, false);
+            int rh = 38;
+            ClickGui.rr(g, x, y, x + w, y + rh - 3, 5, 0x14FFFFFF);
+            g.item(new ItemStack(Items.ENCHANTED_BOOK), x + 4, y + 4);
+            int[] off = offered.get(nm);
+            int badgeW = off != null ? 86 : 0;
+            MenuFont.text(g, font, MenuFont.cut(font, "§f" + nm + " §7max " + roman(max) + (e.is(EnchantmentTags.CURSE) ? " §c(Fluch)" : ""), w - 30 - badgeW), x + 24, y + 3, 0xFFFFFFFF, false);
+            if (off != null) {
+                int rate = rating(off[1], priceRange(e, off[0]));
+                ClickGui.rr(g, x + w - badgeW - 4, y + 2, x + w - 4, y + 14, 5, (RATE_COL[rate] & 0xFFFFFF) | 0xC0000000);
+                MenuFont.centered(g, font, "§lhier: " + roman(off[0]) + " für " + off[1], x + w - badgeW / 2 - 4, y + 4, 0xFFFFFFFF);
+            }
             // wofür
             StringBuilder fitsTxt = new StringBuilder();
             for (Object[] s : SLOTS) if (s[1] != null && fits(e, (Item) s[1])) fitsTxt.append(fitsTxt.length() > 0 ? ", " : "").append(s[0]);
-            MenuFont.text(g, font, MenuFont.cut(font, "§8" + fitsTxt, w / 2 - 30), x + 24, y + 13, 0xFFFFFFFF, false);
-            int px = x + w / 2;
+            MenuFont.text(g, font, MenuFont.cut(font, "§8für: " + (fitsTxt.length() == 0 ? "–" : fitsTxt), w - 30), x + 24, y + 13, 0xFFFFFFFF, false);
+            String price;
             if (trade) {
                 int[] r = priceRange(e, max);
                 int good = r[0] + (r[1] - r[0]) / 3, bad = r[0] + 2 * (r[1] - r[0]) / 3 + 1;
-                MenuFont.text(g, font, "§7Stufe " + roman(max) + ": §a" + r[0] + "–" + good + " gut §e· bis " + (bad - 1) + " mittel §c· ab " + bad + " schlecht", px, y + 3, 0xFFFFFFFF, false);
-                int[] lo = priceRange(e, 1);
-                MenuFont.text(g, font, "§8Stufe I: " + lo[0] + "–" + lo[1] + " Smaragde", px, y + 13, 0xFFFFFFFF, false);
-            } else MenuFont.text(g, font, "§8gibt es nicht beim Villager (nur Truhen/Angeln)", px, y + 8, 0xFFFFFFFF, false);
-            int[] off = offered.get(nm);
-            if (off != null) {
-                int rate = rating(off[1], priceRange(e, off[0]));
-                ClickGui.rr(g, x + w - 92, y + 5, x + w - 4, y + 17, 5, (RATE_COL[rate] & 0xFFFFFF) | 0xC0000000);
-                MenuFont.centered(g, font, "§lhier: " + roman(off[0]) + " für " + off[1], x + w - 48, y + 7, 0xFFFFFFFF);
-            }
+                price = "§7Stufe " + roman(max) + ": §a" + r[0] + "–" + good + " gut §7· §e" + (good + 1) + "–" + (bad - 1) + " mittel §7· §c" + bad + "–" + r[1] + " schlecht";
+            } else price = "§8gibt es nicht beim Villager (nur Truhen/Angeln)";
+            MenuFont.text(g, font, MenuFont.cut(font, price, w - 30), x + 24, y + 23, 0xFFFFFFFF, false);
             y += rh;
         }
         return y - start;

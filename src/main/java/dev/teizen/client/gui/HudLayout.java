@@ -33,6 +33,9 @@ public final class HudLayout {
         NAMES.put("spielerliste", "Spieler-Liste");
         NAMES.put("beobachter", "Beobachter (AntiVanish)");
         NAMES.put("effekte", "Effekte (PotionHUD)");
+        NAMES.put("elytra", "Elytra-Reichweite");
+        NAMES.put("raid", "Raid-Helfer");
+        NAMES.put("portal", "Portal-Rechner");
     }
 
     private static final Map<String, int[]> OFFSETS = new HashMap<>();

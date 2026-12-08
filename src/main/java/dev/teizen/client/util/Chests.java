@@ -146,6 +146,8 @@ public final class Chests {
 
         public boolean done() { return stage == 4 || stage == -1; }
 
+        public String state() { return "kiste=" + pos.toShortString() + " stufe=" + stage + " ticks=" + ticks; }
+
         public void tick(dev.teizen.client.modules.AutoMine walker, java.util.function.Predicate<AbstractContainerMenu> work) {
             ticks++;
             switch (stage) {

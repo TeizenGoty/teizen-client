@@ -20,7 +20,7 @@ public final class LightOverlay extends Module {
     private int scan;
 
     public LightOverlay() {
-        super("LightOverlay", Category.SICHT, "Zeigt, wo Monster spawnen können (Licht 0).");
+        super("LightOverlay", Category.SICHT, "Mob-Spawn-Vorhersage: zeigt, wo Monster spawnen können (rot = immer, gelb = nur nachts) und zählt die Plätze.");
     }
 
     @Override
@@ -54,5 +54,9 @@ public final class LightOverlay extends Module {
     }
 
     @Override
-    public String info() { return String.valueOf(spots.size()); }
+    public String info() {
+        int always = 0;
+        for (long[] s : spots) if (s[3] == 1) always++;
+        return always + " immer · " + (spots.size() - always) + " nachts";
+    }
 }

@@ -53,6 +53,8 @@ public final class AutoOfen extends Module {
         super("AutoOfen", Category.SONSTIGES, "Verteilt Erz/Essen/Holz … auf alle Öfen in der Nähe, legt Brennstoff dazu und holt am Ende alles ab.");
     }
 
+    public String debug() { return (trip == null ? "keine Fahrt" : trip.state()) + " | " + walker().debugState(); }
+
     private AutoMine walker() { return TeizenClient.modules().get(AutoMine.class); }
 
     private boolean wanted(ItemStack s, Smelting.Kind k) {

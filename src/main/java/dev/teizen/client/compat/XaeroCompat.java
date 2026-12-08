@@ -29,6 +29,9 @@ public final class XaeroCompat {
 
     public static void setSource(Supplier<List<FarPlayers.P>> s) { source = s; }
 
+    /** Zusätzliche Punkte auf der Karte (Logout-Spots, Portal-Rechner). */
+    public static final java.util.Map<String, Supplier<List<FarPlayers.P>>> EXTRA = new java.util.LinkedHashMap<>();
+
     private static Boolean hasMinimap, hasWorldMap;
 
     private static boolean classExists(String name) {
@@ -108,7 +111,8 @@ public final class XaeroCompat {
                 case "getReader" -> reader;
                 case "getTrackedPlayerIterator" -> {
                     List<FarPlayers.P> list;
-                    try { list = new ArrayList<>(source.get()); } catch (Throwable t) { list = List.of(); }
+                    try { list = new ArrayList<>(source.get()); } catch (Throwable t) { list = new ArrayList<>(); }
+                    for (var ex : EXTRA.values()) { try { list.addAll(ex.get()); } catch (Throwable ignored) {} }
                     Iterator<FarPlayers.P> it = list.iterator();
                     yield it;
                 }

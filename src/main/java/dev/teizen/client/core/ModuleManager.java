@@ -150,6 +150,16 @@ public final class ModuleManager {
         add(new Ausbauer());
         add(new Heimweg());
         add(new AutoOfen());
+        add(new ChatTools());
+        add(new LogoutSpots());
+        add(new VerlustListe());
+        add(new AmbossPlaner());
+        add(new ElytraReichweite());
+        add(new RaidHelfer());
+        add(new TrialHelfer());
+        add(new Zeitschaltung());
+        add(new BotStatistik());
+        add(new PortalRechner());
         add(new EntityOwner());
         add(new AutoBreed());
         add(new AutoSign());

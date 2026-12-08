@@ -51,6 +51,7 @@ public final class TeizenClient implements ClientModInitializer {
             handleKeys(mc);
             SelfTest.tick();
             try { dev.teizen.client.gui.TradeScreen.tick(mc); } catch (Throwable t) { LOG.warn("Villager-Handel", t); }
+            try { dev.teizen.client.modules.VerlustListe.globalTick(); dev.teizen.client.core.BotStats.tick(); } catch (Throwable t) { LOG.warn("Verlust/Statistik", t); }
             modules.get(dev.teizen.client.modules.AutoReconnect.class).globalTick(mc);
             if (mc.player == null || mc.level == null) { greeted = false; dev.teizen.client.modules.ShulkerUnpacker.reset(); dev.teizen.client.core.Locator.tick(); return; }
             if (!greeted) {
@@ -91,6 +92,7 @@ public final class TeizenClient implements ClientModInitializer {
         // Villager-Handel: Knopf "Bücher & Preise" / groß öffnen
         dev.teizen.client.gui.TradeScreen.register();
         dev.teizen.client.modules.MuellWeg.register();
+        dev.teizen.client.modules.ChatTools.register();
         // Antworten auf /data-Abfragen (PlayerFinder, Radar, PotionHUD, EnchantPreview) lesen und verstecken
         dev.teizen.client.util.ServerQuery.register();
 

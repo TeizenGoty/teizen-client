@@ -38,6 +38,8 @@ public final class LagerSortierer extends Module {
         super("LagerSortierer", Category.SONSTIGES, "Schaut in jede Kiste im Lager und räumt dein Inventar in die Kiste, in der schon dasselbe liegt.");
     }
 
+    public String debug() { return (trip == null ? "keine Fahrt" : trip.state()) + " | " + walker().debugState(); }
+
     private AutoMine walker() { return TeizenClient.modules().get(AutoMine.class); }
 
     @Override

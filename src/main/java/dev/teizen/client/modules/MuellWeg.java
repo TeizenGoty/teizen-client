@@ -90,8 +90,9 @@ public final class MuellWeg extends Module {
             String id = BuiltInRegistries.ITEM.getKey(st.getItem()).getPath();
             int t = total.getOrDefault(id, 0);
             if (t - st.getCount() < keep.integer()) continue;
+            int n = st.getCount();
             mc.gameMode.handleContainerInput(mc.player.inventoryMenu.containerId, dev.teizen.client.util.Inv.menuSlot(i), 1, ContainerInput.THROW, mc.player);
-            dropped += st.getCount();
+            dropped += n;
             return; // ein Stapel pro Durchgang
         }
     }

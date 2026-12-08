@@ -46,6 +46,7 @@ public final class QuickMenu extends Module {
         private final QuickMenu owner;
         private final List<Module> list;
         private int hovered = -1;
+        private int lastMx = Integer.MIN_VALUE, lastMy = Integer.MIN_VALUE;
         public boolean released;
 
         Wheel(QuickMenu owner) {
@@ -90,7 +91,10 @@ public final class QuickMenu extends Module {
                 return;
             }
             double dx = mx - cx, dy = my - cy;
-            if (dx * dx + dy * dy > 18 * 18) {
+            boolean moved = mx != lastMx || my != lastMy;
+            lastMx = mx; lastMy = my;
+            if (!moved) { /* Auswahl bleibt, bis die Maus bewegt wird */ }
+            else if (dx * dx + dy * dy > 18 * 18) {
                 double ang = Math.atan2(dy, dx) + Math.PI / 2;
                 if (ang < 0) ang += Math.PI * 2;
                 hovered = (int) Math.round(ang / (Math.PI * 2) * list.size()) % list.size();

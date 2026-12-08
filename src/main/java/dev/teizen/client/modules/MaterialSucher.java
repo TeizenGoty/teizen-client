@@ -39,6 +39,8 @@ public final class MaterialSucher extends Module {
         super("MaterialSucher", Category.BAUEN, "Holt aus den Kisten in der Nähe alles, was für deine Litematica-Schematic noch fehlt.");
     }
 
+    public String debug() { return (trip == null ? "keine Fahrt" : trip.state()) + " | " + walker().debugState(); }
+
     private AutoMine walker() { return TeizenClient.modules().get(AutoMine.class); }
 
     /** Was fehlt noch (Item -> Anzahl), schon abzüglich Inventar. */

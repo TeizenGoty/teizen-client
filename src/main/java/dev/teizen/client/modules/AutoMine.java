@@ -693,6 +693,9 @@ public final class AutoMine extends Module {
 
     public void walkStop() { gotoPos = null; path = null; releaseKeys(); }
 
+    /** Selbst abgebaut (z.B. vom FeldBot über AutoReplant geerntet): Drops dort einsammeln. */
+    public void noteBreak(BlockPos p) { if (farmMode) rememberBreak(p); }
+
     private void gotoTick() {
         var eye = mc.player.getEyePosition();
         boolean close = eye.distanceTo(Vec3.atCenterOf(gotoPos)) <= gotoReach - 0.2;
@@ -1056,6 +1059,7 @@ public final class AutoMine extends Module {
     public String debugState() {
         if (!inGame()) return "nicht im Spiel";
         StringBuilder sb = new StringBuilder();
+        if (walkOnly) sb.append("LAUFEN goto=").append(gotoPos == null ? "-" : gotoPos.toShortString()).append(" state=").append(gotoState).append(" fails=").append(gotoFails).append(' ');
         sb.append("status=").append(status).append(" pos=").append(mc.player.blockPosition().toShortString())
           .append(" ground=").append(mc.player.onGround());
         sb.append(" ziel=").append(target == null ? "-" : target.toShortString() + "/" + Ids.path(mc.level.getBlockState(target).getBlock()));

@@ -51,7 +51,17 @@ public final class FeldBot extends Module {
         AutoMine m = miner();
         if (!m.isEnabled() || !m.farmMode) { setEnabled(false); return; }
         m.targetFilter = this::ripe;
+        // geerntet (von AutoReplant oder AutoMine) -> AutoMine soll die Drops dort einsammeln
+        if (mc.player.tickCount % 4 == 0) {
+            java.util.Set<BlockPos> now = new java.util.HashSet<>();
+            BlockPos c = mc.player.blockPosition();
+            for (BlockPos p : BlockPos.betweenClosed(c.offset(-7, -3, -7), c.offset(7, 3, 7))) if (ripe(p)) now.add(p.immutable());
+            for (BlockPos p : ripeSeen) if (!now.contains(p)) m.noteBreak(p);
+            ripeSeen = now;
+        }
     }
+
+    private java.util.Set<BlockPos> ripeSeen = new java.util.HashSet<>();
 
     /** Reif und erntbar? */
     public boolean ripe(BlockPos p) {
