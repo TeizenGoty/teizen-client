@@ -30,17 +30,14 @@ public final class Design extends Module {
     public final Setting animationen = add(Setting.bool("animationen", "Weiche Bewegungen: Menü blendet ein, rechter Bereich schiebt sich rein, Schalter gleiten", true));
     public final Setting tempo = add(Setting.number("animationstempo", "Wie lange eine Bewegung dauert (Millisekunden)", 180, 50, 600));
     // ------------------------------------------------ Vollbild pro Fenster
-    public static final String[] WINDOWS = {"menue", "villagerhandel", "alleliste", "schematics", "verlustliste", "ambossplaner", "portalrechner", "ofen", "botstatistik"};
-    public final Setting vollbild = add(Setting.multi("vollbild", "Welche Fenster den ganzen Bildschirm füllen", "villagerhandel,alleliste,verlustliste,ambossplaner", WINDOWS)
+    public static final String[] WINDOWS = {"menue", "villagerhandel", "verlustliste", "ambossplaner", "portalrechner", "botstatistik"};
+    public final Setting vollbild = add(Setting.multi("vollbild", "Welche Fenster den ganzen Bildschirm füllen (die \"Alle anzeigen\"-Liste ist immer groß)", "villagerhandel,verlustliste,ambossplaner,botstatistik", WINDOWS)
             .labels(w -> switch (w) {
                 case "menue" -> "Teizen-Menü";
                 case "villagerhandel" -> "Villager-Handel (Bücher)";
-                case "alleliste" -> "\"Alle anzeigen\"-Liste";
-                case "schematics" -> "Schematics";
                 case "verlustliste" -> "Verlust-Liste";
                 case "ambossplaner" -> "Amboss-Planer";
                 case "portalrechner" -> "Portal-Rechner";
-                case "ofen" -> "AutoOfen";
                 case "botstatistik" -> "Bot-Statistik";
                 default -> w;
             }));

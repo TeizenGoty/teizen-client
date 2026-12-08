@@ -169,9 +169,10 @@ public final class AutoOfen extends Module {
         int from = Chests.playerSlotInMenu(m, inv);
         ItemStack st = m.getSlot(from).getItem();
         if (st.isEmpty() || n <= 0) return 0;
+        int have = st.getCount(); // vor dem Aufnehmen merken (danach ist der Stapel leer)
         click(m, from, 0); // aufnehmen
         int moved;
-        if (n >= st.getCount()) { click(m, to, 0); moved = st.getCount(); }
+        if (n >= have) { click(m, to, 0); moved = have; }
         else { for (int i = 0; i < n; i++) click(m, to, 1); moved = n; }
         if (!m.getCarried().isEmpty()) click(m, from, 0); // Rest zurück
         return moved;

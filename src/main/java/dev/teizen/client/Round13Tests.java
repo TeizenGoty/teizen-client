@@ -1121,7 +1121,7 @@ final class Round13Tests {
                 net.minecraft.world.entity.npc.villager.Villager v = null;
                 for (var e : mc.level.getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class, mc.player.getBoundingBox().inflate(5))) v = e;
                 if (v == null) { result("Villager-Handel: kein Villager gespawnt " + ok(false)); mc.gui.setScreen(null); SelfTest.jump(730); return true; }
-                d().vollbild.setText("villagerhandel,alleliste");
+                d().vollbild.setText("villagerhandel");
                 mc.gameMode.interact(mc.player, v, new net.minecraft.world.phys.EntityHitResult(v), net.minecraft.world.InteractionHand.MAIN_HAND);
                 next();
             }
@@ -1155,7 +1155,7 @@ final class Round13Tests {
                 result("Villager-Handel: Kaufen-Knopf -> Buch im Inventar=" + yes(books > 0) + " " + ok(flagBuy && books > 0));
                 mc.player.closeContainer();
                 mc.gui.setScreen(null);
-                d().vollbild.setText("villagerhandel,alleliste,verlustliste,ambossplaner");
+                d().vollbild.setText("villagerhandel,verlustliste,ambossplaner,botstatistik");
                 cmd("kill @e[type=minecraft:villager,distance=..8]");
                 next();
             }
