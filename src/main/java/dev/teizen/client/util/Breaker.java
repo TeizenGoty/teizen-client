@@ -45,6 +45,22 @@ public final class Breaker {
         if (autoTool) {
             int t = pos.equals(current) ? Inv.bestTool(s) : Inv.bestToolAnywhere(s); // pro Block 1x im Inventar suchen
             if (t >= 0) Inv.select(t);
+            // Werkzeug-Schutz: fast kaputtes Werkzeug nie benutzen
+            var hand = mc.player.getMainHandItem();
+            if (dev.teizen.client.modules.WerkzeugSchutz.unsafe(hand)) {
+                if (s.requiresCorrectToolForDrops() || hand.getDestroySpeed(s) > 1.5f) {
+                    stop();
+                    dev.teizen.client.modules.WerkzeugSchutz.botStopped("Bot", hand.copy());
+                    dev.teizen.client.core.Bots.stopAll();
+                    return false;
+                }
+                // Block geht auch mit der Hand (Erde, Blätter …): Werkzeug weglegen
+                for (int i = 0; i < 9; i++) {
+                    var it = mc.player.getInventory().getItem(i);
+                    if (it.isEmpty() || !it.isDamageableItem()) { Inv.select(i); break; }
+                }
+                if (dev.teizen.client.modules.WerkzeugSchutz.unsafe(mc.player.getMainHandItem())) { stop(); return false; }
+            }
         }
         Direction dir = face(pos);
         if (rotate) {

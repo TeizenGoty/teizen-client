@@ -32,6 +32,9 @@ public final class Restore {
         if (mc.player == null || mc.level == null) return;
         if (!done) {
             done = true;
+            // neue Funktionen, die von Anfang an an sein sollen (z.B. WerkzeugSchutz), einmal einschalten
+            for (Module m : TeizenClient.modules().all())
+                if (m.defaultOn && !Config.SAVED_NAMES.contains(m.name) && !m.isEnabled()) m.setEnabled(true);
             if (enabled && !PENDING.isEmpty()) {
                 StringBuilder sb = new StringBuilder();
                 int n = 0;

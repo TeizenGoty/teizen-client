@@ -141,6 +141,15 @@ public final class ModuleManager {
         add(new FakePlayer());
         add(new dev.teizen.client.gui.Design());
         add(new QuickMenu());
+        add(new WerkzeugSchutz());
+        add(new FeldBot());
+        add(new MuellWeg());
+        add(new AntiGhost());
+        add(new LagerSortierer());
+        add(new MaterialSucher());
+        add(new Ausbauer());
+        add(new Heimweg());
+        add(new AutoOfen());
         add(new EntityOwner());
         add(new AutoBreed());
         add(new AutoSign());

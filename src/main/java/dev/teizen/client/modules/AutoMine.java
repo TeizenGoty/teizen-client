@@ -48,6 +48,7 @@ public final class AutoMine extends Module {
     private final Setting hNoFall = add(Setting.bool("mitnofall", "Mit AutoMine zusammen: NoFall (kein Fallschaden)", false));
     private final Setting hFast = add(Setting.bool("mitschnell", "Mit AutoMine zusammen: FastBreak (schneller abbauen)", false));
     private final Setting hTotem = add(Setting.bool("mittotem", "Mit AutoMine zusammen: AutoTotem (Totem in die Zweithand)", false));
+    private final Setting fast = add(Setting.bool("schnell", "Schneller laufen: auf geraden Strecken sprinten und nicht an jedem Block anhalten", true));
     private final Setting turnSpeed = add(Setting.number("drehtempo", "Wie schnell gedreht wird (Grad pro Sekunde)", 260, 60, 1500));
 
     private Set<Block> blocks = new HashSet<>();
@@ -118,6 +119,11 @@ public final class AutoMine extends Module {
         setEnabled(true);
     }
 
+    /** Bereich: nur diese Blöcke abbauen (Ausbauer). null = alle. */
+    public java.util.function.Predicate<BlockPos> areaFilter;
+    /** Diese Blöcke nie für den Weg abbauen (Ausbauer: richtige Schematic-Blöcke). */
+    public java.util.function.Predicate<BlockPos> pathForbid;
+
     /** Nur Ziele, die dieser Filter erlaubt (TreeBot: nur echte Bäume, keine Holzhäuser). null = alle. */
     public java.util.function.Predicate<BlockPos> targetFilter;
     /** Wird bei jedem selbst abgebauten Block im Farm-Modus gerufen (TreeBot: Stamm merken zum Nachpflanzen). */
@@ -174,7 +180,7 @@ public final class AutoMine extends Module {
         BlockState st = mc.level.getBlockState(p);
         if (st.isAir() || !st.getFluidState().isEmpty()) return false;
         if (st.getCollisionShape(mc.level, p).isEmpty() && st.canBeReplaced()) return false; // Gras, Schnee-Schicht ...
-        return Breaker.canBreak(p) && MinePath.canClear(mc.level, p);
+        return Breaker.canBreak(p) && MinePath.canClear(mc.level, p) && (areaFilter == null || areaFilter.test(p));
     }
 
     /** Ist dieser Block gerade ein gültiges Ziel? */
@@ -235,7 +241,8 @@ public final class AutoMine extends Module {
         progressSig = null;
         helperLast.clear();
         syncHelpers(true);
-        if (areaMode()) Chat.info("AutoMine baut Bereich ab: §f" + areaMin.toShortString() + " §7bis §f" + areaMax.toShortString() + " §7(" + areaTotal + " Blöcke)");
+        if (walkOnly) { /* nur Hinlaufen für einen anderen Bot */ }
+        else if (areaMode()) Chat.info("AutoMine baut Bereich ab: §f" + areaMin.toShortString() + " §7bis §f" + areaMax.toShortString() + " §7(" + areaTotal + " Blöcke)");
         else if (blocks.isEmpty()) Chat.error("Keine gültigen Erze in: " + ores.str());
         else Chat.info("AutoMine sucht: §f" + ores.str());
     }
@@ -247,6 +254,10 @@ public final class AutoMine extends Module {
         reset();
         areaMin = areaMax = null;
         farmMode = false;
+        walkOnly = false;
+        gotoPos = null;
+        areaFilter = null;
+        pathForbid = null;
         if (replantByUs) {
             AutoReplant ar = dev.teizen.client.TeizenClient.modules().get(AutoReplant.class);
             if (ar != null && ar.isEnabled()) ar.setEnabled(false);
@@ -278,7 +289,7 @@ public final class AutoMine extends Module {
         if (!inGame()) return;
         if (!ores.str().equals(lastOres)) rebuild();
         if (mc.player.tickCount % 10 == 0) syncHelpers(false); // Schalter im Menü umgelegt -> gleich übernehmen
-        if (!areaMode()) {
+        if (!areaMode() && !walkOnly) {
             scanner.setRadius(radius.integer());
             scanner.tick();
             if (mc.player.tickCount % 10 == 0) scanner.validate();
@@ -292,6 +303,7 @@ public final class AutoMine extends Module {
         if (mc.gui.screen() != null) { releaseKeys(); return; }
         if (watchdog()) return;
         waitedLastTick = false;
+        if (walkOnly && gotoPos == null) { releaseKeys(); waitedLastTick = true; status = "wartet"; return; }
         // Hunger? Erst essen (AutoEat eingebaut)
         if (eat.on()) {
             var ae = dev.teizen.client.TeizenClient.modules().get(AutoEat.class);
@@ -304,6 +316,7 @@ public final class AutoMine extends Module {
             }
         }
 
+        if (walkOnly) { gotoTick(); return; }
         // Ziel prüfen / neues Ziel wählen
         if (target != null && !isTarget(target)) {
             boolean wasMined = mc.level.getBlockState(target).isAir();
@@ -311,7 +324,7 @@ public final class AutoMine extends Module {
             Breaker.stop();
             if (areaMode() && wasMined) areaMined++;
             reset();
-            if (!areaMode()) dropWait = 7; // kurz warten, bis der Drop da ist (sonst läuft er schon zum nächsten Erz)
+            if (!areaMode()) dropWait = fast.on() ? 4 : 7; // kurz warten, bis der Drop da ist (sonst läuft er schon zum nächsten Erz)
         }
         // erst die Erze einsammeln, die herumliegen (auch wenn schon das nächste Erz ausgesucht ist)
         if (collectTick()) return;
@@ -370,7 +383,12 @@ public final class AutoMine extends Module {
 
         tunnelling = false;
         if (path == null || index >= path.size()) {
-            path = MinePath.find(mc.player.blockPosition(), target, mc.player.blockInteractionRange(), nodes.integer(), canPlace());
+            MinePath.forbid = pathForbid;
+            try {
+                path = MinePath.find(mc.player.blockPosition(), target, mc.player.blockInteractionRange(), nodes.integer(), canPlace());
+            } finally {
+                MinePath.forbid = null;
+            }
             index = 0;
             if (path == null || path.isEmpty()) {
                 // nahes Erz nicht gleich aufgeben (z.B. gerade erst eine Brücke gebaut, Block noch nicht beim Client) -> nochmal probieren
@@ -644,6 +662,57 @@ public final class AutoMine extends Module {
 
     /** Für den Selbsttest: aktuelles Ziel. */
     public BlockPos currentTarget() { return target; }
+    // ------------------------------------------------------------ Nur Hinlaufen (für andere Bots: Lager, Materialsucher, Autopilot zu Fuß)
+    /** Nur laufen, nichts suchen/abbauen (außer dem Weg, wenn erlaubt). */
+    public boolean walkOnly;
+    private BlockPos gotoPos;
+    private double gotoReach = 4;
+    private boolean gotoDig, gotoPlace;
+    /** 0 = läuft, 1 = angekommen, -1 = kein Weg. */
+    public int gotoState;
+    private int gotoFails;
+
+    /** AutoMine als reinen "Hinläufer" starten (falls noch nicht an). */
+    public void startWalk() {
+        if (isEnabled() && !walkOnly) setEnabled(false);
+        walkOnly = true;
+        gotoPos = null;
+        gotoState = 0;
+        if (!isEnabled()) setEnabled(true);
+    }
+
+    /** Ziel setzen: hinlaufen, bis {@code pos} in {@code reach} Blöcken und sichtbar ist. */
+    public void walkTo(BlockPos pos, double reach, boolean dig, boolean place) {
+        if (gotoPos == null || !gotoPos.equals(pos)) { path = null; index = 0; gotoFails = 0; }
+        gotoPos = pos == null ? null : pos.immutable();
+        gotoReach = reach;
+        gotoDig = dig;
+        gotoPlace = place;
+        gotoState = 0;
+    }
+
+    public void walkStop() { gotoPos = null; path = null; releaseKeys(); }
+
+    private void gotoTick() {
+        var eye = mc.player.getEyePosition();
+        boolean close = eye.distanceTo(Vec3.atCenterOf(gotoPos)) <= gotoReach - 0.2;
+        if (close && (canSee(gotoPos) || eye.distanceTo(Vec3.atCenterOf(gotoPos)) < 2.5)) { releaseKeys(); path = null; gotoState = 1; status = "angekommen"; waitedLastTick = true; return; }
+        if (path == null || index >= path.size()) {
+            MinePath.forbid = gotoDig ? null : p -> true;
+            try {
+                path = MinePath.find(mc.player.blockPosition(), gotoPos, Math.max(1.5, gotoReach - 0.6), nodes.integer(), gotoPlace && canPlace());
+            } finally {
+                MinePath.forbid = null;
+            }
+            index = 0;
+            if (path == null) { if (++gotoFails >= 2) { gotoState = -1; status = "kein Weg"; } releaseKeys(); waitedLastTick = true; return; }
+            if (path.isEmpty()) { gotoState = 1; releaseKeys(); return; }
+        }
+        gotoState = 0;
+        status = "läuft hin";
+        follow();
+    }
+
     /** Hat AutoMine diesen Block aufgegeben (kein Weg / hing fest)? */
     public boolean gaveUp(BlockPos p) { return failed.getOrDefault(p, 0) >= 2; }
     /** Letzter Versuch: kein passendes Ziel gefunden (TreeBot: angefangenen Baum loslassen). */
@@ -653,6 +722,18 @@ public final class AutoMine extends Module {
         MinePath.Step step = path.get(index);
         // 1) Blöcke im Weg abbauen
         for (BlockPos c : step.clear()) {
+            BlockState ds = mc.level.getBlockState(c);
+            if (MinePath.openable(ds) && ds.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN)) {
+                // Tür/Zauntor: aufmachen statt abbauen
+                if (!ds.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN) && mc.player.tickCount - lastDoorTick > 10) {
+                    lastDoorTick = mc.player.tickCount;
+                    releaseKeys();
+                    mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(c), net.minecraft.core.Direction.UP, c, false));
+                    return;
+                }
+                if (!ds.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN)) return;
+                continue;
+            }
             if (!MinePath.passable(mc.level, c)) {
                 BlockState s = mc.level.getBlockState(c);
                 if (!s.getFluidState().isEmpty()) { path = null; return; }
@@ -677,6 +758,16 @@ public final class AutoMine extends Module {
         double horiz = Math.sqrt(dx * dx + dz * dz);
         BlockPos feet = mc.player.blockPosition();
 
+        // gerade Strecke? (nächster Schritt geht in dieselbe Richtung, gleiche Höhe) -> nicht jedes Mal anhalten und zentrieren
+        boolean straight = false;
+        if (fast.on() && step.kind() == MinePath.Kind.WALK && index + 1 < path.size() && step.place() == null) {
+            MinePath.Step nx = path.get(index + 1);
+            BlockPos prev = index > 0 ? path.get(index - 1).pos() : feet;
+            int ax = dest.getX() - prev.getX(), az = dest.getZ() - prev.getZ(), bx = nx.pos().getX() - dest.getX(), bz = nx.pos().getZ() - dest.getZ();
+            straight = nx.kind() == MinePath.Kind.WALK && nx.place() == null && nx.pos().getY() == dest.getY() && ax == bx && az == bz
+                    && nx.clear().stream().allMatch(c -> MinePath.passable(mc.level, c));
+        }
+        if (straight && feet.equals(dest) && horiz < 0.9) { index++; stuck = 0; return; }
         // im Ziel-Block und nah genug an der Mitte (0.3 war zu knapp: er lief drüber hinaus und wieder zurück)
         if (feet.equals(dest) && horiz < 0.45) {
             index++;
@@ -695,7 +786,10 @@ public final class AutoMine extends Module {
         if (move && horiz < 0.6 && feet.equals(dest) && (mc.player.tickCount & 1) == 1) move = false;
         mc.options.keyUp.setDown(move);
         mc.options.keyJump.setDown(step.kind() == MinePath.Kind.UP && mc.player.onGround() && horiz < 1.3);
-        mc.player.setSprinting(false);
+        // sprinten nur auf geraden, freien Stücken (nicht vor Kurven, Kanten, Sprüngen)
+        boolean sprint = straight && move && mc.player.onGround() && mc.player.getFoodData().getFoodLevel() > 6 && !mc.player.isInWater()
+                && index + 2 < path.size() && path.get(index + 2).kind() == MinePath.Kind.WALK;
+        mc.player.setSprinting(sprint);
 
         if (lastFeet != null && lastFeet.equals(feet) && mc.player.getDeltaMovement().horizontalDistanceSqr() < 1e-4) {
             if (++stuck > 60) {
@@ -772,6 +866,7 @@ public final class AutoMine extends Module {
     /** Fortschritts-Wächter: wird der Drop nicht näher, nach kurzer Zeit aufgeben (sonst bleibt der Miner stehen). */
     private double lastDropDist;
     private int noProgress;
+    private int lastDoorTick = -100;
     private final java.util.Set<Integer> ignoredItems = new java.util.HashSet<>();
     public int collected;
 

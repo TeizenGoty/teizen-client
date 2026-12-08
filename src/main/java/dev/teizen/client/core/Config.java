@@ -29,6 +29,9 @@ public final class Config {
         return FabricLoader.getInstance().getConfigDir().resolve("teizenclient.json");
     }
 
+    /** Funktionen, die schon mal gespeichert wurden (neue mit defaultOn gehen beim ersten Mal an). */
+    public static final java.util.Set<String> SAVED_NAMES = new java.util.HashSet<>();
+
     /** Standard-Einstellungen (vor dem Laden der Datei gemerkt) – für "Zurücksetzen". */
     public static JsonObject DEFAULTS;
 
@@ -157,6 +160,7 @@ public final class Config {
             if (root.has("freunde")) for (JsonElement e : root.getAsJsonArray("freunde")) Friends.add(e.getAsString());
             if (!root.has("funktionen")) return;
             JsonObject mods = root.getAsJsonObject("funktionen");
+            SAVED_NAMES.addAll(mods.keySet());
             int version = root.has("version") ? root.get("version").getAsInt() : 1;
             for (Module m : TeizenClient.modules().all()) {
                 if (!mods.has(m.name)) continue;

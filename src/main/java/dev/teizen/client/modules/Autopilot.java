@@ -7,6 +7,7 @@ import dev.teizen.client.util.Chat;
 import dev.teizen.client.util.Inv;
 import dev.teizen.client.util.Waypoints;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -21,7 +22,7 @@ import net.minecraft.world.phys.Vec3;
  * Ist die Elytra fast kaputt, wird eine Ersatz-Elytra angezogen – gibt es keine, landet der Autopilot und geht aus.
  */
 public final class Autopilot extends Module {
-    private final Setting art = add(Setting.choice("art", "elytra = Elytra ohne Raketen · raketen = Elytra und verbraucht Raketen · fly = fliegen mit Fly", "elytra", "elytra", "raketen", "fly"));
+    private final Setting art = add(Setting.choice("art", "elytra = Elytra ohne Raketen · raketen = Elytra und verbraucht Raketen · fly = fliegen mit Fly · laufen = zu Fuß (springt, gräbt wenn nötig, baut hoch)", "elytra", "elytra", "raketen", "fly", "laufen"));
     private final Setting ziel = add(Setting.text("ziel", "Ziel als \"X Z\" (z.B. 1200 -340). Leer lassen = Wegpunkt von Xaero's Karte nehmen", ""));
     private final Setting wegpunkt = add(Setting.dynamicChoice("wegpunkt", "Welchen Xaero-Wegpunkt anfliegen: in der Liste darunter anklicken (auch temporäre). \"neuester\" = der oberste. Gilt nur, wenn \"ziel\" leer ist.",
             "neuester", dev.teizen.client.util.Waypoints::names));
@@ -53,6 +54,15 @@ public final class Autopilot extends Module {
         Chat.info("Xaero-Wegpunkte (" + l.size() + ") §8[" + Waypoints.source + "]§7:");
         int n = 0;
         for (var w : l) { Chat.raw("§7- §f" + w.name() + " §7(" + w.x() + ", " + w.z() + ")"); if (++n >= 15) break; }
+    }
+
+    /** Für andere Bots (Heimweg, Materialsucher): mit dieser Art zu X Z. */
+    public void go(double x, double z, String name, String mode, boolean land) {
+        if (isEnabled()) setEnabled(false);
+        art.setText(mode);
+        landen.setBool(land);
+        target(x, z, name);
+        setEnabled(true);
     }
 
     /** Ziel direkt setzen (Befehl / Selbsttest). */
@@ -92,11 +102,55 @@ public final class Autopilot extends Module {
         if (!inGame()) return;
         if (!has && !resolve()) { setEnabled(false); return; }
         Chat.ok("Autopilot → §f" + targetName + " §7(" + Math.round(dist()) + " Blöcke, " + art.str() + ")");
+        walkTarget = null; walkSeg = 0; walkFails = 0; walkTurn = 0;
+    }
+
+    // ------------------------------------------------------------ zu Fuß
+    private int walkSeg, walkFails;
+    private BlockPos walkTarget;
+    private double walkTurn;
+
+    private AutoMine miner() { return TeizenClient.modules().get(AutoMine.class); }
+
+    /** Zu Fuß: Stück für Stück (je ~24 Blöcke) mit dem AutoMine-Läufer Richtung Ziel; geht's nicht, seitlich versuchen. */
+    private void walkTick() {
+        AutoMine m = miner();
+        var p = mc.player;
+        double dist = dist();
+        if (dist < 3) { arrived = true; m.walkStop(); if (m.walkOnly) m.setEnabled(false); stop("angekommen bei " + targetName + " (zu Fuß)."); return; }
+        if (!m.isEnabled() || !m.walkOnly) {
+            if (m.isEnabled() && !m.walkOnly) { stop("AutoMine läuft gerade – erst ausschalten."); return; }
+            if (walkSeg > 0 && !m.isEnabled()) { stop("Laufen abgebrochen (AutoMine aus – z.B. zu wenig Leben)."); return; }
+            m.startWalk();
+        }
+        if (walkTarget == null || m.gotoState == 1) {
+            // nächstes Stück: bis 24 Blöcke Richtung Ziel (bei Problemen etwas zur Seite gedreht)
+            double ang = Math.atan2(tz - p.getZ(), tx - p.getX()) + walkTurn;
+            double len = Math.min(24, dist);
+            int x = (int) Math.floor(p.getX() + Math.cos(ang) * len), z = (int) Math.floor(p.getZ() + Math.sin(ang) * len);
+            int y = mc.level.hasChunk(x >> 4, z >> 4) ? mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) : p.getBlockY();
+            // in Höhlen/unter Dächern: nicht auf die Oberfläche, sondern ungefähr auf der eigenen Höhe bleiben
+            if (Math.abs(y - p.getBlockY()) > 12) y = p.getBlockY();
+            walkTarget = new BlockPos(x, y, z);
+            walkSeg++;
+            if (m.gotoState == 1) { walkTurn = 0; walkFails = 0; }
+        }
+        m.walkTo(walkTarget, 2.5, abbauen.on(), true);
+        if (m.gotoState == -1) {
+            // kein Weg: abwechselnd links/rechts versuchen
+            walkFails++;
+            walkTurn = (walkFails % 2 == 1 ? 1 : -1) * Math.toRadians(35) * ((walkFails + 1) / 2);
+            walkTarget = null;
+            m.gotoState = 0;
+            if (walkFails > 8) { m.setEnabled(false); stop("kein Weg zu Fuß gefunden. Probier es mit \"abbauen\" an."); }
+        }
     }
 
     @Override
     protected void onDisable() {
         dev.teizen.client.util.Breaker.stop();
+        if (art.is("laufen") && inGame()) { AutoMine m = miner(); if (m.isEnabled() && m.walkOnly) m.setEnabled(false); }
+        walkTarget = null; walkSeg = 0; walkFails = 0; walkTurn = 0;
         has = false;
         vel = Vec3.ZERO;
         if (flyByUs && inGame()) {
@@ -314,6 +368,7 @@ public final class Autopilot extends Module {
     public void onTick() {
         if (!inGame()) return;
         if (!has) { if (!resolve()) { setEnabled(false); return; } }
+        if (art.is("laufen")) { walkTick(); return; }
         var p = mc.player;
         double ddx = tx - p.getX(), ddz = tz - p.getZ(), dist = Math.hypot(ddx, ddz);
         double dx = dist < 1e-3 ? 0 : ddx / dist, dz = dist < 1e-3 ? 0 : ddz / dist;
@@ -428,7 +483,7 @@ public final class Autopilot extends Module {
     public static Vec3 velocity(LivingEntity e) {
         if (TeizenClient.modules() == null || e != mc.player) return null;
         Autopilot a = TeizenClient.modules().get(Autopilot.class);
-        if (a == null || !a.isEnabled() || !a.has || a.art.is("raketen") || a.art.is("fly")) return null;
+        if (a == null || !a.isEnabled() || !a.has || a.art.is("raketen") || a.art.is("fly") || a.art.is("laufen")) return null;
         return a.vel;
     }
 

@@ -73,7 +73,7 @@ public final class Inv {
         float bestSpeed = 1.0f;
         for (int i = 0; i < 9; i++) {
             ItemStack s = inv().getItem(i);
-            if (s.isEmpty()) continue;
+            if (s.isEmpty() || dev.teizen.client.modules.WerkzeugSchutz.unsafe(s)) continue; // fast kaputt -> nicht nehmen
             float sp = s.getDestroySpeed(state);
             if (sp > bestSpeed) { bestSpeed = sp; best = i; }
         }
@@ -92,7 +92,7 @@ public final class Inv {
         float bestSpeed = hotSpeed;
         for (int i = 9; i < 36; i++) {
             ItemStack s = inv().getItem(i);
-            if (s.isEmpty()) continue;
+            if (s.isEmpty() || dev.teizen.client.modules.WerkzeugSchutz.unsafe(s)) continue;
             float sp = s.getDestroySpeed(state);
             if (sp > bestSpeed + 0.01f) { bestSpeed = sp; best = i; }
         }

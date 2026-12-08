@@ -174,7 +174,8 @@ final class Round13Tests {
     private static void next() { SelfTest.next2(); }
     private static void result(String r) { SelfTest.result(r); }
     private static void log(String s) { SelfTest.log2(s); }
-    private static boolean flagBuy;
+    private static boolean flagBuy, flag1, flag2, flag3;
+    private static BlockPos botBase, ghost, ausBox;
     private static dev.teizen.client.gui.Design d() { return dev.teizen.client.gui.Design.get(); }
     private static void t(String c) { Commands.handle(c); }
     private static String ok(boolean v) { return v ? "OK" : "FEHLER"; }
@@ -1188,6 +1189,240 @@ final class Round13Tests {
                 off(get(Fullbright.class));
                 get(Fullbright.class).favorite = false;
                 mc.gui.setScreen(null);
+                next();
+            }
+            // ------------------------------------------------ Bots: gemeinsamer Testplatz (flach, leer)
+            case 821 -> {
+                if (!after(10)) return true;
+                for (Module mm : TeizenClient.modules().all()) if (mm.isEnabled() && !(mm instanceof WerkzeugSchutz)) mm.setEnabled(false);
+                BlockPos b = mc.player.blockPosition();
+                botBase = b;
+                int x = b.getX(), y = b.getY(), z = b.getZ();
+                cmd("fill " + (x - 20) + " " + (y - 2) + " " + (z - 12) + " " + (x + 40) + " " + (y - 1) + " " + (z + 12) + " stone");
+                cmd("fill " + (x - 20) + " " + y + " " + (z - 12) + " " + (x + 40) + " " + (y + 8) + " " + (z + 12) + " air");
+                cmd("clear @s");
+                cmd("item replace entity @s hotbar.0 with minecraft:diamond_pickaxe[damage=1555]");
+                cmd("setblock " + (x + 2) + " " + y + " " + z + " stone");
+                tp(x + 0.5, y, z + 0.5);
+                next();
+            }
+            // ------------------------------------------------ WerkzeugSchutz: Popup + Piep, Bots nehmen kaputtes Werkzeug nicht
+            case 822 -> {
+                if (!after(10)) return true;
+                WerkzeugSchutz ws = get(WerkzeugSchutz.class);
+                if (!ws.isEnabled()) on(ws);
+                dev.teizen.client.util.Inv.select(0);
+                int w0 = WerkzeugSchutz.warnings;
+                ws.checkNow();
+                flag1 = WerkzeugSchutz.warnings > w0;
+                flag2 = WerkzeugSchutz.unsafe(mc.player.getMainHandItem());
+                boolean broke = false;
+                BlockPos st = botBase.offset(2, 0, 0);
+                for (int i = 0; i < 3; i++) broke |= dev.teizen.client.util.Breaker.tick(st, true, true);
+                flag3 = !broke;
+                next();
+            }
+            case 823 -> {
+                if (!after(15)) return true;
+                SelfTest.shot2("103-werkzeugschutz");
+                boolean stoneThere = !mc.level.getBlockState(botBase.offset(2, 0, 0)).isAir();
+                result("WerkzeugSchutz: Warnung bei fast kaputter Spitzhacke=" + yes(flag1) + " (" + WerkzeugSchutz.lastWarning + "), gilt als unsicher=" + yes(flag2)
+                        + ", Bot baut damit nicht ab=" + yes(flag3 && stoneThere) + " " + ok(flag1 && flag2 && flag3 && stoneThere));
+                dev.teizen.client.util.Breaker.stop();
+                // FeldBot: reifes Weizenfeld
+                int x = botBase.getX(), y = botBase.getY(), z = botBase.getZ();
+                cmd("clear @s");
+                cmd("fill " + (x + 4) + " " + (y - 1) + " " + (z - 2) + " " + (x + 8) + " " + (y - 1) + " " + (z + 2) + " farmland[moisture=7]");
+                cmd("setblock " + (x + 6) + " " + (y - 1) + " " + z + " water");
+                cmd("fill " + (x + 4) + " " + y + " " + (z - 2) + " " + (x + 8) + " " + y + " " + (z + 2) + " wheat[age=7]");
+                cmd("setblock " + (x + 6) + " " + y + " " + z + " air");
+                cmd("item replace entity @s hotbar.1 with minecraft:wheat_seeds 4");
+                next();
+            }
+            case 824 -> {
+                if (!after(20)) return true;
+                on(get(FeldBot.class));
+                next();
+            }
+            case 825 -> {
+                int ripe = 0;
+                for (BlockPos p : BlockPos.betweenClosed(botBase.offset(4, 0, -2), botBase.offset(8, 0, 2)))
+                    if (mc.level.getBlockState(p).is(Blocks.WHEAT) && get(FeldBot.class).ripe(p)) ripe++;
+                if (ripe > 0 && get(FeldBot.class).isEnabled() && !after(1600)) return true;
+                int wheat = 0, young = 0;
+                for (int i = 0; i < 36; i++) if (mc.player.getInventory().getItem(i).is(net.minecraft.world.item.Items.WHEAT)) wheat += mc.player.getInventory().getItem(i).getCount();
+                for (BlockPos p : BlockPos.betweenClosed(botBase.offset(4, 0, -2), botBase.offset(8, 0, 2)))
+                    if (mc.level.getBlockState(p).is(Blocks.WHEAT) && !get(FeldBot.class).ripe(p)) young++;
+                SelfTest.shot2("104-feldbot");
+                result("FeldBot: reif übrig=" + ripe + ", Weizen eingesammelt=" + wheat + ", neu gepflanzt=" + young + " " + ok(ripe == 0 && wheat >= 20 && young >= 15));
+                off(get(FeldBot.class));
+                off(get(AutoReplant.class));
+                // MuellWeg: 3x Cobblestone (einer gesperrt), Erde
+                cmd("clear @s");
+                cmd("item replace entity @s inventory.1 with minecraft:cobblestone 64");
+                cmd("item replace entity @s inventory.2 with minecraft:cobblestone 64");
+                cmd("item replace entity @s inventory.3 with minecraft:cobblestone 64");
+                cmd("item replace entity @s inventory.4 with minecraft:dirt 32");
+                cmd("item replace entity @s inventory.5 with minecraft:diamond 5");
+                next();
+            }
+            case 826 -> {
+                if (!after(10)) return true;
+                MuellWeg mw = get(MuellWeg.class);
+                mw.setting("sicher").setText("");
+                mw.toggleLock(12); // inventory.3 = Inventar-Platz 12
+                mw.dropped = 0;
+                on(mw);
+                next();
+            }
+            case 827 -> {
+                if (!after(60)) return true;
+                MuellWeg mw = get(MuellWeg.class);
+                int cobble = 0, dirt = 0, dia = 0;
+                for (int i = 0; i < 36; i++) {
+                    var it = mc.player.getInventory().getItem(i);
+                    if (it.is(net.minecraft.world.item.Items.COBBLESTONE)) cobble += it.getCount();
+                    if (it.is(net.minecraft.world.item.Items.DIRT)) dirt += it.getCount();
+                    if (it.is(net.minecraft.world.item.Items.DIAMOND)) dia += it.getCount();
+                }
+                boolean lockedKept = mc.player.getInventory().getItem(12).is(net.minecraft.world.item.Items.COBBLESTONE);
+                result("MuellWeg: weggeworfen=" + mw.dropped + ", Cobblestone übrig=" + cobble + " (gesperrter Platz behalten=" + yes(lockedKept) + "), Erde " + dirt + " (unter Vorrat 64 -> bleibt), Diamanten " + dia
+                        + " " + ok(mw.dropped == 128 && cobble == 64 && lockedKept && dirt == 32 && dia == 5));
+                off(mw);
+                mw.setting("sicher").setText("");
+                cmd("kill @e[type=minecraft:item,distance=..10]");
+                // AntiGhost: Block bei dir weg (nur im Client), beim Server noch da
+                ghost = botBase.offset(-2, 0, 0);
+                cmd("setblock " + ghost.getX() + " " + ghost.getY() + " " + ghost.getZ() + " stone");
+                next();
+            }
+            case 828 -> {
+                if (!after(10)) return true;
+                mc.level.setBlock(ghost, Blocks.AIR.defaultBlockState(), 3); // Geisterblock (nur bei uns weg)
+                flag1 = mc.level.getBlockState(ghost).isAir();
+                flag2 = get(AntiGhost.class).ask(ghost);
+                next();
+            }
+            case 829 -> {
+                if (!after(15)) return true;
+                boolean back = mc.level.getBlockState(ghost).is(Blocks.STONE);
+                result("AntiGhost: Geisterblock gemacht=" + yes(flag1) + ", nachgefragt=" + yes(flag2) + ", Stein wieder da=" + yes(back) + " " + ok(flag1 && flag2 && back));
+                // LagerSortierer: 2 Kisten (Eisen / Holz), du hast Eisen, Holz, Erde
+                int x = botBase.getX(), y = botBase.getY(), z = botBase.getZ();
+                cmd("setblock " + (x - 4) + " " + y + " " + (z + 5) + " chest{Items:[{Slot:0b,id:\"minecraft:iron_ingot\",count:1}]}");
+                cmd("setblock " + (x + 3) + " " + y + " " + (z + 6) + " chest{Items:[{Slot:0b,id:\"minecraft:oak_log\",count:1}]}");
+                cmd("clear @s");
+                cmd("item replace entity @s inventory.1 with minecraft:iron_ingot 20");
+                cmd("item replace entity @s inventory.2 with minecraft:oak_log 10");
+                cmd("item replace entity @s inventory.3 with minecraft:dirt 5");
+                dev.teizen.client.util.Chests.MEMORY.clear();
+                next();
+            }
+            case 830 -> {
+                if (!after(15)) return true;
+                on(get(LagerSortierer.class));
+                next();
+            }
+            case 831 -> {
+                if (get(LagerSortierer.class).isEnabled() && !after(1400)) return true;
+                int iron = dev.teizen.client.util.Chests.count(net.minecraft.world.item.Items.IRON_INGOT), logs = dev.teizen.client.util.Chests.count(net.minecraft.world.item.Items.OAK_LOG),
+                        dirt = dev.teizen.client.util.Chests.count(net.minecraft.world.item.Items.DIRT);
+                result("LagerSortierer: Eisen übrig=" + iron + ", Holz übrig=" + logs + ", Erde (keine Kiste dafür)=" + dirt + ", Kisten angeschaut=" + get(LagerSortierer.class).looked
+                        + " " + ok(iron == 0 && logs == 0 && dirt == 5));
+                off(get(LagerSortierer.class));
+                // MaterialSucher: Schematic braucht 3 Bretter + 2 Glas, Kiste hat sie
+                int x = botBase.getX(), y = botBase.getY(), z = botBase.getZ();
+                java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> sch = new java.util.HashMap<>();
+                for (int i = 0; i < 3; i++) sch.put(new BlockPos(x + 10 + i, y, z - 6), Blocks.OAK_PLANKS.defaultBlockState());
+                for (int i = 0; i < 2; i++) sch.put(new BlockPos(x + 10 + i, y + 1, z - 6), Blocks.GLASS.defaultBlockState());
+                dev.teizen.client.compat.LitematicaCompat.testOverride = sch;
+                cmd("setblock " + (x + 14) + " " + y + " " + (z + 4) + " chest{Items:[{Slot:0b,id:\"minecraft:oak_planks\",count:16},{Slot:1b,id:\"minecraft:glass\",count:8},{Slot:2b,id:\"minecraft:diamond\",count:3}]}");
+                cmd("clear @s");
+                next();
+            }
+            case 832 -> {
+                if (!after(15)) return true;
+                on(get(MaterialSucher.class));
+                next();
+            }
+            case 833 -> {
+                if (get(MaterialSucher.class).isEnabled() && !after(1400)) return true;
+                int planks = dev.teizen.client.util.Chests.count(net.minecraft.world.item.Items.OAK_PLANKS), glass = dev.teizen.client.util.Chests.count(net.minecraft.world.item.Items.GLASS),
+                        dia = dev.teizen.client.util.Chests.count(net.minecraft.world.item.Items.DIAMOND);
+                result("MaterialSucher: brauchte 3 Bretter + 2 Glas -> geholt Bretter=" + planks + ", Glas=" + glass + ", Diamanten (nicht gebraucht)=" + dia + " " + ok(planks >= 3 && glass >= 2 && dia == 0));
+                off(get(MaterialSucher.class));
+                dev.teizen.client.compat.LitematicaCompat.testOverride = null;
+                // Ausbauer: Raum 5x4x5 in der Erde (Wände = Bretter laut Schematic, innen Luft), jetzt alles Erde
+                int x = botBase.getX() + 22, y = botBase.getY() - 6, z = botBase.getZ();
+                ausBox = new BlockPos(x, y, z);
+                cmd("fill " + (x - 2) + " " + (y - 1) + " " + (z - 2) + " " + (x + 6) + " " + (y + 6) + " " + (z + 6) + " dirt");
+                java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> sch = new java.util.HashMap<>();
+                for (int dx = 0; dx < 5; dx++) for (int dy = 0; dy < 4; dy++) for (int dz = 0; dz < 5; dz++) {
+                    boolean wall = dx == 0 || dx == 4 || dy == 0 || dy == 3 || dz == 0 || dz == 4;
+                    sch.put(new BlockPos(x + dx, y + dy, z + dz), wall ? Blocks.OAK_PLANKS.defaultBlockState() : Blocks.AIR.defaultBlockState());
+                }
+                dev.teizen.client.compat.LitematicaCompat.testOverride = sch;
+                tp(x + 2.5, botBase.getY(), z + 2.5);
+                cmd("item replace entity @s hotbar.0 with minecraft:diamond_shovel");
+                cmd("item replace entity @s hotbar.1 with minecraft:diamond_pickaxe");
+                next();
+            }
+            case 834 -> {
+                if (!after(15)) return true;
+                get(Ausbauer.class).setting("was").setText("innen");
+                on(get(Ausbauer.class));
+                next();
+            }
+            case 835 -> {
+                int x = ausBox.getX(), y = ausBox.getY(), z = ausBox.getZ();
+                int innerAir = 0;
+                for (int dx = 1; dx < 4; dx++) for (int dy = 1; dy < 3; dy++) for (int dz = 1; dz < 4; dz++) if (mc.level.getBlockState(new BlockPos(x + dx, y + dy, z + dz)).isAir()) innerAir++;
+                if (innerAir < 18 && get(Ausbauer.class).isEnabled() && !after(2400)) return true;
+                int floor = 0;
+                for (int dx = 0; dx < 5; dx++) for (int dz = 0; dz < 5; dz++) if (!mc.level.getBlockState(new BlockPos(x + dx, y, z + dz)).isAir()) floor++;
+                SelfTest.shot2("105-ausbauer");
+                result("Ausbauer (innen): Innenraum ausgegraben " + innerAir + "/18, Boden bleibt " + floor + "/25 " + ok(innerAir == 18 && floor == 25));
+                off(get(Ausbauer.class));
+                off(get(AutoMine.class));
+                dev.teizen.client.compat.LitematicaCompat.testOverride = null;
+                tp(botBase.getX() + 0.5, botBase.getY(), botBase.getZ() + 0.5);
+                next();
+            }
+            // ------------------------------------------------ Autopilot zu Fuß
+            case 836 -> {
+                if (!after(20)) return true;
+                int x = botBase.getX(), y = botBase.getY(), z = botBase.getZ();
+                cmd("fill " + (x + 12) + " " + y + " " + (z - 3) + " " + (x + 12) + " " + (y + 1) + " " + (z + 3) + " stone"); // kleine Mauer im Weg
+                get(Autopilot.class).go(x + 32.5, z + 0.5, "Test zu Fuß", "laufen", true);
+                next();
+            }
+            case 837 -> {
+                if (get(Autopilot.class).isEnabled() && !after(1400)) return true;
+                double d = Math.hypot(mc.player.getX() - (botBase.getX() + 32.5), mc.player.getZ() - (botBase.getZ() + 0.5));
+                result("Autopilot zu Fuß: 32 Blöcke (mit Mauer) -> noch " + Math.round(d) + " Blöcke entfernt, angekommen=" + yes(get(Autopilot.class).arrived) + " " + ok(d < 4));
+                off(get(Autopilot.class));
+                off(get(AutoMine.class));
+                get(Autopilot.class).setting("art").setText("elytra");
+                // AutoOfen: 2 Öfen, 8 Roheisen + Kohle
+                int x = botBase.getX() + 30, y = botBase.getY(), z = botBase.getZ();
+                cmd("setblock " + (x + 3) + " " + y + " " + (z + 2) + " furnace");
+                cmd("setblock " + (x + 3) + " " + y + " " + (z - 2) + " blast_furnace");
+                cmd("clear @s");
+                cmd("item replace entity @s inventory.1 with minecraft:raw_iron 8");
+                cmd("item replace entity @s inventory.2 with minecraft:coal 8");
+                next();
+            }
+            case 838 -> {
+                if (!after(15)) return true;
+                on(get(AutoOfen.class));
+                next();
+            }
+            case 839 -> {
+                if (get(AutoOfen.class).isEnabled() && !after(2600)) return true;
+                int ingots = dev.teizen.client.util.Chests.count(net.minecraft.world.item.Items.IRON_INGOT), raw = dev.teizen.client.util.Chests.count(net.minecraft.world.item.Items.RAW_IRON);
+                result("AutoOfen: 8 Roheisen auf 2 Öfen -> Eisenbarren=" + ingots + ", Roheisen übrig=" + raw + ", Brennstoff benutzt=" + get(AutoOfen.class).fuelUsed + " " + ok(ingots == 8 && raw == 0));
+                off(get(AutoOfen.class));
+                off(get(AutoMine.class));
                 SelfTest.jump(730);
             }
             // ------------------------------------------------ Neues Menü: AutoMine rechts, Kategorie Abbau, Schalter per Klick

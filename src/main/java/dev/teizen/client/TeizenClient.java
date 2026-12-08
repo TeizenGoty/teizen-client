@@ -29,7 +29,7 @@ public final class TeizenClient implements ClientModInitializer {
     /** Taste fürs Menü (Standard: rechte Shift-Taste). */
     public static int menuKey = K.RIGHT_SHIFT;
     /** Build-Kennung (steht oben links im Menü) – so sieht man, welche Jar läuft. */
-    public static final String BUILD = "09.12-A";
+    public static final String BUILD = "09.12-B";
 
     private final Map<Integer, Boolean> wasDown = new HashMap<>();
     private boolean greeted;
@@ -90,6 +90,7 @@ public final class TeizenClient implements ClientModInitializer {
         dev.teizen.client.modules.EnchantPreview.register();
         // Villager-Handel: Knopf "Bücher & Preise" / groß öffnen
         dev.teizen.client.gui.TradeScreen.register();
+        dev.teizen.client.modules.MuellWeg.register();
         // Antworten auf /data-Abfragen (PlayerFinder, Radar, PotionHUD, EnchantPreview) lesen und verstecken
         dev.teizen.client.util.ServerQuery.register();
 

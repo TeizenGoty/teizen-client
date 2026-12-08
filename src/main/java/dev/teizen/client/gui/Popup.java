@@ -10,7 +10,7 @@ import java.util.List;
 public final class Popup {
     private Popup() {}
 
-    private record Msg(String text, long start, int color) {}
+    private record Msg(String text, long start, int color, float scale) {}
 
     private static final List<Msg> LIST = new ArrayList<>();
     /** Für den Selbsttest. */
@@ -19,10 +19,13 @@ public final class Popup {
 
     public static void show(String text) { show(text, 0xFF8B5CF6); }
 
-    public static void show(String text, int color) {
+    public static void show(String text, int color) { show(text, color, 1f); }
+
+    /** Popup mit eigener Größe (z.B. Werkzeug-Warnung). */
+    public static void show(String text, int color, float scale) {
         synchronized (LIST) {
-            LIST.removeIf(m -> m.text.equals(text));
-            LIST.add(new Msg(text, System.currentTimeMillis(), color));
+            LIST.removeIf(m -> m.text.equals(text) || m.text.replaceAll("[0-9]", "").equals(text.replaceAll("[0-9]", "")));
+            LIST.add(new Msg(text, System.currentTimeMillis(), color, scale));
             while (LIST.size() > 5) LIST.remove(0);
         }
         last = text.replaceAll("§.", "");
@@ -63,11 +66,20 @@ public final class Popup {
             int tw = mc.font.width(m.text);
             int w = tw + 14;
             int x = right ? sw - w - 6 : (sw - w) / 2;
+            float ms = m.scale;
+            g.pose().pushMatrix();
+            if (Math.abs(ms - 1f) > 0.01f) {
+                float ax = right ? sw - 6 : sw / 2f;
+                g.pose().translate(ax, y);
+                g.pose().scale(ms, ms);
+                g.pose().translate(-ax, -y);
+            }
             int bg = ((int) (0xD8 * a) << 24) | 0x0E0E16;
             ClickGui.rr(g, x, y, x + w, y + lh - 2, corner, bg);
             g.fill(x + 2, y + 2, x + 4, y + lh - 4, ((int) (255 * a) << 24) | (m.color & 0xFFFFFF));
             g.text(mc.font, m.text, x + 8, y + 3, ((int) (255 * a) << 24) | 0xFFFFFF, false);
-            y += lh;
+            g.pose().popMatrix();
+            y += Math.round(lh * ms);
         }
         g.pose().popMatrix();
     }

@@ -48,6 +48,8 @@ public abstract class Module {
         String p = ((mods & 1) != 0 ? "Strg+" : "") + ((mods & 2) != 0 ? "Shift+" : "") + ((mods & 4) != 0 ? "Alt+" : "");
         return p + dev.teizen.client.util.Keys.name(key);
     }
+    /** Beim allerersten Start automatisch an (z.B. WerkzeugSchutz). */
+    public boolean defaultOn;
     /** Favorit: steht im Menü und in der Übersicht ganz oben. */
     public boolean favorite;
     /** Braucht OP-Rechte (bzw. "Cheats erlaubt") – kann im Menü ausgeblendet werden. */
