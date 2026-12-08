@@ -38,7 +38,7 @@ public final class LogoutSpots extends Module {
     private final Setting onMap = add(Setting.bool("aufkarte", "Auf Xaero's Minimap/World Map zeigen", true));
     private final Setting msg = add(Setting.bool("meldung", "Im Chat melden, wenn jemand rausgeht (mit Ort)", true));
     { add(Setting.action("liste", "Alle gespeicherten Logout-Spots im Chat zeigen", "Liste zeigen", this::list)); }
-    { add(Setting.action("leeren", "Alle Logout-Spots dieses Servers löschen", "Löschen", () -> { spots.clear(); save(); Chat.ok("Logout-Spots gelöscht."); })); }
+    { add(Setting.action("leeren", "Alle Logout-Spots dieses Servers löschen", "Löschen", this::clearAll)); }
 
     public record Spot(UUID id, String name, double x, double y, double z, String dim, long time) {}
 
@@ -154,6 +154,8 @@ public final class LogoutSpots extends Module {
     }
 
     public int count() { return spots.size(); }
+
+    private void clearAll() { spots.clear(); save(); Chat.ok("Logout-Spots gelöscht."); }
 
     private void list() {
         if (spots.isEmpty()) { Chat.info("Keine Logout-Spots gespeichert."); return; }
