@@ -16,10 +16,8 @@ public final class MixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public List<String> getMixins() {
-        String v = Mc.running().equals("26.3") ? "v263" : "v262";
-        // nur, wenn der Versions-Code in der Jar steckt (Entwicklungs-Client hat nur eine Version)
-        if (MixinPlugin.class.getClassLoader().getResource("dev/teizen/client/mixin/" + v + "/ClockMixin.class") == null) return List.of();
-        return List.of(v + ".ClockMixin");
+        // zurzeit keine versions-eigenen Mixins (ClockMixin gehörte zum entfernten TimeChanger)
+        return List.of();
     }
 
     @Override public void preApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {}
