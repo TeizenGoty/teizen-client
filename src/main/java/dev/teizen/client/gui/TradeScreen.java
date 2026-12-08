@@ -54,8 +54,15 @@ public final class TradeScreen extends Screen {
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             if (!(screen instanceof MerchantScreen ms)) return;
             int left = (w - 276) / 2, top = (h - 166) / 2;
-            net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(ms).add(net.minecraft.client.gui.components.Button.builder(
-                    Component.literal("§dBücher & Preise"), b -> client.gui.setScreen(new TradeScreen(ms))).bounds(left, Math.max(2, top - 22), 110, 18).build());
+            var btn = net.minecraft.client.gui.components.Button.builder(
+                    Component.literal("§dBücher & Preise"), b -> client.gui.setScreen(new TradeScreen(ms))).bounds(left, Math.max(2, top - 22), 110, 18).build();
+            try {
+                for (Class<?> c = Screen.class; c != null; c = c.getSuperclass())
+                    for (var m : c.getDeclaredMethods())
+                        if (m.getName().equals("addRenderableWidget") && m.getParameterCount() == 1) { m.setAccessible(true); m.invoke(ms, btn); return; }
+            } catch (Throwable t) {
+                dev.teizen.client.TeizenClient.LOG.warn("Knopf im Handel", t);
+            }
         });
     }
 

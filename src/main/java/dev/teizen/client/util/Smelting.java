@@ -26,16 +26,30 @@ public final class Smelting {
 
     public static boolean anyFurnace(ItemStack st) { return canSmelt(st, Kind.OFEN) || canSmelt(st, Kind.RAEUCHEROFEN) || canSmelt(st, Kind.SCHMELZOFEN); }
 
-    public static boolean isFuel(ItemStack st) {
+    /** FuelValues (Brennstoffe) – je nach Version an der Welt oder an der Verbindung, darum per Reflection. */
+    private static net.minecraft.world.level.block.entity.FuelValues fuel() {
         var mc = Minecraft.getInstance();
-        if (mc.level == null || st.isEmpty()) return false;
-        try { return mc.level.fuelValues().isFuel(st); } catch (Throwable t) { return false; }
+        for (Object o : new Object[]{mc.level, mc.getConnection()}) {
+            if (o == null) continue;
+            try {
+                var m = o.getClass().getMethod("fuelValues");
+                Object r = m.invoke(o);
+                if (r instanceof net.minecraft.world.level.block.entity.FuelValues f) return f;
+            } catch (Throwable ignored) {}
+        }
+        return null;
+    }
+
+    public static boolean isFuel(ItemStack st) {
+        if (st.isEmpty()) return false;
+        var f = fuel();
+        try { return f != null && f.isFuel(st); } catch (Throwable t) { return false; }
     }
 
     /** Brenndauer in Ticks (200 = ein Item). */
     public static int burnTime(ItemStack st) {
-        var mc = Minecraft.getInstance();
-        if (mc.level == null || st.isEmpty()) return 0;
-        try { return mc.level.fuelValues().burnDuration(st); } catch (Throwable t) { return 0; }
+        if (st.isEmpty()) return 0;
+        var f = fuel();
+        try { return f == null ? 0 : f.burnDuration(st); } catch (Throwable t) { return 0; }
     }
 }

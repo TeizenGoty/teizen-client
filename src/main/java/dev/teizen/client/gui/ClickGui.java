@@ -39,7 +39,7 @@ public final class ClickGui extends Screen {
 
     public static int accentNow() { return ACCENT; }
 
-    static void updateColors() {
+    public static void updateColors() {
         int a = Design.accentRgb();
         ACCENT = 0xFF000000 | a;
         ACCENT_HI = 0xFF000000 | Design.lighter(a, 0.3f);
@@ -143,9 +143,9 @@ public final class ClickGui extends Screen {
     // ------------------------------------------------------------------ Zeichnen: Helfer
 
     /** Fläche mit runden Ecken (Radius r), ohne dass sich Teile überlappen (wichtig bei durchsichtigen Farben). */
-    static void rr(GuiGraphicsExtractor g, int x1, int y1, int x2, int y2, int r, int c) { rr(g, x1, y1, x2, y2, r, c, true, true); }
+    public static void rr(GuiGraphicsExtractor g, int x1, int y1, int x2, int y2, int r, int c) { rr(g, x1, y1, x2, y2, r, c, true, true); }
 
-    static void rr(GuiGraphicsExtractor g, int x1, int y1, int x2, int y2, int r, int c, boolean left, boolean right) {
+    public static void rr(GuiGraphicsExtractor g, int x1, int y1, int x2, int y2, int r, int c, boolean left, boolean right) {
         int w = x2 - x1, h = y2 - y1;
         if (w <= 0 || h <= 0) return;
         r = Math.round(r * Design.cornerScale());
