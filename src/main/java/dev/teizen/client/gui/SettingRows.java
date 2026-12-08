@@ -66,6 +66,115 @@ public final class SettingRows {
 
     public boolean isEditing() { return editing != null; }
 
+    // ------------------------------------------------------------ Autokorrektur
+    private int editX, editY, editW, editH;
+    private boolean editSeen;
+    private int suggSel, suggScroll;
+    private String suggFor = null;
+    private final List<int[]> suggHits = new ArrayList<>();
+    private final List<Suggest.Entry> suggShown = new ArrayList<>();
+    private int[] allBtn;
+    /** Für den Selbsttest: zuletzt gezeigte Vorschläge. */
+    public static List<String> lastSuggestions = new ArrayList<>();
+
+    private Suggest.Source source() { return editing == null ? null : Suggest.sourceFor(editingModule, editing); }
+
+    private List<Suggest.Entry> currentSuggestions() {
+        Suggest.Source src = source();
+        if (src == null) return List.of();
+        boolean multi = Suggest.multi(editing);
+        String tok = Suggest.token(buffer, multi);
+        List<Suggest.Entry> l = Suggest.match(Suggest.all(src, editing), tok);
+        if (!tok.equals(suggFor)) { suggFor = tok; suggSel = 0; suggScroll = 0; }
+        return l;
+    }
+
+    /** Vorschläge sichtbar? (5 Zeilen, scrollbar, darunter "Alle anzeigen") */
+    public void renderSuggestions(GuiGraphicsExtractor g, Font font, int mx, int my, int screenH) {
+        suggHits.clear();
+        suggShown.clear();
+        allBtn = null;
+        if (editing == null || !editSeen) return;
+        List<Suggest.Entry> l = currentSuggestions();
+        lastSuggestions = new ArrayList<>();
+        for (int i = 0; i < Math.min(5, l.size()); i++) lastSuggestions.add(l.get(i).id());
+        if (l.isEmpty() && source() == null) return;
+        int rows = Math.min(5, l.size());
+        int rh = 13, boxH = rows * rh + 13 + 2;
+        int x = editX, w = Math.max(editW, 150), y = editY + editH + 1;
+        if (y + boxH > screenH - 2) y = editY - boxH - 1;
+        suggScroll = Math.max(0, Math.min(suggScroll, Math.max(0, l.size() - 5)));
+        ClickGui.rr(g, x, y, x + w, y + boxH, 4, 0xF0141420);
+        for (int i = 0; i < rows; i++) {
+            int idx = suggScroll + i;
+            Suggest.Entry e = l.get(idx);
+            int ry = y + 1 + i * rh;
+            boolean sel = idx == suggSel, hov = mx >= x && mx < x + w && my >= ry && my < ry + rh;
+            if (sel || hov) ClickGui.rr(g, x + 1, ry, x + w - 1, ry + rh, 3, sel ? ClickGui.acc(0x60) : 0x22FFFFFF);
+            if (e.icon() != null && !e.icon().isEmpty()) {
+                g.pose().pushMatrix();
+                g.pose().translate(x + 3, ry + 1);
+                g.pose().scale(0.7f, 0.7f);
+                g.item(e.icon(), 0, 0);
+                g.pose().popMatrix();
+            }
+            String t = "§f" + e.label() + (e.label().equalsIgnoreCase(e.id()) ? "" : " §8" + e.id());
+            MenuFont.text(g, font, MenuFont.cut(font, t, w - 20), x + 17, ry + 3, 0xFFFFFFFF, false);
+            suggHits.add(new int[]{x, ry, x + w, ry + rh, idx});
+            suggShown.add(e);
+        }
+        if (l.size() > 5) { // Scrollbalken
+            int view = rows * rh, th = Math.max(8, view * 5 / l.size());
+            int ty = y + 1 + (int) ((long) (view - th) * suggScroll / Math.max(1, l.size() - 5));
+            g.fill(x + w - 3, ty, x + w - 1, ty + th, 0x90FFFFFF);
+        }
+        int by = y + 1 + rows * rh;
+        boolean hb = mx >= x && mx < x + w && my >= by && my < by + 13;
+        ClickGui.rr(g, x + 1, by, x + w - 1, by + 13, 3, hb ? ClickGui.acc(0x80) : 0x18FFFFFF);
+        String al = l.isEmpty() ? "§7Nichts passt – §fAlle anzeigen ▸" : "§fAlle anzeigen ▸ §7(" + Suggest.all(source(), editing).size() + ")";
+        MenuFont.text(g, font, al, x + 6, by + 3, 0xFFFFFFFF, false);
+        allBtn = new int[]{x, by, x + w, by + 13};
+    }
+
+    /** Klick in die Vorschläge? */
+    public boolean clickSuggestion(double mx, double my) {
+        if (editing == null) return false;
+        for (int[] h : suggHits)
+            if (mx >= h[0] && mx < h[2] && my >= h[1] && my < h[3]) { take(currentSuggestions().get(h[4])); return true; }
+        if (allBtn != null && mx >= allBtn[0] && mx < allBtn[2] && my >= allBtn[1] && my < allBtn[3]) {
+            Suggest.Source src = source();
+            Setting s = editing;
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            var back = mc.gui.screen();
+            mc.gui.setScreen(new SuggestScreen(back, s.name, Suggest.all(src, s), e -> { if (editing == s) take(e); }));
+            return true;
+        }
+        return false;
+    }
+
+    public boolean scrollSuggestion(double mx, double my, double dy) {
+        if (editing == null || suggHits.isEmpty()) return false;
+        int[] f = suggHits.get(0), l = suggHits.get(suggHits.size() - 1);
+        if (mx < f[0] || mx >= f[2] || my < f[1] || my >= l[3]) return false;
+        suggScroll = Math.max(0, suggScroll - (int) Math.signum(dy));
+        return true;
+    }
+
+    /** Vorschlag übernehmen. */
+    public void take(Suggest.Entry e) {
+        boolean multi = Suggest.multi(editing);
+        boolean wantLevel = source() == Suggest.Source.ITEMS_AND_ENCHANTS || source() == Suggest.Source.ENCHANTS;
+        buffer = Suggest.apply(buffer, e, multi, wantLevel);
+        suggFor = null;
+        error = "";
+        Clicks.play(1.1f);
+    }
+
+    /** Selbsttest: so tun, als würde getippt. */
+    public void typeForTest(String text) { buffer = text; error = ""; }
+
+    public String buffer() { return buffer; }
+
     public Setting editing() { return editing; }
 
     private static void checkbox(GuiGraphicsExtractor g, int x, int y, boolean on) {
@@ -115,6 +224,7 @@ public final class SettingRows {
             return;
         }
         boolean isEditing = s == editing;
+        if (isEditing) { editX = x; editY = y; editW = w; editH = h; editSeen = true; }
         ClickGui.rr(g, x, y, x + w, y + h, 3, isEditing ? ClickGui.acc(0x50) : (hover ? 0x2AFFFFFF : 0x14FFFFFF));
         String label;
         if (isEditing) {
@@ -182,6 +292,8 @@ public final class SettingRows {
     }
 
     public void startEdit(Module m, Setting s) {
+        editSeen = false;
+        suggFor = null;
         editing = s;
         editingModule = m;
         buffer = s.type == Setting.Type.MULTI ? s.str() : s.display();
@@ -230,6 +342,18 @@ public final class SettingRows {
     public boolean keyPressed(KeyEvent e) {
         if (editing == null) return false;
         int k = e.key();
+        List<Suggest.Entry> sug = source() == null ? List.of() : currentSuggestions();
+        if (!sug.isEmpty()) {
+            if (k == K.DOWN) { suggSel = Math.min(sug.size() - 1, suggSel + 1); if (suggSel >= suggScroll + 5) suggScroll = suggSel - 4; return true; }
+            if (k == K.UP) { suggSel = Math.max(0, suggSel - 1); if (suggSel < suggScroll) suggScroll = suggSel; return true; }
+            String tok = Suggest.token(buffer, Suggest.multi(editing)).trim();
+            boolean exact = false;
+            for (Suggest.Entry x : sug) if (x.id().equalsIgnoreCase(tok)) exact = true;
+            if (k == K.TAB || ((k == K.ENTER || k == K.KP_ENTER) && !exact && !tok.isEmpty())) {
+                take(sug.get(Math.max(0, Math.min(suggSel, sug.size() - 1))));
+                return true;
+            }
+        }
         if (k == K.ENTER || k == K.KP_ENTER) finish(true);
         else if (k == K.ESCAPE) finish(false);
         else if (k == K.BACKSPACE && !buffer.isEmpty()) { buffer = buffer.substring(0, buffer.length() - 1); error = ""; }

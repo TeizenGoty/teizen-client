@@ -513,6 +513,10 @@ public final class Commands {
                 Config.save();
                 Chat.ok("Eingeschaltete Funktionen nach Neustart wieder an: " + (dev.teizen.client.core.Restore.enabled ? "§aan" : "§caus"));
             }
+            case "stop", "botsstop", "stopp" -> {
+                int n = Bots.stopAll();
+                Chat.ok(n == 0 ? "Es lief kein Bot." : n + " Bots gestoppt.");
+            }
             case "panic", "alleaus", "panik" -> {
                 int n = dev.teizen.client.modules.PanicButton.panic();
                 Chat.raw("§5§lTeizen §8» §a" + dev.teizen.client.modules.PanicButton.message(n));

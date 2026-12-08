@@ -81,6 +81,12 @@ public final class Setting {
         return s;
     }
 
+    /** Autokorrektur-Quelle für dieses Eingabefeld (null = automatisch erkennen). */
+    public dev.teizen.client.gui.Suggest.Source suggest;
+
+    /** Autokorrektur für dieses Feld festlegen. */
+    public Setting suggest(dev.teizen.client.gui.Suggest.Source src) { suggest = src; return this; }
+
     /** Text = ausgeschaltete Einträge (dynamicMulti). */
     public boolean inverted;
 

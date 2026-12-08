@@ -594,6 +594,7 @@ final class Round12Tests {
             }
             case 631 -> {
                 releaseKeys();
+                if (a == null) a = mc.player.blockPosition(); // Teil-Lauf (Kurztest) – a wurde nie gesetzt
                 cmd("forceload remove " + (a.getX() - 16) + " " + (a.getZ() - 16) + " " + (a.getX() + 16) + " " + (a.getZ() + 16));
                 cmd("effect clear @s");
                 tp(o.getX() + 0.5, o.getY() + 1, o.getZ() + 0.5);

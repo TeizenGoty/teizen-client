@@ -25,6 +25,29 @@ public abstract class Module {
     private boolean enabled;
     /** GLFW-Tastencode, -1 = keine Taste. */
     public int key = -1;
+    /** Tastenkombi: 1 = Strg, 2 = Shift, 4 = Alt muss dazu gedrückt sein (0 = nur die Taste). */
+    public int mods;
+
+    /** Gerade gedrückte Zusatztasten (1 = Strg, 2 = Shift, 4 = Alt). */
+    public static int modsDown() {
+        int m = 0;
+        if (dev.teizen.client.compat.V.isKeyDown(dev.teizen.client.compat.K.LEFT_CONTROL) || dev.teizen.client.compat.V.isKeyDown(dev.teizen.client.compat.K.RIGHT_CONTROL)) m |= 1;
+        if (dev.teizen.client.compat.V.isKeyDown(dev.teizen.client.compat.K.LEFT_SHIFT) || dev.teizen.client.compat.V.isKeyDown(dev.teizen.client.compat.K.RIGHT_SHIFT)) m |= 2;
+        if (dev.teizen.client.compat.V.isKeyDown(dev.teizen.client.compat.K.LEFT_ALT) || dev.teizen.client.compat.V.isKeyDown(dev.teizen.client.compat.K.RIGHT_ALT)) m |= 4;
+        return m;
+    }
+
+    public static boolean isModifierKey(int k) {
+        return k == dev.teizen.client.compat.K.LEFT_CONTROL || k == dev.teizen.client.compat.K.RIGHT_CONTROL || k == dev.teizen.client.compat.K.LEFT_SHIFT
+                || k == dev.teizen.client.compat.K.RIGHT_SHIFT || k == dev.teizen.client.compat.K.LEFT_ALT || k == dev.teizen.client.compat.K.RIGHT_ALT;
+    }
+
+    /** Taste als Text, z.B. "Strg+K". */
+    public String keyName() {
+        if (key < 0) return "-";
+        String p = ((mods & 1) != 0 ? "Strg+" : "") + ((mods & 2) != 0 ? "Shift+" : "") + ((mods & 4) != 0 ? "Alt+" : "");
+        return p + dev.teizen.client.util.Keys.name(key);
+    }
     /** Favorit: steht im Menü und in der Übersicht ganz oben. */
     public boolean favorite;
     /** Braucht OP-Rechte (bzw. "Cheats erlaubt") – kann im Menü ausgeblendet werden. */

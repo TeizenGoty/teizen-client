@@ -72,7 +72,7 @@ public final class ClickGui extends Screen {
     private int drawerX = Integer.MAX_VALUE;
 
     private enum Kind { CAT, FAV_TAB, ALL_TAB, FILTER, CARD, SWITCH, SETTING, PANIC, OP, MERKEN, DETAIL_SWITCH, PROFILE, HUD, SCHEM, PACKS, KEY, STAR,
-        BAR_MID, BAR_RIGHT, CLOSE, SOUND, DESIGN }
+        BAR_MID, BAR_RIGHT, CLOSE, SOUND, DESIGN, STOPBOTS }
     private record Hit(Kind kind, int x1, int y1, int x2, int y2, Object a, Object b) {
         boolean in(double mx, double my) { return mx >= x1 && mx < x2 && my >= y1 && my < y2; }
     }
@@ -231,6 +231,13 @@ public final class ClickGui extends Screen {
     /** Für den Selbsttest: so oft wurde verschwommen. */
     public static int blurred;
 
+    /** Minecraft-Hintergrund (verschwommen + dunkel) nur bei "verschwommen" – sonst bleibt die Welt klar. */
+    @Override
+    public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partial) {
+        Design d = Design.get();
+        if (d != null && d.hintergrund.is("verschwommen")) { super.extractBackground(g, mx, my, partial); blurred++; }
+    }
+
     private static void big(GuiGraphicsExtractor g, Font font, String s, int x, int y, int color) {
         g.pose().pushMatrix();
         g.pose().translate(x, y);
@@ -288,9 +295,8 @@ public final class ClickGui extends Screen {
         uiScale = Math.min(uiScale, Math.min(realW / 480f, realH / 280f)); // nie größer als der Bildschirm
         width = Math.round(realW / uiScale);
         height = Math.round(realH / uiScale);
-        String bg = Design.get() == null ? "leicht" : Design.get().hintergrund.str();
-        if (bg.equals("verschwommen")) blur(g);
-        int dim = switch (bg) { case "klar" -> 0; case "dunkel" -> 0x90000000; case "verschwommen" -> 0x18000000; default -> 0x30000000; };
+        String bg = Design.get() == null ? "verschwommen" : Design.get().hintergrund.str();
+        int dim = switch (bg) { case "klar" -> 0; case "dunkel" -> 0x90000000; case "verschwommen" -> 0x30000000; default -> 0x30000000; };
         if (dim != 0) g.fill(0, 0, realW, realH, dim); // Welt bleibt sichtbar, nur abgedunkelt
         g.pose().pushMatrix();
         float open = prog(openedAt);
@@ -318,8 +324,9 @@ public final class ClickGui extends Screen {
     private void draw(GuiGraphicsExtractor g, int mx, int my) {
         Font font = getFont();
         hits.clear();
-        ww = Math.min(width - 24, 780);
-        wh = Math.min(height - 20, 430);
+        boolean full = Design.fullscreen("menue");
+        ww = full ? width - 10 : Math.min(width - 24, 780);
+        wh = full ? height - 10 : Math.min(height - 20, 430);
         wx = (width - ww) / 2;
         wy = (height - wh) / 2;
         rr(g, wx, wy, wx + ww, wy + wh, 9, BODY);
@@ -337,6 +344,7 @@ public final class ClickGui extends Screen {
             drawDrawer(g, font, wx + ww - dw + off, dw, mx, my);
             if (off > 0) g.disableScissor();
         }
+        rows.renderSuggestions(g, font, mx, my, height); // Autokorrektur liegt über allem
     }
 
     private void drawSide(GuiGraphicsExtractor g, Font font, int sw, int mx, int my) {
@@ -374,8 +382,8 @@ public final class ClickGui extends Screen {
         chip(g, font, x, by, w, "Klick", Clicks.name(), Clicks.current > 0, mx, my, Kind.SOUND);
         if (over(mx, my, x, by, x2, by + 13)) tip(g, font, MenuFont.comp("Klick-Geräusch im Menü: Linksklick = nächstes, Rechtsklick = voriges"), mx, my);
         by -= 16;
-        String[] labels = {"Einstellungen", "HUD verschieben", "Schematics", "Texturpakete"};
-        Kind[] kinds = {Kind.DESIGN, Kind.HUD, Kind.SCHEM, Kind.PACKS};
+        String[] labels = {"Alle Bots stoppen", "Einstellungen", "HUD verschieben", "Schematics", "Texturpakete"};
+        Kind[] kinds = {Kind.STOPBOTS, Kind.DESIGN, Kind.HUD, Kind.SCHEM, Kind.PACKS};
         for (int i = 0; i < labels.length; i++) {
             boolean h = over(mx, my, x, by, x2, by + 13);
             rr(g, x, by, x2, by + 13, 4, h ? SURF_H : SURF);
@@ -457,6 +465,9 @@ public final class ClickGui extends Screen {
         // Einträge: Überschrift (Kategorie) oder Funktion
         List<Object> items = new ArrayList<>();
         if (grouped) {
+            List<Module> rec = new ArrayList<>();
+            for (Module r : RECENT) if (ModuleManager.shown(r) && rec.size() < 4) rec.add(r);
+            if (!rec.isEmpty() && filter == 0) { items.add("ZULETZT BENUTZT"); items.addAll(rec); }
             Module.Category last = null;
             for (Module m : list) {
                 if (m.category != last) { last = m.category; items.add(last); }
@@ -475,6 +486,11 @@ public final class ClickGui extends Screen {
             int cx = x + col * (cw + gap), cy = top + row * rh - scrollMid;
             if (cy + rh < top || cy > bottom) continue;
             Object o = items.get(i);
+            if (o instanceof String head) {
+                rr(g, cx + 2, cy + 6, cx + 6, cy + 10, 2, ACCENT_HI);
+                MenuFont.text(g, font, cut(font, head, cw - 12), cx + 10, cy + 4, MUTED, false);
+                continue;
+            }
             if (o instanceof Module.Category c) {
                 rr(g, cx + 2, cy + 6, cx + 6, cy + 10, 2, catColor(c));
                 MenuFont.text(g, font, cut(font, c.title.toUpperCase(java.util.Locale.ROOT), cw - 12), cx + 10, cy + 4, MUTED, false);
@@ -509,7 +525,7 @@ public final class ClickGui extends Screen {
         boolean hs = over(mx, my, starX - 2, cy, cx + cw, cy + (wide ? 16 : h)) && hv;
         g.text(font, "★", starX, line, m.favorite ? FAV : (hs ? 0xFFE5E5EE : 0x66FFFFFF), false);
         int right = starX - 4;
-        String key = m == binding ? "…" : m.key >= 0 ? Keys.name(m.key) : (wide ? "Taste" : null);
+        String key = m == binding ? "…" : m.key >= 0 ? m.keyName() : (wide ? "Taste" : null);
         int kx1 = 0, kx2 = 0;
         if (key != null) {
             int kw = MenuFont.width(font, key) + 7;
@@ -610,7 +626,7 @@ public final class ClickGui extends Screen {
         for (String line : wrap(font, m.description + (m.needsOp() ? " (braucht OP)" : ""), iw, 4)) { MenuFont.text(g, font, line, x, y, MUTED, false); y += 9; }
         y += 4;
         // Taste
-        String key = m == binding ? "Taste drücken…" : m.key >= 0 ? Keys.name(m.key) : "keine";
+        String key = m == binding ? "Taste drücken… (auch Strg/Shift/Alt + Taste)" : m.key >= 0 ? m.keyName() : "keine";
         boolean hk = over(mx, my, x, y, x2, y + 15);
         rr(g, x, y, x2, y + 15, 5, m == binding ? ACCENT : (hk ? SURF_H : SURF));
         MenuFont.text(g, font, "Taste", x + 6, y + 4, m == binding ? 0xFFFFFFFF : MUTED, false);
@@ -645,7 +661,20 @@ public final class ClickGui extends Screen {
     // ------------------------------------------------------------------ Bedienung
 
     /** An/aus aus dem Menü: mit Menü-Klick (an = höher, aus = tiefer) statt dem normalen Umschalt-Ton. */
+    /** Zuletzt benutzte Funktionen (oben bei "Alle", fürs Schnellmenü). */
+    private static final java.util.LinkedList<Module> RECENT = new java.util.LinkedList<>();
+
+    public static void noteUsed(Module m) {
+        if (m == null || m instanceof Design) return;
+        RECENT.remove(m);
+        RECENT.addFirst(m);
+        while (RECENT.size() > 8) RECENT.removeLast();
+    }
+
+    public static List<Module> recent() { return new ArrayList<>(RECENT); }
+
     private void flip(Module m) {
+        noteUsed(m);
         Module.quiet = Clicks.current > 0;
         try { m.toggle(); } finally { Module.quiet = false; }
         Clicks.play(m.isEnabled() ? 1.15f : 0.85f);
@@ -654,8 +683,9 @@ public final class ClickGui extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
-        if (rows.isEditing() && !rows.finish(true)) return true;
         double mx = e.x() / uiScale, my = e.y() / uiScale;
+        if (rows.clickSuggestion(mx, my)) return true;
+        if (rows.isEditing() && !rows.finish(true)) return true;
         if (search.click(mx, my)) { Clicks.play(1f); return true; }
         int button = dev.teizen.client.compat.V.mouse(e.button());
         boolean shift = (e.modifiers() & K.MOD_SHIFT) != 0;
@@ -688,6 +718,10 @@ public final class ClickGui extends Screen {
             case HUD -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(new HudEditorScreen(this));
             case SCHEM -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(new SchematicsScreen(this));
             case PACKS -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(new TexturePackScreen(this));
+            case STOPBOTS -> {
+                int n = dev.teizen.client.core.Bots.stopAll();
+                dev.teizen.client.util.Chat.ok(n == 0 ? "Es lief kein Bot." : n + " Bots gestoppt.");
+            }
             case DESIGN -> { Design d = Design.get(); if (d != null) select(d); }
             case SWITCH, DETAIL_SWITCH -> {
                 Module m = (Module) hit.a;
@@ -711,7 +745,7 @@ public final class ClickGui extends Screen {
             }
             case KEY -> {
                 Module m = (Module) hit.a;
-                if (button == 1) { m.key = -1; binding = null; Config.save(); }
+                if (button == 1) { m.key = -1; m.mods = 0; binding = null; Config.save(); }
                 else { binding = m; select(m); }
             }
             case SETTING -> rows.click((Module) hit.a, (SettingRows.Row) hit.b, button);
@@ -727,6 +761,7 @@ public final class ClickGui extends Screen {
     }
 
     private void select(Module m) {
+        noteUsed(m);
         if (!drawer || selected == null) drawerAt = System.currentTimeMillis();
         if (selected != m) scrollRight = 0;
         selected = m;
@@ -740,6 +775,11 @@ public final class ClickGui extends Screen {
     }
 
     public boolean isEditing() { return rows.isEditing(); }
+
+    /** Selbsttest: Eingabe in einer Einstellung starten und "tippen". */
+    public void typeIn(Module m, Setting s, String text) { select(m); rows.startEdit(m, s); rows.typeForTest(text); }
+
+    public SettingRows rows() { return rows; }
 
     /** Suche setzen (Selbsttest). */
     public void setSearch(String q) { search.query = q; search.focused = !q.isEmpty(); }
@@ -763,6 +803,7 @@ public final class ClickGui extends Screen {
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
         mx /= uiScale;
+        if (rows.scrollSuggestion(mx, my / uiScale, sy)) return true;
         if (mx >= drawerX) {
             double d = restRight - sy * 18;
             int step = (int) d;
@@ -789,7 +830,10 @@ public final class ClickGui extends Screen {
         if (rows.keyPressed(e)) return true;
         if (binding != null) {
             int k = e.key();
-            binding.key = (k == K.DELETE || k == K.BACKSPACE || k == K.ESCAPE) ? -1 : k;
+            if (Module.isModifierKey(k)) return true; // Strg/Shift/Alt allein: auf die eigentliche Taste warten (Kombi)
+            boolean clear = k == K.DELETE || k == K.BACKSPACE || k == K.ESCAPE;
+            binding.key = clear ? -1 : k;
+            binding.mods = clear ? 0 : Module.modsDown();
             binding = null;
             Config.save();
             Clicks.play(1.2f);

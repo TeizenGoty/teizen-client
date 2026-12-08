@@ -55,6 +55,7 @@ public final class Config {
                 o.addProperty("taste", dev.teizen.client.compat.K.toGlfw(m.key));
                 // genau so, wie das Spiel die Taste kennt – sonst gehen auf 26.3 Tasten wie Ä, Ö, Ü, #, + verloren
                 o.addProperty("tasteNativ", m.key);
+                o.addProperty("tasteMods", m.mods);
                 o.addProperty("favorit", m.favorite);
                 JsonObject set = new JsonObject();
                 for (Map.Entry<String, Setting> e : m.settings.entrySet()) {
@@ -167,6 +168,7 @@ public final class Config {
                     if (version < 2 && k == -1 && m.key >= 0) keepDefaultKey.add(m.name.toLowerCase(java.util.Locale.ROOT));
                     else m.key = k;
                 }
+                m.mods = o.has("tasteMods") ? o.get("tasteMods").getAsInt() : 0;
                 if (o.has("favorit")) m.favorite = o.get("favorit").getAsBoolean();
                 if (o.has("einstellungen")) {
                     JsonObject set = o.getAsJsonObject("einstellungen");

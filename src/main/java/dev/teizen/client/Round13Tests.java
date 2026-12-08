@@ -174,6 +174,7 @@ final class Round13Tests {
     private static void next() { SelfTest.next2(); }
     private static void result(String r) { SelfTest.result(r); }
     private static void log(String s) { SelfTest.log2(s); }
+    private static boolean flagBuy;
     private static dev.teizen.client.gui.Design d() { return dev.teizen.client.gui.Design.get(); }
     private static void t(String c) { Commands.handle(c); }
     private static String ok(boolean v) { return v ? "OK" : "FEHLER"; }
@@ -1059,7 +1060,134 @@ final class Round13Tests {
                 SelfTest.log2("Profil-Test: load=" + afterLoad + " ask=" + afterAsk + " reset=" + afterReset + "/" + accReset + " back=" + afterBack);
                 // wieder Standard-Aussehen für die nächsten Menü-Bilder
                 d().akzent.setText("lila"); d().durchsichtig.setNumber(30); d().ecken.setNumber(9); d().groesse.setNumber(100);
-                d().schrift.setText("teizen"); d().hintergrund.setText("leicht");
+                d().schrift.setText("teizen"); d().hintergrund.setText("verschwommen");
+                next();
+            }
+            // ------------------------------------------------ Autokorrektur (Tippfehler, Verzauberung erst ohne Stufe), "Alle anzeigen"
+            case 812 -> {
+                if (!after(5)) return true;
+                dev.teizen.client.gui.ClickGui gui = new dev.teizen.client.gui.ClickGui();
+                mc.gui.setScreen(gui);
+                gui.typeIn(get(BlockESP.class), get(BlockESP.class).setting("bloecke"), "spawner, diamnd_o");
+                next();
+            }
+            case 813 -> {
+                if (!after(15)) return true;
+                SelfTest.shot2("98-autokorrektur");
+                var shownS = new java.util.ArrayList<>(dev.teizen.client.gui.SettingRows.lastSuggestions);
+                boolean typo = !shownS.isEmpty() && shownS.get(0).equals("diamond_ore");
+                var gui = (dev.teizen.client.gui.ClickGui) mc.gui.screen();
+                gui.rows().keyPressed(new net.minecraft.client.input.KeyEvent(dev.teizen.client.compat.K.TAB, 0, 0));
+                String buf = gui.rows().buffer();
+                boolean taken = buf.equals("spawner, diamond_ore");
+                var en = dev.teizen.client.gui.Suggest.all(dev.teizen.client.gui.Suggest.Source.ENCHANTS, null);
+                var sh = dev.teizen.client.gui.Suggest.match(en, "sh");
+                boolean sharp = !sh.isEmpty() && sh.get(0).id().equals("sharpness") && !sh.get(0).id().contains(" ");
+                var lv = dev.teizen.client.gui.Suggest.match(en, "sharpness ");
+                var md = dev.teizen.client.gui.Suggest.match(en, "mending ");
+                boolean levels = lv.size() == 5 && lv.get(4).id().equals("sharpness 5") && md.size() == 1;
+                int items = dev.teizen.client.gui.Suggest.all(dev.teizen.client.gui.Suggest.Source.ITEMS, null).size();
+                result("Autokorrektur: Tippfehler \"diamnd_o\" -> " + (shownS.isEmpty() ? "-" : shownS.get(0)) + " " + yes(typo) + ", Tab übernimmt=" + yes(taken)
+                        + ", \"sh\" -> Schärfe ohne Stufe=" + yes(sharp) + ", Stufen nur bis max (Schärfe 5, Reparatur 1)=" + yes(levels) + ", Items=" + items
+                        + " " + ok(typo && taken && sharp && levels && items > 1000));
+                SelfTest.log2("Autokorrektur: vorschlaege=" + shownS + " buffer=" + buf + " sh=" + (sh.isEmpty() ? "-" : sh.get(0).id()) + " lv=" + lv.size() + " md=" + md.size());
+                gui.rows().finish(false);
+                // "Alle anzeigen" im Vollbild
+                var all = dev.teizen.client.gui.Suggest.all(dev.teizen.client.gui.Suggest.Source.BLOCKS, null);
+                var ss = new dev.teizen.client.gui.SuggestScreen(gui, "bloecke", all, e -> {});
+                mc.gui.setScreen(ss);
+                ss.setQuery("erz");
+                next();
+            }
+            case 814 -> {
+                if (!after(10)) return true;
+                SelfTest.shot2("99-alle-anzeigen");
+                var ss = (dev.teizen.client.gui.SuggestScreen) mc.gui.screen();
+                result("Alle anzeigen: Vollbild-Liste mit Suche \"erz\" zeigt " + ss.shownCount() + " " + ok(ss.shownCount() >= 8));
+                mc.gui.setScreen(null);
+                // Villager mit Büchern (eines teuer, eines billig)
+                BlockPos b = mc.player.blockPosition();
+                cmd("summon minecraft:villager " + (b.getX() + 2) + " " + b.getY() + " " + b.getZ() + " {NoAI:1b,PersistenceRequired:1b,VillagerData:{profession:\"minecraft:librarian\",level:2,type:\"minecraft:plains\"},"
+                        + "Offers:{Recipes:[{buy:{id:\"minecraft:emerald\",count:9},buyB:{id:\"minecraft:book\",count:1},sell:{id:\"minecraft:enchanted_book\",count:1,components:{\"minecraft:stored_enchantments\":{\"minecraft:mending\":1}}},maxUses:12},"
+                        + "{buy:{id:\"minecraft:emerald\",count:60},buyB:{id:\"minecraft:book\",count:1},sell:{id:\"minecraft:enchanted_book\",count:1,components:{\"minecraft:stored_enchantments\":{\"minecraft:sharpness\":3}}},maxUses:12}]}}");
+                cmd("give @s emerald 64");
+                cmd("give @s book 5");
+                next();
+            }
+            case 815 -> {
+                if (!after(20)) return true;
+                net.minecraft.world.entity.npc.villager.Villager v = null;
+                for (var e : mc.level.getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class, mc.player.getBoundingBox().inflate(5))) v = e;
+                if (v == null) { result("Villager-Handel: kein Villager gespawnt " + ok(false)); mc.gui.setScreen(null); SelfTest.jump(730); return true; }
+                d().vollbild.setText("villagerhandel,alleliste");
+                mc.gameMode.interact(mc.player, v, new net.minecraft.world.phys.EntityHitResult(v), net.minecraft.world.InteractionHand.MAIN_HAND);
+                next();
+            }
+            case 816 -> {
+                if (!after(30)) return true;
+                boolean big = mc.gui.screen() instanceof dev.teizen.client.gui.TradeScreen;
+                SelfTest.shot2("100-villager-handel");
+                int[] r = dev.teizen.client.gui.TradeScreen.priceRange(mc.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                        .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.MENDING), 1);
+                int rGood = dev.teizen.client.gui.TradeScreen.rating(9, r);
+                int[] r3 = dev.teizen.client.gui.TradeScreen.priceRange(mc.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                        .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS), 3);
+                int rBad = dev.teizen.client.gui.TradeScreen.rating(60, r3);
+                if (big) ((dev.teizen.client.gui.TradeScreen) mc.gui.screen()).setTab(1);
+                result("Villager-Handel: groß aufgegangen=" + yes(big) + ", Reparatur für 9 = " + rGood + " (gut=0, Spanne " + r[0] + "-" + r[1] + "), Schärfe III für 60 = " + rBad + " (schlecht=2) "
+                        + ok(big && rGood == 0 && rBad == 2));
+                next();
+            }
+            case 817 -> {
+                if (!after(10)) return true;
+                SelfTest.shot2("101-villager-helm");
+                boolean bought = false;
+                if (mc.gui.screen() instanceof dev.teizen.client.gui.TradeScreen ts) { ts.setTab(-1); bought = ts.buy(0, true); }
+                next();
+                flagBuy = bought;
+            }
+            case 818 -> {
+                if (!after(20)) return true;
+                int books = 0;
+                for (int i = 0; i < 36; i++) if (mc.player.getInventory().getItem(i).is(net.minecraft.world.item.Items.ENCHANTED_BOOK)) books++;
+                result("Villager-Handel: Kaufen-Knopf -> Buch im Inventar=" + yes(books > 0) + " " + ok(flagBuy && books > 0));
+                mc.player.closeContainer();
+                mc.gui.setScreen(null);
+                d().vollbild.setText("villagerhandel,alleliste,verlustliste,ambossplaner");
+                cmd("kill @e[type=minecraft:villager,distance=..8]");
+                next();
+            }
+            // ------------------------------------------------ Tastenkombi, Schnellmenü, Alle Bots stoppen, Zuletzt benutzt
+            case 819 -> {
+                if (!after(5)) return true;
+                get(AutoSprint.class).key = dev.teizen.client.compat.K.letter('K');
+                get(AutoSprint.class).mods = 1;
+                String kn = get(AutoSprint.class).keyName();
+                get(AutoSprint.class).key = -1; get(AutoSprint.class).mods = 0;
+                on(get(TreeBot.class));
+                on(get(AutoSprint.class));
+                int n = dev.teizen.client.core.Bots.stopAll();
+                boolean stopped = !get(TreeBot.class).isEnabled() && !get(AutoMine.class).isEnabled() && get(AutoSprint.class).isEnabled();
+                off(get(AutoSprint.class));
+                get(Fullbright.class).favorite = true;
+                dev.teizen.client.gui.ClickGui.noteUsed(get(Fullbright.class));
+                QuickMenu qm = get(QuickMenu.class);
+                qm.toggle();
+                boolean wheel = mc.gui.screen() instanceof QuickMenu.Wheel;
+                if (wheel) { ((QuickMenu.Wheel) mc.gui.screen()).hover(qm.entries().indexOf(get(Fullbright.class))); }
+                result("Tastenkombi=" + kn + " " + yes(kn.equals("Strg+K")) + ", Bots stoppen (" + n + ") nur Bots aus=" + yes(stopped) + ", Schnellmenü offen=" + yes(wheel)
+                        + ", zuletzt benutzt=" + yes(dev.teizen.client.gui.ClickGui.recent().contains(get(Fullbright.class))) + " " + ok(kn.equals("Strg+K") && stopped && wheel && n >= 1));
+                next();
+            }
+            case 820 -> {
+                if (!after(10)) return true;
+                SelfTest.shot2("102-schnellmenue");
+                boolean fb = false;
+                if (mc.gui.screen() instanceof QuickMenu.Wheel w) { w.finish(); fb = get(Fullbright.class).isEnabled(); }
+                result("Schnellmenü: loslassen schaltet Fullbright an=" + yes(fb) + " " + ok(fb));
+                off(get(Fullbright.class));
+                get(Fullbright.class).favorite = false;
+                mc.gui.setScreen(null);
                 SelfTest.jump(730);
             }
             // ------------------------------------------------ Neues Menü: AutoMine rechts, Kategorie Abbau, Schalter per Klick

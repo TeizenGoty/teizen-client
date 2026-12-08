@@ -19,7 +19,7 @@ public final class Design extends Module {
     public final Setting durchsichtig = add(Setting.number("durchsichtig", "Wie durchsichtig das Menü ist (0 = gar nicht, 100 = fast unsichtbar)", 30, 0, 100));
     public final Setting akzent = add(Setting.choice("akzentfarbe", "Farbe für Schalter, Auswahl und Markierungen", "lila", ACCENTS));
     public final Setting eigeneFarbe = add(Setting.text("eigenefarbe", "Eigene Akzentfarbe als Hex (z.B. 00FFAA) – gilt bei Akzentfarbe \"eigene\"", "8B5CF6"));
-    public final Setting hintergrund = add(Setting.choice("hintergrund", "Hinter dem Menü: klar, leicht dunkel, dunkel oder verschwommen", "leicht", "klar", "leicht", "dunkel", "verschwommen"));
+    public final Setting hintergrund = add(Setting.choice("hintergrund", "Hinter dem Menü: klar, leicht dunkel, dunkel oder verschwommen", "verschwommen", "klar", "leicht", "dunkel", "verschwommen"));
     public final Setting ecken = add(Setting.number("ecken", "Wie rund die Ecken sind (0 = eckig)", 9, 0, 16));
     public final Setting groesse = add(Setting.number("menuegroesse", "Größe vom Menü in Prozent", 100, 70, 140));
     // ------------------------------------------------ Schrift
@@ -29,6 +29,20 @@ public final class Design extends Module {
     // ------------------------------------------------ Animationen
     public final Setting animationen = add(Setting.bool("animationen", "Weiche Bewegungen: Menü blendet ein, rechter Bereich schiebt sich rein, Schalter gleiten", true));
     public final Setting tempo = add(Setting.number("animationstempo", "Wie lange eine Bewegung dauert (Millisekunden)", 180, 50, 600));
+    // ------------------------------------------------ Vollbild pro Fenster
+    public static final String[] WINDOWS = {"menue", "villagerhandel", "alleliste", "schematics", "verlustliste", "ambossplaner", "portalrechner", "ofen"};
+    public final Setting vollbild = add(Setting.multi("vollbild", "Welche Fenster den ganzen Bildschirm füllen", "villagerhandel,alleliste,verlustliste,ambossplaner", WINDOWS)
+            .labels(w -> switch (w) {
+                case "menue" -> "Teizen-Menü";
+                case "villagerhandel" -> "Villager-Handel (Bücher)";
+                case "alleliste" -> "\"Alle anzeigen\"-Liste";
+                case "schematics" -> "Schematics";
+                case "verlustliste" -> "Verlust-Liste";
+                case "ambossplaner" -> "Amboss-Planer";
+                case "portalrechner" -> "Portal-Rechner";
+                case "ofen" -> "AutoOfen";
+                default -> w;
+            }));
     // ------------------------------------------------ Klick
     public final Setting klick = add(Setting.choice("klick", "Klick-Geräusch im Menü", "Pop", Clicks.NAMES));
     public final Setting lautstaerke = add(Setting.number("klicklautstaerke", "Lautstärke vom Klick in Prozent", 70, 0, 100));
@@ -122,6 +136,12 @@ public final class Design extends Module {
     public static float volume() {
         Design d = get();
         return d == null ? 0.7f : (float) (d.lautstaerke.num() / 100.0);
+    }
+
+    /** Soll dieses Fenster den ganzen Bildschirm füllen? */
+    public static boolean fullscreen(String window) {
+        Design d = get();
+        return d != null && d.vollbild.isSelected(window);
     }
 
     /** Schrift-Datei (ohne Endung) für die gewählte Schrift, oder null = Minecraft-Schrift. */

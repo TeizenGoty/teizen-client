@@ -50,6 +50,7 @@ public final class TeizenClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             handleKeys(mc);
             SelfTest.tick();
+            try { dev.teizen.client.gui.TradeScreen.tick(mc); } catch (Throwable t) { LOG.warn("Villager-Handel", t); }
             modules.get(dev.teizen.client.modules.AutoReconnect.class).globalTick(mc);
             if (mc.player == null || mc.level == null) { greeted = false; dev.teizen.client.modules.ShulkerUnpacker.reset(); dev.teizen.client.core.Locator.tick(); return; }
             if (!greeted) {
@@ -87,6 +88,8 @@ public final class TeizenClient implements ClientModInitializer {
         dev.teizen.client.modules.AutoReconnect.register();
         dev.teizen.client.modules.ChatSpammer.register();
         dev.teizen.client.modules.EnchantPreview.register();
+        // Villager-Handel: Knopf "Bücher & Preise" / groß öffnen
+        dev.teizen.client.gui.TradeScreen.register();
         // Antworten auf /data-Abfragen (PlayerFinder, Radar, PotionHUD, EnchantPreview) lesen und verstecken
         dev.teizen.client.util.ServerQuery.register();
 
@@ -102,6 +105,12 @@ public final class TeizenClient implements ClientModInitializer {
                 dev.teizen.client.core.Lock.REQUIRED, dev.teizen.client.core.Lock.keyPresent());
     }
 
+    /** Hat irgendeine Funktion diese Taste als Kombi (Strg/Shift/Alt + Taste)? */
+    private boolean anyComboOn(int key) {
+        for (Module m : modules.all()) if (m.key == key && m.mods != 0) return true;
+        return false;
+    }
+
     private boolean pressed(Minecraft mc, int key) {
         boolean down = dev.teizen.client.compat.V.isKeyDown(key);
         Boolean before = wasDown.put(key, down);
@@ -115,9 +124,15 @@ public final class TeizenClient implements ClientModInitializer {
         if (pressed(mc, menuKey) && noScreen && mc.player != null) {
             mc.gui.setScreen(dev.teizen.client.core.Lock.menu(ClickGui::new));
         }
+        // jede Taste nur einmal abfragen (mehrere Funktionen können dieselbe Taste mit anderen Zusatztasten haben)
+        java.util.Map<Integer, Boolean> now = new java.util.HashMap<>();
+        int mods = Module.modsDown();
         for (Module m : modules.all()) {
             if (m.key < 0 || m.key == menuKey) continue;
-            if (pressed(mc, m.key) && noScreen && mc.player != null) {
+            boolean p = now.computeIfAbsent(m.key, k -> pressed(mc, k));
+            // ohne Kombi: geht wie bisher auch mit Shift/Strg – außer es gibt für die Taste auch eine Kombi
+            boolean modsOk = m.mods == 0 ? (mods == 0 || !anyComboOn(m.key)) : mods == m.mods;
+            if (p && modsOk && noScreen && mc.player != null) {
                 m.toggle();
                 Config.save();
             }

@@ -140,6 +140,7 @@ public final class ModuleManager {
         add(new BreakIndicators());
         add(new FakePlayer());
         add(new dev.teizen.client.gui.Design());
+        add(new QuickMenu());
         add(new EntityOwner());
         add(new AutoBreed());
         add(new AutoSign());
