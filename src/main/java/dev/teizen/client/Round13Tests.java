@@ -1403,6 +1403,7 @@ final class Round13Tests {
                 next();
             }
             case 837 -> {
+                if (local() % 100 == 0) log("Autopilot-laufen " + local() + ": " + get(AutoMine.class).debugState());
                 if (get(Autopilot.class).isEnabled() && !after(1400)) return true;
                 double d = Math.hypot(mc.player.getX() - (botBase.getX() + 32.5), mc.player.getZ() - (botBase.getZ() + 0.5));
                 result("Autopilot zu Fuß: 32 Blöcke (mit Mauer) -> noch " + Math.round(d) + " Blöcke entfernt, angekommen=" + yes(get(Autopilot.class).arrived) + " " + ok(d < 4));
@@ -1411,6 +1412,7 @@ final class Round13Tests {
                 get(Autopilot.class).setting("art").setText("elytra");
                 // AutoOfen: 2 Öfen, 8 Roheisen + Kohle
                 int x = botBase.getX() + 30, y = botBase.getY(), z = botBase.getZ();
+                tp(x + 0.5, y, z + 0.5);
                 cmd("setblock " + (x + 3) + " " + y + " " + (z + 2) + " furnace");
                 cmd("setblock " + (x + 3) + " " + y + " " + (z - 2) + " blast_furnace");
                 cmd("clear @s");
