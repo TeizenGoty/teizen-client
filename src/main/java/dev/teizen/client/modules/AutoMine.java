@@ -327,12 +327,14 @@ public final class AutoMine extends Module {
             status = "Bereich " + (areaTotal == 0 ? 0 : areaCursor * 100 / areaTotal) + "%";
         }
         if (target == null) {
+            noTarget = false;
             if (!pickTarget()) {
+                noTarget = true;
                 if (tunnel.on() && scanner.finishedOnce() && tunnelTick()) return;
                 releaseKeys();
                 waitedLastTick = true;
-                status = scanner.finishedOnce() ? "keine Erze in der Nähe" : "sucht";
-                if (scanner.finishedOnce() && ++idleMsg % 200 == 1) Chat.info("AutoMine: keine passenden Erze in der Nähe – lauf ein Stück weiter.");
+                status = scanner.finishedOnce() ? (farmMode ? "nichts in der Nähe" : "keine Erze in der Nähe") : "sucht";
+                if (scanner.finishedOnce() && ++idleMsg % 200 == 1) Chat.info(farmMode ? "AutoMine: nichts mehr zum Abbauen in der Nähe – lauf ein Stück weiter." : "AutoMine: keine passenden Erze in der Nähe – lauf ein Stück weiter.");
                 return;
             }
         }
@@ -642,6 +644,10 @@ public final class AutoMine extends Module {
 
     /** Für den Selbsttest: aktuelles Ziel. */
     public BlockPos currentTarget() { return target; }
+    /** Hat AutoMine diesen Block aufgegeben (kein Weg / hing fest)? */
+    public boolean gaveUp(BlockPos p) { return failed.getOrDefault(p, 0) >= 2; }
+    /** Letzter Versuch: kein passendes Ziel gefunden (TreeBot: angefangenen Baum loslassen). */
+    public boolean noTarget;
 
     private void follow() {
         MinePath.Step step = path.get(index);
@@ -835,6 +841,8 @@ public final class AutoMine extends Module {
             for (var e : mc.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, mc.player.getBoundingBox().inflate(10, 6, 10))) {
                 if (!wantDrop(e.getItem()) || ignoredItems.contains(e.getId()) || retryLater.containsKey(e.getId())) continue;
                 if (farmMode && !nearOwnBreak(e.position())) continue; // Farm: nur eigene Drops, keinen fremden Kram
+                // Farm: Drop liegt oben auf Blättern -> nicht hinklettern/stehen bleiben, später (fällt runter, wenn die Blätter zerfallen)
+                if (farmMode && e.getY() - mc.player.getY() > 2.2 && e.onGround()) { retryLater.put(e.getId(), now + 100); continue; }
                 double d = e.distanceToSqr(mc.player);
                 if (d < best) { best = d; pickup = e; }
             }

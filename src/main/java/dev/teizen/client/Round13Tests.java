@@ -895,6 +895,45 @@ final class Round13Tests {
                 SelfTest.log2("SeedAtlas-Merken: id=" + id + " gelesen=" + read + " gemerkt=" + saved + " resetAn=" + resetOn + " danach=" + after + " n=" + n + " api=" + dev.teizen.client.compat.SeedMapCompat.stateApi);
                 dev.teizen.client.compat.SeedMapCompat.atlasSetMarker(id, true);
                 dev.teizen.client.compat.SeedMapCompat.atlasSnapshot();
+                next();
+            }
+            // ------------------------------------------------ TreeBot: zu hoher Baum ohne Erde -> nicht stehen bleiben, nächsten Baum fällen
+            case 801 -> {
+                if (!after(10)) return true;
+                if (apBase == null) apBase = mc.player.blockPosition();
+                int x = apBase.getX(), y = apBase.getY(), z = apBase.getZ();
+                cmd("fill " + (x - 14) + " " + (y - 1) + " " + (z - 14) + " " + (x + 14) + " " + (y - 1) + " " + (z + 14) + " grass_block");
+                cmd("fill " + (x - 14) + " " + y + " " + (z - 14) + " " + (x + 14) + " " + (y + 30) + " " + (z + 14) + " air");
+                // hoher Stamm direkt neben dir (14 hoch, Blätter oben) – ohne Erde nicht ganz erreichbar
+                cmd("fill " + (x + 2) + " " + y + " " + z + " " + (x + 2) + " " + (y + 13) + " " + z + " oak_log");
+                cmd("fill " + (x + 1) + " " + (y + 12) + " " + (z - 1) + " " + (x + 3) + " " + (y + 14) + " " + (z + 1) + " oak_leaves replace air");
+                cmd("place feature minecraft:oak " + (x - 6) + " " + y + " " + (z + 3));
+                tp(x + 0.5, y, z + 0.5);
+                cmd("clear @s");
+                cmd("item replace entity @s hotbar.0 with minecraft:diamond_axe");
+                next();
+            }
+            case 802 -> {
+                if (!after(30)) return true;
+                treeLogs0 = 0;
+                for (BlockPos p : BlockPos.betweenClosed(apBase.offset(-10, 0, -1), apBase.offset(-2, 20, 7)))
+                    if (mc.level.getBlockState(p).is(net.minecraft.tags.BlockTags.LOGS)) treeLogs0++;
+                on(get(TreeBot.class));
+                next();
+            }
+            case 803 -> {
+                TreeBot tb = get(TreeBot.class);
+                int oak = 0;
+                for (BlockPos p : BlockPos.betweenClosed(apBase.offset(-10, 0, -1), apBase.offset(-2, 20, 7)))
+                    if (mc.level.getBlockState(p).is(net.minecraft.tags.BlockTags.LOGS)) oak++;
+                if (local() % 100 == 0) log("TreeBot-hoch " + local() + ": " + tb.info() + " | " + get(AutoMine.class).debugState());
+                if (oak > 0 && tb.isEnabled() && !after(2400)) return true;
+                int tall = 0;
+                for (int dy = 0; dy <= 13; dy++) if (mc.level.getBlockState(apBase.offset(2, dy, 0)).is(net.minecraft.tags.BlockTags.LOGS)) tall++;
+                result("TreeBot hoher Baum ohne Erde: zweiter Baum " + treeLogs0 + " Stämme -> übrig " + oak + ", hoher Stamm noch " + tall + "/14, losgelassen " + tb.stuckTrees
+                        + "x, Hänger " + get(AutoMine.class).unstuckCount + " " + ok(treeLogs0 > 0 && oak == 0 && tall < 14));
+                SelfTest.log2("TreeBot-hoch: zweiter=" + treeLogs0 + " uebrig=" + oak + " hoch=" + tall + " losgelassen=" + tb.stuckTrees + " haenger=" + get(AutoMine.class).unstuckCount + " status=" + tb.info());
+                off(tb);
                 SelfTest.jump(730);
             }
             // ------------------------------------------------ Neues Menü: AutoMine rechts, Kategorie Abbau, Schalter per Klick

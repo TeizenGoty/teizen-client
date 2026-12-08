@@ -40,6 +40,8 @@ public final class TreeBot extends Module {
     private Set<BlockPos> current = new HashSet<>();
     /** Für den Selbsttest. */
     public int planted;
+    /** Für den Selbsttest: wie oft ein unerreichbarer Baum losgelassen wurde. */
+    public int stuckTrees;
 
     public TreeBot() {
         super("TreeBot", Category.ABBAU, "Fällt von selbst alle Bäume in der Nähe (immer den ganzen Baum) und sammelt alles ein.");
@@ -52,6 +54,7 @@ public final class TreeBot extends Module {
         bases.clear();
         treeCache.clear();
         planted = 0;
+        stuckTrees = 0;
         AutoMine m = miner();
         current = new HashSet<>();
         m.targetFilter = this::allowed;
@@ -82,7 +85,10 @@ public final class TreeBot extends Module {
         // gerade angefangener Baum: alle seine Stämme merken
         BlockPos t = m.currentTarget();
         if (t != null && !current.contains(t) && isLog(mc.level.getBlockState(t))) current = trunk(t);
-        current.removeIf(p -> !isLog(mc.level.getBlockState(p)));
+        // Stämme, an die AutoMine nicht rankommt (z.B. zu hoch ohne Blöcke zum Hochbauen), nicht ewig festhalten
+        current.removeIf(p -> !isLog(mc.level.getBlockState(p)) || m.gaveUp(p));
+        // nichts mehr vom angefangenen Baum erreichbar -> loslassen und zum nächsten Baum (vorher blieb er hier stehen)
+        if (m.noTarget && m.currentTarget() == null && !current.isEmpty()) { current.clear(); stuckTrees++; }
         if (replant.on()) replantTick();
     }
 
