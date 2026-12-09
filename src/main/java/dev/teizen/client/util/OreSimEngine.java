@@ -109,8 +109,17 @@ public final class OreSimEngine {
         try {
             regs = useServer ? mc.getSingleplayerServer().registryAccess() : VanillaRegistries.load();
             if (regs == null) { status = "Weltgen-Daten nicht ladbar"; return false; }
-            var params = regs.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
-                    .getOrThrow(nether ? MultiNoiseBiomeSourceParameterLists.NETHER : MultiNoiseBiomeSourceParameterLists.OVERWORLD);
+            Holder<net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList> params;
+            var found = regs.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
+                    .get(nether ? MultiNoiseBiomeSourceParameterLists.NETHER : MultiNoiseBiomeSourceParameterLists.OVERWORLD);
+            if (found.isPresent()) params = found.get();
+            else {
+                // nicht als Datei dabei: aus Minecrafts fest eingebauter Vorlage bauen
+                var presetC = net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList.Preset.class;
+                Object preset = presetC.getField(nether ? "NETHER" : "OVERWORLD").get(null);
+                params = Holder.direct(new net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList(
+                        (net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList.Preset) preset, regs.lookupOrThrow(Registries.BIOME)));
+            }
             MultiNoiseBiomeSource src = MultiNoiseBiomeSource.createFromPreset(params);
             Holder<NoiseGeneratorSettings> noise = regs.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(nether ? NoiseGeneratorSettings.NETHER : NoiseGeneratorSettings.OVERWORLD);
             generator = new NoiseBasedChunkGenerator(src, noise);
