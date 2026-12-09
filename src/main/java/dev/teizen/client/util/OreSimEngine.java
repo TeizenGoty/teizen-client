@@ -403,7 +403,11 @@ public final class OreSimEngine {
 
         private boolean canPlace(BlockState st, RandomSource random, Object[] t, BlockPos.MutableBlockPos pos) {
             CALLS++;
-            if (!ruleTest((RuleTest) t[0], st, pos, random)) { if (debugChunk && FAILS.size() < 6) FAILS.add(st.getBlock() + "@" + pos.getY()); return false; }
+            // Liegt hier schon genau dieses Erz (Welt ohne Anti-XRay)? Dann war hier vorher Stein/Tiefenschiefer -> zählt als passend
+            boolean already = st.getBlock() == ((BlockState) t[1]).getBlock();
+            boolean otherTarget = false;
+            if (!already) for (Object[] o : targets) if (o != t && st.getBlock() == ((BlockState) o[1]).getBlock()) otherTarget = true;
+            if (otherTarget || !already && !ruleTest((RuleTest) t[0], st, pos, random)) { if (debugChunk && FAILS.size() < 6) FAILS.add(st.getBlock() + "@" + pos.getY()); return false; }
             PASS++;
             // shouldSkipAirCheck
             if (discard <= 0f) return true;
