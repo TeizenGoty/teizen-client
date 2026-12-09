@@ -1617,16 +1617,6 @@ final class Round13Tests {
                 next();
             }
             case 849 -> {
-                if (!simDebugDone) {
-                    simDebugDone = true;
-                    // Mittel-Chunk mit Protokoll rechnen
-                    OreSim.tickEngine(1, 0);
-                    dev.teizen.client.util.OreSimEngine.debugChunk = true;
-                    try { dev.teizen.client.util.OreSimEngine.simulateChunk(mc.player.getBlockX() >> 4, mc.player.getBlockZ() >> 4); } catch (Exception e) { log("OreSim debug: " + e); }
-                    dev.teizen.client.util.OreSimEngine.debugChunk = false;
-                    for (String l : dev.teizen.client.util.OreSimEngine.DEBUG) log("OSD " + l);
-                    dev.teizen.client.util.OreSimEngine.reset();
-                }
                 OreSim.tickEngine(1, 3);
                 if (dev.teizen.client.util.OreSimEngine.chunksDone < 9 && !after(400)) return true;
                 simCompare("Server-Daten");

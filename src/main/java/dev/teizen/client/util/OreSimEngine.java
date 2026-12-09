@@ -1,6 +1,7 @@
 package dev.teizen.client.util;
 
 import dev.teizen.client.TeizenClient;
+import dev.teizen.client.util.Ids;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -241,6 +242,7 @@ public final class OreSimEngine {
         }
         synchronized (PREDICTED) {
             for (var e : overlay.entrySet()) {
+                if (!Ids.isOre(e.getValue())) continue; // Granit/Kies usw. nur zum Rechnen, nicht merken
                 Block b = e.getValue().getBlock();
                 if (PREDICTED.put(e.getKey(), b) == null) oresFound++;
             }
