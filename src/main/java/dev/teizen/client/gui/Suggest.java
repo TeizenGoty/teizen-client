@@ -23,7 +23,7 @@ import java.util.Map;
 public final class Suggest {
     private Suggest() {}
 
-    public enum Source { BLOCKS, ITEMS, ENCHANTS, ITEMS_AND_ENCHANTS, PLAYERS, CHOICES, SMELTABLE }
+    public enum Source { BLOCKS, ITEMS, ENCHANTS, ITEMS_AND_ENCHANTS, PLAYERS, CHOICES, SMELTABLE, VILLAGER }
 
     /** Ein Vorschlag: was eingesetzt wird (id), was man sieht (label), Bild, höchste Stufe (Verzauberung). */
     public record Entry(String id, String label, ItemStack icon, int maxLevel, boolean enchant) {}
@@ -40,7 +40,7 @@ public final class Suggest {
         return switch (k) {
             case "BlockESP/bloecke", "NoInteract/bloecke", "Nuker/liste" -> Source.BLOCKS;
             case "ItemESP/filter", "ChestStealer/nie", "ChestStealer/zuerst", "AutoBrush/beute" -> Source.ITEMS;
-            case "VillagerRoller/suche" -> Source.ITEMS_AND_ENCHANTS;
+            case "VillagerRoller/suche" -> Source.VILLAGER;
             case "AutoWasp/ziel" -> Source.PLAYERS;
             default -> null;
         };
@@ -65,6 +65,25 @@ public final class Suggest {
                     String n = p.getProfile().name();
                     out.add(new Entry(n, n, new ItemStack(Items.PLAYER_HEAD), 0, false));
                 }
+            return out;
+        }
+        if (src == Source.VILLAGER) {
+            // nur was ein Bibliothekar wirklich verkaufen kann: handelbare Verzauberungen + seine Items
+            List<Entry> out = new ArrayList<>();
+            var mc = Minecraft.getInstance();
+            if (mc.level != null) {
+                try {
+                    for (var h : mc.level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).listElements().toList()) {
+                        if (!h.is(net.minecraft.tags.EnchantmentTags.TRADEABLE)) continue;
+                        out.add(new Entry(h.key().identifier().getPath(), h.value().description().getString(), new ItemStack(Items.ENCHANTED_BOOK), h.value().getMaxLevel(), true));
+                    }
+                } catch (Throwable t) { dev.teizen.client.TeizenClient.LOG.warn("Villager-Vorschläge", t); }
+            }
+            for (var it : new net.minecraft.world.item.Item[]{Items.BOOKSHELF, Items.LANTERN, Items.GLASS, Items.CLOCK, Items.COMPASS, Items.NAME_TAG}) {
+                ItemStack st = new ItemStack(it);
+                out.add(new Entry(BuiltInRegistries.ITEM.getKey(it).getPath(), st.getHoverName().getString(), st, 0, false));
+            }
+            out.sort(Comparator.comparing(Entry::id));
             return out;
         }
         if (src == Source.ITEMS_AND_ENCHANTS) {
@@ -120,6 +139,35 @@ public final class Suggest {
             if (ore != null && ore != Items.AIR) return new ItemStack(ore);
         } catch (Throwable ignored) {}
         return ItemStack.EMPTY;
+    }
+
+    /** Prüft eine Komma-Liste: gibt den ersten Eintrag zurück, den es nicht gibt (oder null = alles gültig). */
+    public static String invalid(Source src, Setting s, String text, boolean multi) {
+        if (src == null || src == Source.PLAYERS || src == Source.CHOICES) return null;
+        List<Entry> all = all(src, s);
+        if (all.isEmpty()) return null; // (noch) nicht ladbar, z.B. Verzauberungen außerhalb einer Welt
+        for (String raw : multi ? text.split(",") : new String[]{text}) {
+            String t = raw.trim().toLowerCase(java.util.Locale.ROOT);
+            if (t.isEmpty() || t.contains("*")) continue; // * = Teil vom Namen, erlaubt
+            String name = t, lvl = null;
+            int sp = t.lastIndexOf(' ');
+            if (sp > 0 && t.substring(sp + 1).matches("[0-9]+|[ivx]+")) { name = t.substring(0, sp).trim(); lvl = t.substring(sp + 1); }
+            String id = name.replace(' ', '_');
+            Entry hit = null;
+            for (Entry e : all) if (e.id().equals(id) || norm(e.label()).equals(norm(name))) { hit = e; break; }
+            if (hit == null) return raw.trim();
+            if (lvl != null) {
+                int n = lvl.matches("[0-9]+") ? Integer.parseInt(lvl) : romanToInt(lvl);
+                if (!hit.enchant() || n < 1 || n > Math.max(1, hit.maxLevel())) return raw.trim() + " (höchstens " + roman(Math.max(1, hit.maxLevel())) + ")";
+            }
+        }
+        return null;
+    }
+
+    private static int romanToInt(String r) {
+        String[] t = {"", "i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x"};
+        for (int i = 0; i < t.length; i++) if (t[i].equals(r)) return i;
+        return -1;
     }
 
     // ------------------------------------------------------------ Suchen

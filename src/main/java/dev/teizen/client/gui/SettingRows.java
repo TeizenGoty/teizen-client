@@ -304,6 +304,12 @@ public final class SettingRows {
     public boolean finish(boolean apply) {
         if (editing == null) return true;
         if (apply) {
+            // nur Sachen, die es wirklich gibt (Autokorrektur-Liste)
+            String bad = Suggest.invalid(Suggest.sourceFor(editingModule, editing), editing, buffer, Suggest.multi(editing));
+            if (bad != null) {
+                error = "\"" + bad + "\" gibt es hier nicht – Vorschlag auswählen oder Esc";
+                return false;
+            }
             String err = editing.parse(buffer);
             if (err != null) {
                 error = err + " – nochmal eintippen oder Esc";

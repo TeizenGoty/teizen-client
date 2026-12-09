@@ -31,7 +31,9 @@ public final class TradeScreen extends Screen {
     private final MerchantScreen parent;
     /** Gewählter Reiter: -1 = dieser Villager, -2 = alle Verzauberungen, sonst Index in SLOTS. */
     private int tab = -1;
-    private int scroll;
+    private int scroll, maxScroll;
+    /** Suche (eintippen): filtert Angebote und Verzauberungen. */
+    private String query = "";
     private final List<Object[]> hits = new ArrayList<>();
 
     /** Gegenstand -> Name (Reihenfolge = Reiter). */
@@ -70,6 +72,8 @@ public final class TradeScreen extends Screen {
     private static Object autoOpenedFor;
 
     public static void tick(Minecraft mc) {
+        // nicht mehr von selbst öffnen: erst das normale Handels-Fenster, "Bücher & Preise" per Knopf
+        if (true) return;
         if (mc.gui.screen() instanceof MerchantScreen ms && autoOpenedFor != ms.getMenu() && Design.fullscreen("villagerhandel")
                 && !ms.getMenu().getOffers().isEmpty()) {
             autoOpenedFor = ms.getMenu();
@@ -152,7 +156,13 @@ public final class TradeScreen extends Screen {
             hits.add(new Object[]{bx0, by, bx0 + bw, by + 15, "back"});
 
             int cx = sx + sw + 10, cw = x1 - cx - 10;
-            int top = y0 + 46, bottom = y1 - 24;
+            int top = y0 + 62, bottom = y1 - 24;
+            // Suchfeld (einfach lostippen)
+            int sbx0 = cx, sby = y0 + 45, sbw0 = Math.min(cw, 260);
+            ClickGui.rr(g, sbx0, sby, sbx0 + sbw0, sby + 13, 4, 0x22FFFFFF);
+            boolean blink = (System.currentTimeMillis() / 500) % 2 == 0;
+            MenuFont.text(g, font, query.isEmpty() ? "§7Tippen zum Suchen (z.B. mending, reparatur, schärfe)" + (blink ? "_" : "")
+                    : "§f" + query + (blink ? "_" : "") + " §8(Rücktaste = löschen)", sbx0 + 5, sby + 3, 0xFFFFFFFF, false);
             // wie Wurst (AutoLibrarian): welcher Preis reicht + Würfeln starten
             var roller = dev.teizen.client.TeizenClient.modules().get(dev.teizen.client.modules.VillagerRoller.class);
             int qx = cx, qy = y0 + 27;
@@ -191,11 +201,13 @@ public final class TradeScreen extends Screen {
             MenuFont.text(g, font, "§8Preise in Smaragden, Grundpreis ohne Rabatt", lx, y1 - 17, 0xFFFFFFFF, false);
             g.enableScissor(cx, top, x1, bottom);
             bottom -= 12;
+            scroll = Math.max(0, Math.min(scroll, maxScroll));
             g.disableScissor();
             g.enableScissor(cx, top, x1, bottom);
             int content = tab == -1 ? drawOffers(g, cx, top - scroll, cw, mx, my, top, bottom) : drawCatalog(g, cx, top - scroll, cw, mx, my, top, bottom);
             g.disableScissor();
-            scroll = Math.max(0, Math.min(scroll, Math.max(0, content - (bottom - top))));
+            maxScroll = Math.max(0, content - (bottom - top));
+            scroll = Math.max(0, Math.min(scroll, maxScroll));
         } finally {
             MenuFont.active = false;
         }
@@ -220,6 +232,13 @@ public final class TradeScreen extends Screen {
         for (int i = 0; i < offers.size(); i++) {
             MerchantOffer o = offers.get(i);
             ItemStack res = o.getResult();
+            if (!query.isBlank()) {
+                java.util.List<String> names = new java.util.ArrayList<>();
+                names.add(res.getHoverName().getString());
+                var en0 = res.get(DataComponents.STORED_ENCHANTMENTS);
+                if (en0 != null) for (var x : en0.entrySet()) { names.add(x.getKey().value().description().getString()); names.add(x.getKey().unwrapKey().map(k -> k.identifier().getPath()).orElse("")); }
+                if (!matchQuery(names.toArray(new String[0]))) continue;
+            }
             int rh = 46;
             boolean hov = mx >= x && mx < x + w && my >= y && my < y + rh && my >= top && my < bottom;
             ClickGui.rr(g, x, y, x + w, y + rh - 3, 5, hov ? 0x2AFFFFFF : 0x14FFFFFF);
@@ -289,6 +308,7 @@ public final class TradeScreen extends Screen {
             if (filter != null && !fits(e, filter)) continue;
             int max = e.value().getMaxLevel();
             String nm = e.value().description().getString();
+            if (!matchQuery(nm, e.unwrapKey().map(k -> k.identifier().getPath()).orElse(""))) continue;
             boolean trade = e.is(EnchantmentTags.TRADEABLE);
             int rh = 38;
             ClickGui.rr(g, x, y, x + w, y + rh - 3, 5, 0x14FFFFFF);
@@ -383,13 +403,30 @@ public final class TradeScreen extends Screen {
                 r.quality.setText("genau");
                 return true;
             }
-        scroll = Math.max(0, scroll - (int) (sy * 24));
+        scroll = Math.max(0, Math.min(maxScroll, scroll - (int) (sy * 24)));
         return true;
+    }
+
+    @Override
+    public boolean charTyped(net.minecraft.client.input.CharacterEvent e) {
+        if (e.isAllowedChatCharacter() && query.length() < 30) { query += e.codepointAsString(); scroll = 0; return true; }
+        return false;
+    }
+
+    private boolean matchQuery(String... texts) {
+        if (query.isBlank()) return true;
+        String q = query.trim().toLowerCase(java.util.Locale.ROOT);
+        for (String t : texts) if (t != null && t.toLowerCase(java.util.Locale.ROOT).replace('_', ' ').contains(q.replace('_', ' '))) return true;
+        // Tippfehler: Autokorrektur-Suche über die Verzauberungen
+        for (var en : Suggest.match(Suggest.all(Suggest.Source.ENCHANTS, null), q))
+            for (String t : texts) if (t != null && (t.equalsIgnoreCase(en.id()) || t.equalsIgnoreCase(en.label()))) return true;
+        return false;
     }
 
     @Override
     public boolean keyPressed(KeyEvent e) {
         if (e.key() == K.ESCAPE) { onClose(); return true; }
+        if (e.key() == K.BACKSPACE && !query.isEmpty()) { query = query.substring(0, query.length() - 1); scroll = 0; return true; }
         return super.keyPressed(e);
     }
 
@@ -398,4 +435,8 @@ public final class TradeScreen extends Screen {
 
     /** Selbsttest. */
     public void setTab(int t) { tab = t; scroll = 0; }
+
+    public void setQuery(String q) { query = q; scroll = 0; }
+
+    public int maxScroll() { return maxScroll; }
 }

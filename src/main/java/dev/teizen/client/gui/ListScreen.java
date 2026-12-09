@@ -22,7 +22,7 @@ public final class ListScreen extends Screen {
 
     private final String title, window;
     private final Supplier<List<Line>> lines;
-    private int scroll;
+    private int scroll, maxScroll;
     /** Selbsttest: zuletzt gezeigte Zeilen. */
     public List<Line> shown = List.of();
 
@@ -53,7 +53,9 @@ public final class ListScreen extends Screen {
             MenuFont.text(g, font, "§l" + title, x0 + 12, y0 + 10, 0xFFFFFFFF, false);
             MenuFont.text(g, font, "§7Esc = zu · Mausrad = scrollen", x1 - 12 - MenuFont.width(font, "§7Esc = zu · Mausrad = scrollen"), y0 + 10, 0xFFFFFFFF, false);
             try { shown = lines.get(); } catch (Throwable t) { shown = List.of(Line.text("§cFehler: " + t)); }
-            int top = y0 + 26, bottom = y1 - 8, y = top - scroll, content = 0;
+            int top = y0 + 26, bottom = y1 - 8;
+            scroll = Math.max(0, Math.min(scroll, maxScroll));
+            int y = top - scroll, content = 0;
             g.enableScissor(x0, top, x1, bottom);
             for (Line l : shown) {
                 int h = l.header() ? 16 : (l.icon() != null && !l.icon().isEmpty() ? 18 : 11);
@@ -71,7 +73,8 @@ public final class ListScreen extends Screen {
                 content += h;
             }
             g.disableScissor();
-            scroll = Math.max(0, Math.min(scroll, Math.max(0, content - (bottom - top))));
+            maxScroll = Math.max(0, content - (bottom - top));
+            scroll = Math.max(0, Math.min(scroll, maxScroll));
         } finally {
             MenuFont.active = false;
         }
@@ -79,7 +82,7 @@ public final class ListScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-        scroll = Math.max(0, scroll - (int) (sy * 20));
+        scroll = Math.max(0, Math.min(maxScroll, scroll - (int) (sy * 20)));
         return true;
     }
 

@@ -1157,7 +1157,18 @@ final class Round13Tests {
             }
             case 816 -> {
                 if (!after(30)) return true;
-                boolean big = mc.gui.screen() instanceof dev.teizen.client.gui.TradeScreen;
+                // erst das normale Handels-Fenster, "Bücher & Preise" per Knopf
+                boolean normalFirst = mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.MerchantScreen;
+                if (normalFirst) mc.gui.setScreen(new dev.teizen.client.gui.TradeScreen((net.minecraft.client.gui.screens.inventory.MerchantScreen) mc.gui.screen()));
+                boolean big = normalFirst && mc.gui.screen() instanceof dev.teizen.client.gui.TradeScreen;
+                // nur gültige Einträge bei VillagerRoller
+                var srcV = dev.teizen.client.gui.Suggest.Source.VILLAGER;
+                var vrS = get(VillagerRoller.class).setting("suche");
+                boolean valid = dev.teizen.client.gui.Suggest.invalid(srcV, vrS, "mending, unbreaking 3", true) == null
+                        && dev.teizen.client.gui.Suggest.invalid(srcV, vrS, "diamond_pickaxe", true) != null
+                        && dev.teizen.client.gui.Suggest.invalid(srcV, vrS, "efficiency 9", true) != null
+                        && dev.teizen.client.gui.Suggest.invalid(srcV, vrS, "soul_speed", true) != null; // nicht beim Villager
+                result("Villager: erst normales Menü=" + yes(normalFirst) + ", nur echte Villager-Sachen eintragbar (Spitzhacke/Effizienz 9/Seelenläufer abgelehnt)=" + yes(valid) + " " + ok(normalFirst && valid));
                 SelfTest.shot2("100-villager-handel");
                 int[] r = dev.teizen.client.gui.TradeScreen.priceRange(mc.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
                         .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.MENDING), 1);
@@ -1195,7 +1206,9 @@ final class Round13Tests {
                     result("Villager wie Wurst: Preis gut/mittel/schlecht/genau richtig=" + yes(qOk) + ", Buch suchen an/aus=" + yes(added && removed) + " " + ok(qOk && added && removed));
                     vr.wanted.setText(oldW); vr.quality.setText(oldQ);
                     ts.setTab(-2);
+                    ts.setQuery("mend");
                     SelfTest.shot2("101b-villager-wurst");
+                    ts.setQuery("");
                     ts.setTab(-1);
                     bought = ts.buy(0, true);
                 }

@@ -19,7 +19,7 @@ public final class SuggestScreen extends Screen {
     private final List<Suggest.Entry> all;
     private final Consumer<Suggest.Entry> pick;
     private String query = "";
-    private int scroll;
+    private int scroll, maxScroll;
     private final List<int[]> cells = new ArrayList<>();
     private List<Suggest.Entry> shown = List.of();
 
@@ -53,7 +53,8 @@ public final class SuggestScreen extends Screen {
             int top = 48, bottom = height - 8;
             int rows = (shown.size() + cols - 1) / cols;
             int content = rows * (CH + 3);
-            scroll = Math.max(0, Math.min(scroll, Math.max(0, content - (bottom - top))));
+            maxScroll = Math.max(0, content - (bottom - top));
+            scroll = Math.max(0, Math.min(scroll, maxScroll));
             cells.clear();
             g.enableScissor(0, top, width, bottom);
             for (int i = 0; i < shown.size(); i++) {
@@ -89,7 +90,7 @@ public final class SuggestScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-        scroll = Math.max(0, scroll - (int) (sy * 24));
+        scroll = Math.max(0, Math.min(maxScroll, scroll - (int) (sy * 24)));
         return true;
     }
 
