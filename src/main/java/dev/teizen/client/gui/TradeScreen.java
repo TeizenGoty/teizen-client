@@ -299,11 +299,11 @@ public final class TradeScreen extends Screen {
             if (trade) {
                 String id = e.unwrapKey().map(k -> k.identifier().getPath()).orElse(nm);
                 var roller = dev.teizen.client.TeizenClient.modules().get(dev.teizen.client.modules.VillagerRoller.class);
-                boolean w = roller.isWanted(id);
-                String lab = w ? "§l✔ gesucht" : "Suchen";
+                boolean wantd = roller.isWanted(id);
+                String lab = wantd ? "§l✔ gesucht" : "Suchen";
                 int bw = 62, bx = x + w - 4 - bw, by = y + 20;
                 boolean hb = mx >= bx && mx < bx + bw && my >= by && my < by + 13 && my >= top && my < bottom;
-                ClickGui.rr(g, bx, by, bx + bw, by + 13, 4, w ? 0xE010B981 : hb ? ClickGui.ACCENT_HI : ClickGui.acc(0xA0));
+                ClickGui.rr(g, bx, by, bx + bw, by + 13, 4, wantd ? 0xE010B981 : hb ? ClickGui.ACCENT_HI : ClickGui.acc(0xA0));
                 MenuFont.centered(g, font, lab, bx + bw / 2, by + 3, 0xFFFFFFFF);
                 if (by + 13 > top && by < bottom) hits.add(new Object[]{bx, Math.max(top, by), bx + bw, Math.min(bottom, by + 13), "want:" + id + ":" + max});
             }
