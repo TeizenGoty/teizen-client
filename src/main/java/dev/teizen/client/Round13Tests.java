@@ -177,6 +177,7 @@ final class Round13Tests {
     private static boolean flagBuy, flag1, flag2, flag3;
     private static int feldDone;
     private static BlockPos simHome;
+    private static boolean simDebugDone;
 
     /** OreSim-Vorhersage gegen die echten Blöcke der 3x3 Chunks um dich. */
     private static void simCompare(String what) {
@@ -1616,7 +1617,8 @@ final class Round13Tests {
                 next();
             }
             case 849 -> {
-                if (local() == 0) {
+                if (!simDebugDone) {
+                    simDebugDone = true;
                     // Mittel-Chunk mit Protokoll rechnen
                     OreSim.tickEngine(1, 0);
                     dev.teizen.client.util.OreSimEngine.debugChunk = true;
