@@ -152,9 +152,34 @@ public final class TradeScreen extends Screen {
             hits.add(new Object[]{bx0, by, bx0 + bw, by + 15, "back"});
 
             int cx = sx + sw + 10, cw = x1 - cx - 10;
-            int top = y0 + 30, bottom = y1 - 24;
+            int top = y0 + 46, bottom = y1 - 24;
+            // wie Wurst (AutoLibrarian): welcher Preis reicht + Würfeln starten
+            var roller = dev.teizen.client.TeizenClient.modules().get(dev.teizen.client.modules.VillagerRoller.class);
+            int qx = cx, qy = y0 + 27;
+            MenuFont.text(g, font, "§7Würfeln bis Preis:", qx, qy + 3, 0xFFFFFFFF, false);
+            qx += MenuFont.width(font, "§7Würfeln bis Preis:") + 6;
+            String[] qs = {"gut", "mittel", "schlecht", "genau"};
+            for (int qi = 0; qi < qs.length; qi++) {
+                String lab = qs[qi].equals("genau") ? "≤ " + roller.maxPrice.integer() + " (Rad)" : qs[qi];
+                int bw2 = MenuFont.width(font, lab) + 12;
+                boolean act = roller.quality.is(qs[qi]), hq = mx >= qx && mx < qx + bw2 && my >= qy && my < qy + 14;
+                int col = qi == 3 ? ClickGui.ACCENT : RATE_COL[qi];
+                ClickGui.rr(g, qx, qy, qx + bw2, qy + 14, 5, act ? (col & 0xFFFFFF) | 0xE0000000 : hq ? 0x30FFFFFF : 0x18FFFFFF);
+                MenuFont.centered(g, font, (act ? "§l" : "§7") + lab, qx + bw2 / 2, qy + 3, 0xFFFFFFFF);
+                hits.add(new Object[]{qx, qy, qx + bw2, qy + 14, "q" + qs[qi]});
+                qx += bw2 + 4;
+            }
+            String start = roller.isEnabled() ? "§lWürfeln stoppen" : "§lWürfeln starten";
+            int sbw = MenuFont.width(font, start) + 14, sbx = x1 - 10 - 84 - 6 - sbw;
+            if (sbx > qx + 4) {
+                boolean hs = mx >= sbx && mx < sbx + sbw && my >= y0 + 7 && my < y0 + 22;
+                ClickGui.rr(g, sbx, y0 + 7, sbx + sbw, y0 + 22, 5, hs ? 0xFF34D399 : 0xFF10B981);
+                MenuFont.centered(g, font, start, sbx + sbw / 2, y0 + 11, 0xFFFFFFFF);
+                hits.add(new Object[]{sbx, y0 + 7, sbx + sbw, y0 + 22, "roll"});
+            }
+            MenuFont.text(g, font, MenuFont.cut(font, "§7Gesucht: §f" + (roller.wanted.str().isBlank() ? "–" : roller.wanted.str()), cw), cx, bottom + 4 - 12, 0xFFFFFFFF, false);
             String head = tab == -1 ? "Angebote von diesem Dorfbewohner" : tab == -2 ? "Alle Verzauberungen" : "Verzauberungen für " + SLOTS[tab][0];
-            MenuFont.text(g, font, "§l" + head, cx, y0 + 10, 0xFFFFFFFF, false);
+            MenuFont.text(g, font, "§l" + MenuFont.cut(font, head, cw - 200), cx, y0 + 10, 0xFFFFFFFF, false);
             // Legende unten
             int lx = cx;
             for (int r = 0; r < 3; r++) {
@@ -164,6 +189,9 @@ public final class TradeScreen extends Screen {
                 lx += MenuFont.width(font, t) + 22;
             }
             MenuFont.text(g, font, "§8Preise in Smaragden, Grundpreis ohne Rabatt", lx, y1 - 17, 0xFFFFFFFF, false);
+            g.enableScissor(cx, top, x1, bottom);
+            bottom -= 12;
+            g.disableScissor();
             g.enableScissor(cx, top, x1, bottom);
             int content = tab == -1 ? drawOffers(g, cx, top - scroll, cw, mx, my, top, bottom) : drawCatalog(g, cx, top - scroll, cw, mx, my, top, bottom);
             g.disableScissor();
@@ -267,6 +295,18 @@ public final class TradeScreen extends Screen {
             g.item(new ItemStack(Items.ENCHANTED_BOOK), x + 4, y + 4);
             int[] off = offered.get(nm);
             int badgeW = off != null ? 86 : 0;
+            // Suchen-Knopf (für das Neu-Würfeln, wie bei Wurst)
+            if (trade) {
+                String id = e.unwrapKey().map(k -> k.identifier().getPath()).orElse(nm);
+                var roller = dev.teizen.client.TeizenClient.modules().get(dev.teizen.client.modules.VillagerRoller.class);
+                boolean w = roller.isWanted(id);
+                String lab = w ? "§l✔ gesucht" : "Suchen";
+                int bw = 62, bx = x + w - 4 - bw, by = y + 20;
+                boolean hb = mx >= bx && mx < bx + bw && my >= by && my < by + 13 && my >= top && my < bottom;
+                ClickGui.rr(g, bx, by, bx + bw, by + 13, 4, w ? 0xE010B981 : hb ? ClickGui.ACCENT_HI : ClickGui.acc(0xA0));
+                MenuFont.centered(g, font, lab, bx + bw / 2, by + 3, 0xFFFFFFFF);
+                if (by + 13 > top && by < bottom) hits.add(new Object[]{bx, Math.max(top, by), bx + bw, Math.min(bottom, by + 13), "want:" + id + ":" + max});
+            }
             MenuFont.text(g, font, MenuFont.cut(font, "§f" + nm + " §7max " + roman(max) + (e.is(EnchantmentTags.CURSE) ? " §c(Fluch)" : ""), w - 30 - badgeW), x + 24, y + 3, 0xFFFFFFFF, false);
             if (off != null) {
                 int rate = rating(off[1], priceRange(e, off[0]));
@@ -283,7 +323,7 @@ public final class TradeScreen extends Screen {
                 int good = r[0] + (r[1] - r[0]) / 3, bad = r[0] + 2 * (r[1] - r[0]) / 3 + 1;
                 price = "§7Stufe " + roman(max) + ": §a" + r[0] + "–" + good + " gut §7· §e" + (good + 1) + "–" + (bad - 1) + " mittel §7· §c" + bad + "–" + r[1] + " schlecht";
             } else price = "§8gibt es nicht beim Villager (nur Truhen/Angeln)";
-            MenuFont.text(g, font, MenuFont.cut(font, price, w - 30), x + 24, y + 23, 0xFFFFFFFF, false);
+            MenuFont.text(g, font, MenuFont.cut(font, price, w - 30 - (trade ? 70 : 0)), x + 24, y + 23, 0xFFFFFFFF, false);
             y += rh;
         }
         return y - start;
@@ -300,6 +340,23 @@ public final class TradeScreen extends Screen {
             if (a instanceof Integer t) { tab = t; scroll = 0; }
             else if ("back".equals(a)) onClose();
             else if (a instanceof String s && s.startsWith("buy")) buy(Integer.parseInt(s.substring(3)), true);
+            else if (a instanceof String s && s.startsWith("want:")) {
+                String[] p = s.split(":");
+                dev.teizen.client.TeizenClient.modules().get(dev.teizen.client.modules.VillagerRoller.class).toggleWanted(p[1], Integer.parseInt(p[2]));
+            } else if (a instanceof String s && s.startsWith("q")) {
+                var r = dev.teizen.client.TeizenClient.modules().get(dev.teizen.client.modules.VillagerRoller.class);
+                r.quality.setText(s.substring(1));
+                dev.teizen.client.core.Config.save();
+            } else if ("roll".equals(a)) {
+                var r = dev.teizen.client.TeizenClient.modules().get(dev.teizen.client.modules.VillagerRoller.class);
+                if (r.isEnabled()) r.setEnabled(false);
+                else {
+                    var mc = Minecraft.getInstance();
+                    if (mc.player != null) mc.player.closeContainer();
+                    mc.gui.setScreen(null);
+                    r.setEnabled(true);
+                }
+            }
             return true;
         }
         return super.mouseClicked(e, dbl);
@@ -319,6 +376,13 @@ public final class TradeScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+        for (Object[] h : hits)
+            if ("qgenau".equals(h[4]) && mx >= (int) h[0] && mx < (int) h[2] && my >= (int) h[1] && my < (int) h[3]) {
+                var r = dev.teizen.client.TeizenClient.modules().get(dev.teizen.client.modules.VillagerRoller.class);
+                r.maxPrice.setNumber(r.maxPrice.num() + Math.signum(sy));
+                r.quality.setText("genau");
+                return true;
+            }
         scroll = Math.max(0, scroll - (int) (sy * 24));
         return true;
     }

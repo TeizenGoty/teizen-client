@@ -37,7 +37,8 @@ import java.util.Set;
  */
 public final class VillagerRoller extends Module {
     public final Setting wanted = add(Setting.text("suche", "Gesuchtes Angebot, z.B. mending, unbreaking 3, diamond (mehrere mit Komma)", "mending"));
-    private final Setting maxPrice = add(Setting.number("maxpreis", "Höchstens so viele Smaragde (0 = egal)", 0, 0, 64));
+    public final Setting quality = add(Setting.choice("preis", "Welcher Preis reicht: gut (unteres Drittel), mittel (gut oder mittel), schlecht (jeder) oder genau (= \"maxpreis\")", "gut", "gut", "mittel", "schlecht", "genau"));
+    public final Setting maxPrice = add(Setting.number("maxpreis", "Nur bei Preis \"genau\": höchstens so viele Smaragde", 20, 1, 64));
     public final Setting maxTries = add(Setting.number("versuche", "Wie oft höchstens neu gewürfelt wird (0 = bis gefunden)", 0, 0, 10000));
 
     private static final Set<Block> JOB_BLOCKS = Set.of(Blocks.LECTERN, Blocks.COMPOSTER, Blocks.SMOKER, Blocks.BLAST_FURNACE,
@@ -183,12 +184,44 @@ public final class VillagerRoller extends Module {
         return sb.toString().toLowerCase(Locale.ROOT);
     }
 
+    /** Passt der Preis zur Einstellung "preis"? (bei Büchern über die echte Preisspanne bewertet) */
+    public boolean priceOk(MerchantOffer o) {
+        ItemStack cost = o.getBaseCostA();
+        if (!cost.is(Items.EMERALD)) return true;
+        int price = cost.getCount();
+        if (quality.is("genau")) return price <= maxPrice.integer();
+        if (quality.is("schlecht")) return true;
+        var ench = o.getResult().get(DataComponents.STORED_ENCHANTMENTS);
+        if (ench == null || ench.isEmpty()) return true;
+        int worst = 0;
+        for (var e : ench.entrySet()) worst = Math.max(worst, dev.teizen.client.gui.TradeScreen.rating(price, dev.teizen.client.gui.TradeScreen.priceRange(e.getKey(), e.getIntValue())));
+        return quality.is("gut") ? worst == 0 : worst <= 1;
+    }
+
+    /** Buch in die Suchliste (oder raus). @return jetzt gesucht? */
+    public boolean toggleWanted(String id, int level) {
+        List<String> parts = new ArrayList<>();
+        boolean removed = false;
+        for (String p : wanted.str().split(",")) {
+            String t = p.trim();
+            if (t.isEmpty()) continue;
+            if (t.toLowerCase(Locale.ROOT).startsWith(id.toLowerCase(Locale.ROOT))) { removed = true; continue; }
+            parts.add(t);
+        }
+        if (!removed) parts.add(id + (level > 1 ? " " + level : ""));
+        wanted.setText(String.join(", ", parts));
+        dev.teizen.client.core.Config.save();
+        return !removed;
+    }
+
+    public boolean isWanted(String id) {
+        for (String p : wanted.str().split(",")) if (p.trim().toLowerCase(Locale.ROOT).startsWith(id.toLowerCase(Locale.ROOT))) return true;
+        return false;
+    }
+
     private boolean matches(MerchantOffer o) {
         String text = describe(o.getResult());
-        if (maxPrice.integer() > 0) {
-            ItemStack cost = o.getCostA();
-            if (cost.is(Items.EMERALD) && cost.getCount() > maxPrice.integer()) return false;
-        }
+        if (!priceOk(o)) return false;
         for (String term : wanted.str().toLowerCase(Locale.ROOT).split(",")) {
             String t = term.trim().replaceAll("\\s+", " ");
             if (!t.isEmpty() && text.contains(t)) return true;

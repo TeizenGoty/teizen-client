@@ -1144,7 +1144,31 @@ final class Round13Tests {
                 if (!after(10)) return true;
                 SelfTest.shot2("101-villager-helm");
                 boolean bought = false;
-                if (mc.gui.screen() instanceof dev.teizen.client.gui.TradeScreen ts) { ts.setTab(-1); bought = ts.buy(0, true); }
+                if (mc.gui.screen() instanceof dev.teizen.client.gui.TradeScreen ts) {
+                    // wie Wurst: Preis-Stufe wählen, Buch zum Suchen anklicken
+                    VillagerRoller vr = get(VillagerRoller.class);
+                    String oldW = vr.wanted.str(), oldQ = vr.quality.str();
+                    var menu = mc.player.containerMenu instanceof net.minecraft.world.inventory.MerchantMenu mm ? mm : null;
+                    boolean qOk = false;
+                    if (menu != null && menu.getOffers().size() >= 2) {
+                        vr.quality.setText("gut");
+                        boolean a = vr.priceOk(menu.getOffers().get(0)), b = !vr.priceOk(menu.getOffers().get(1));
+                        vr.quality.setText("schlecht");
+                        boolean c = vr.priceOk(menu.getOffers().get(1));
+                        vr.quality.setText("genau"); vr.maxPrice.setNumber(8);
+                        boolean d = !vr.priceOk(menu.getOffers().get(0));
+                        qOk = a && b && c && d;
+                    }
+                    vr.wanted.setText("");
+                    boolean added = vr.toggleWanted("unbreaking", 3) && vr.wanted.str().equals("unbreaking 3");
+                    boolean removed = !vr.toggleWanted("unbreaking", 3) && vr.wanted.str().isEmpty();
+                    result("Villager wie Wurst: Preis gut/mittel/schlecht/genau richtig=" + yes(qOk) + ", Buch suchen an/aus=" + yes(added && removed) + " " + ok(qOk && added && removed));
+                    vr.wanted.setText(oldW); vr.quality.setText(oldQ);
+                    ts.setTab(-2);
+                    SelfTest.shot2("101b-villager-wurst");
+                    ts.setTab(-1);
+                    bought = ts.buy(0, true);
+                }
                 next();
                 flagBuy = bought;
             }
@@ -1398,14 +1422,16 @@ final class Round13Tests {
             case 836 -> {
                 if (!after(20)) return true;
                 int x = botBase.getX(), y = botBase.getY(), z = botBase.getZ();
-                cmd("fill " + (x + 12) + " " + y + " " + (z - 3) + " " + (x + 12) + " " + (y + 1) + " " + (z + 3) + " stone"); // kleine Mauer im Weg
-                get(Autopilot.class).go(x + 32.5, z + 0.5, "Test zu Fuß", "laufen", true);
+                // eigene Bahn (nicht übers Weizenfeld), mit kleiner Mauer im Weg
+                tp(x + 0.5, y, z - 9 + 0.5);
+                cmd("fill " + (x + 12) + " " + y + " " + (z - 12) + " " + (x + 12) + " " + (y + 1) + " " + (z - 6) + " stone");
+                get(Autopilot.class).go(x + 32.5, z - 9 + 0.5, "Test zu Fuß", "laufen", true);
                 next();
             }
             case 837 -> {
                 if (local() % 100 == 0) log("Autopilot-laufen " + local() + ": " + get(AutoMine.class).debugState());
                 if (get(Autopilot.class).isEnabled() && !after(1400)) return true;
-                double d = Math.hypot(mc.player.getX() - (botBase.getX() + 32.5), mc.player.getZ() - (botBase.getZ() + 0.5));
+                double d = Math.hypot(mc.player.getX() - (botBase.getX() + 32.5), mc.player.getZ() - (botBase.getZ() - 9 + 0.5));
                 result("Autopilot zu Fuß: 32 Blöcke (mit Mauer) -> noch " + Math.round(d) + " Blöcke entfernt, angekommen=" + yes(get(Autopilot.class).arrived) + " " + ok(d < 4));
                 off(get(Autopilot.class));
                 off(get(AutoMine.class));
