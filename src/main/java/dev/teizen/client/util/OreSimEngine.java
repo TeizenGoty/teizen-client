@@ -494,8 +494,11 @@ public final class OreSimEngine {
     static final class VanillaRegistries {
         private static RegistryAccess cached;
 
+        private static long failedAt;
+
         static RegistryAccess load() {
             if (cached != null) return cached;
+            if (System.currentTimeMillis() - failedAt < 60_000) return null; // nicht jeden Tick neu versuchen
             try {
                 Object vanilla = Class.forName("net.minecraft.server.packs.repository.ServerPacksSource").getMethod("createVanillaPackSource").invoke(null);
                 Object rm = vanilla.getClass().getMethod("asResourceManager").invoke(vanilla);
@@ -519,7 +522,12 @@ public final class OreSimEngine {
                     lookups = ((Stream<?>) forLoading.getClass().getMethod("listRegistries").invoke(forLoading)).toList();
                 }
                 Class<?> rdl = Class.forName("net.minecraft.resources.RegistryDataLoader");
-                Object worldRegs = rdl.getField("WORLD_REGISTRIES").get(null);
+                // nur die Weltgen-Register (andere wie Katzen-Geräusche brauchen wir nicht und fehlen evtl.)
+                List<Object> worldRegs = new ArrayList<>();
+                for (Object rd : (List<?>) rdl.getField("WORLD_REGISTRIES").get(null)) {
+                    String k = String.valueOf(rd.getClass().getMethod("key").invoke(rd));
+                    if (k.contains("worldgen/") || k.contains("dimension_type")) worldRegs.add(rd);
+                }
                 Object res = null;
                 for (Method m : rdl.getMethods()) {
                     if (!m.getName().equals("load")) continue;
@@ -536,6 +544,7 @@ public final class OreSimEngine {
                 return cached;
             } catch (Throwable t) {
                 TeizenClient.LOG.warn("OreSim: Weltgen-Daten laden", t);
+                failedAt = System.currentTimeMillis();
                 return null;
             }
         }
