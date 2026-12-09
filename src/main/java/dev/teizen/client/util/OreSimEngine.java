@@ -234,9 +234,9 @@ public final class OreSimEngine {
                 if (ore == null) continue;
                 random.setFeatureSeed(deco, i, step);
                 int before = overlay.size();
-                POS_COUNT = 0;
+                POS_COUNT = 0; CALLS = 0; PASS = 0; VEIN = 0; FAILS.clear();
                 place(pf, ore, level, random, origin);
-                if (debugChunk) DEBUG.add("   -> pos=" + POS_COUNT + " gesetzt=" + (overlay.size() - before));
+                if (debugChunk) DEBUG.add("   -> pos=" + POS_COUNT + " adern=" + VEIN + " pruef=" + CALLS + " ok=" + PASS + " gesetzt=" + (overlay.size() - before) + " ziel=" + java.util.Arrays.toString(ore.targets.stream().map(x -> x[0].getClass().getSimpleName() + ":" + x[1]).toArray()) + " fail=" + FAILS);
             }
         }
         synchronized (PREDICTED) {
@@ -402,7 +402,9 @@ public final class OreSimEngine {
         }
 
         private boolean canPlace(BlockState st, RandomSource random, Object[] t, BlockPos.MutableBlockPos pos) {
-            if (!ruleTest((RuleTest) t[0], st, pos, random)) return false;
+            CALLS++;
+            if (!ruleTest((RuleTest) t[0], st, pos, random)) { if (debugChunk && FAILS.size() < 6) FAILS.add(st.getBlock() + "@" + pos.getY()); return false; }
+            PASS++;
             // shouldSkipAirCheck
             if (discard <= 0f) return true;
             if (discard < 1f && random.nextFloat() >= discard) return true;
@@ -430,6 +432,7 @@ public final class OreSimEngine {
             for (int s = n; s <= n + q; s++)
                 for (int t = p; t <= p + q; t++)
                     if (o <= mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, s, t)) {
+                        VEIN++;
                         doPlace(random, d, e, h, j, l, m, n, o, p, q, r);
                         return;
                     }
@@ -586,7 +589,8 @@ public final class OreSimEngine {
     /** Selbsttest: Protokoll für einen Chunk. */
     public static boolean debugChunk;
     public static final List<String> DEBUG = new ArrayList<>();
-    private static int POS_COUNT;
+    private static int POS_COUNT, CALLS, PASS, VEIN;
+    private static final List<String> FAILS = new ArrayList<>();
     private static Map<PlacedFeature, String> NAMES;
 
     private static String name(PlacedFeature pf) {
