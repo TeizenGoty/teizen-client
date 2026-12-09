@@ -230,9 +230,13 @@ public final class OreSimEngine {
             for (int i : idx) {
                 PlacedFeature pf = feats.get(i);
                 Ore ore = Ore.of(pf);
+                if (debugChunk && DEBUG.size() < 400) DEBUG.add("s" + step + " i" + i + " " + name(pf) + (ore == null ? "" : " ORE size=" + ore.size + " t=" + ore.targets.size() + " d=" + ore.discard));
                 if (ore == null) continue;
                 random.setFeatureSeed(deco, i, step);
+                int before = overlay.size();
+                POS_COUNT = 0;
                 place(pf, ore, level, random, origin);
+                if (debugChunk) DEBUG.add("   -> pos=" + POS_COUNT + " gesetzt=" + (overlay.size() - before));
             }
         }
         synchronized (PREDICTED) {
@@ -261,6 +265,7 @@ public final class OreSimEngine {
 
     /** Regel i auf die Position anwenden, jede Ergebnis-Position sofort weiter (wie im Spiel: erst eine Position ganz durch). */
     private static void apply(List<PlacementModifier> mods, int i, PlacementContext ctx, RandomSource random, BlockPos p, Ore ore) {
+        if (i >= mods.size()) POS_COUNT++;
         if (i >= mods.size()) { if (ore.scattered) ore.placeScattered(random, p); else ore.placeVein(random, p); return; }
         PlacementModifier m = mods.get(i);
         try {
@@ -578,8 +583,22 @@ public final class OreSimEngine {
     /** Selbsttest: Server-Daten ignorieren und Minecrafts eigene Daten benutzen (wie auf einem Server). */
     public static boolean forceVanilla;
 
+    /** Selbsttest: Protokoll für einen Chunk. */
+    public static boolean debugChunk;
+    public static final List<String> DEBUG = new ArrayList<>();
+    private static int POS_COUNT;
+    private static Map<PlacedFeature, String> NAMES;
+
+    private static String name(PlacedFeature pf) {
+        if (NAMES == null) {
+            NAMES = new java.util.IdentityHashMap<>();
+            try { regs.lookupOrThrow(Registries.PLACED_FEATURE).listElements().forEach(h -> NAMES.put(h.value(), h.key().identifier().getPath())); } catch (Throwable ignored) {}
+        }
+        return NAMES.getOrDefault(pf, "?");
+    }
+
     /** Selbsttest: alles neu. */
-    public static void reset() { worldKey = ""; generator = null; clear(); }
+    public static void reset() { worldKey = ""; generator = null; NAMES = null; clear(); }
 
     public static ResourceKey<Level> dim() { return mc.level == null ? null : mc.level.dimension(); }
 }
