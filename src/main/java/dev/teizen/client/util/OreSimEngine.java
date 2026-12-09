@@ -65,7 +65,7 @@ public final class OreSimEngine {
 
     // ------------------------------------------------------------ Welt-Daten (einmal je Welt/Dimension)
 
-    private static RegistryAccess regs;
+    private static net.minecraft.core.HolderLookup.Provider regs;
     private static ChunkGenerator generator;
     private static List<?> steps;
     private static Set<Holder<Biome>> possible;
@@ -501,13 +501,25 @@ public final class OreSimEngine {
     // ------------------------------------------------------------ Minecrafts eigene Weltgen-Daten laden (für Server)
 
     static final class VanillaRegistries {
-        private static RegistryAccess cached;
+        private static net.minecraft.core.HolderLookup.Provider cached;
 
         private static long failedAt;
 
-        static RegistryAccess load() {
+        static net.minecraft.core.HolderLookup.Provider load() {
             if (cached != null) return cached;
             if (System.currentTimeMillis() - failedAt < 60_000) return null; // nicht jeden Tick neu versuchen
+            // 1) Minecrafts eingebaute Weltgen-Vorlagen (dieselben, aus denen die Datenpakete gemacht werden)
+            try {
+                Object p = Class.forName("net.minecraft.data.registries.VanillaRegistries").getMethod("createLookup").invoke(null);
+                if (p instanceof net.minecraft.core.HolderLookup.Provider hp && hp.lookupOrThrow(Registries.BIOME).listElements().findAny().isPresent()) {
+                    cached = hp;
+                    TeizenClient.LOG.info("OreSim: Weltgen-Vorlagen von Minecraft geladen");
+                    return cached;
+                }
+            } catch (Throwable t) {
+                TeizenClient.LOG.warn("OreSim: eingebaute Vorlagen", t);
+            }
+            // 2) Datenpaket im Spiel
             try {
                 Object vanilla = Class.forName("net.minecraft.server.packs.repository.ServerPacksSource").getMethod("createVanillaPackSource").invoke(null);
                 Object rm = vanilla.getClass().getMethod("asResourceManager").invoke(vanilla);
@@ -548,7 +560,7 @@ public final class OreSimEngine {
                     if (pt.length == 3 && pt[0].isInstance(rm)) { res = m.invoke(null, rm, lookups, worldRegs); break; }
                 }
                 if (res instanceof java.util.concurrent.CompletableFuture<?> cf) res = cf.join();
-                cached = (RegistryAccess) res;
+                cached = (net.minecraft.core.HolderLookup.Provider) res;
                 TeizenClient.LOG.info("OreSim: Minecraft-Weltgen-Daten geladen");
                 return cached;
             } catch (Throwable t) {
