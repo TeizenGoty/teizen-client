@@ -236,7 +236,7 @@ public final class TradeScreen extends Screen {
                 java.util.List<String> names = new java.util.ArrayList<>();
                 names.add(res.getHoverName().getString());
                 var en0 = res.get(DataComponents.STORED_ENCHANTMENTS);
-                if (en0 != null) for (var x : en0.entrySet()) { names.add(x.getKey().value().description().getString()); names.add(x.getKey().unwrapKey().map(k -> k.identifier().getPath()).orElse("")); }
+                if (en0 != null) for (var xe : en0.entrySet()) { names.add(xe.getKey().value().description().getString()); names.add(xe.getKey().unwrapKey().map(k -> k.identifier().getPath()).orElse("")); }
                 if (!matchQuery(names.toArray(new String[0]))) continue;
             }
             int rh = 46;
