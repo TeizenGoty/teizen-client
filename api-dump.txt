@@ -1,0 +1,459 @@
+MC jar: /home/runner/.gradle/caches/fabric-loom/26.3/minecraft-client.jar
+Compiled from "RandomState.java"
+public final class net.minecraft.world.level.levelgen.RandomState {
+  private static final int MAX_BUFFER_POOLS;
+  private static final int MAX_BUFFER_AGE_TICKS;
+  private final long seed;
+  private final net.minecraft.world.level.levelgen.PositionalRandomFactory random;
+  private final net.minecraft.core.HolderGetter<net.minecraft.world.level.levelgen.synth.NormalNoise> noises;
+  private final net.minecraft.world.level.levelgen.NoiseRouter router;
+  private final net.minecraft.world.level.levelgen.material.MaterialSystem materialSystem;
+  private final java.util.Map<net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.synth.NormalNoise>, net.minecraft.world.level.levelgen.synth.Noise> noiseInstances;
+  private final java.util.Map<net.minecraft.resources.Identifier, net.minecraft.world.level.levelgen.PositionalRandomFactory> positionalRandoms;
+  private final net.minecraft.world.level.levelgen.densityfunction.DensityFunctionCompiler densityFunctionCompiler;
+  private final java.util.concurrent.locks.ReentrantLock densityBufferPoolLock;
+  private final java.util.List<net.minecraft.world.level.levelgen.densityfunction.DensityBufferPool> densityBufferPools;
+  public static net.minecraft.world.level.levelgen.RandomState create(net.minecraft.core.HolderGetter<net.minecraft.world.level.levelgen.synth.NormalNoise>, long, net.minecraft.world.level.levelgen.NoiseGeneratorSettings);
+  public static net.minecraft.world.level.levelgen.RandomState create(net.minecraft.core.HolderGetter<net.minecraft.world.level.levelgen.synth.NormalNoise>, long, boolean, net.minecraft.world.level.block.state.BlockState, int, net.minecraft.world.level.levelgen.NoiseRouter);
+  private net.minecraft.world.level.levelgen.RandomState(net.minecraft.core.HolderGetter<net.minecraft.world.level.levelgen.synth.NormalNoise>, long, boolean, net.minecraft.world.level.block.state.BlockState, int, net.minecraft.world.level.levelgen.NoiseRouter);
+  public net.minecraft.world.level.levelgen.densityfunction.DensitySamplerSet samplersWithContext(net.minecraft.world.level.levelgen.densityfunction.SamplerContext);
+  public net.minecraft.world.level.biome.Climate$Sampler createClimateSampler(net.minecraft.world.level.levelgen.densityfunction.SamplerContext);
+  public net.minecraft.world.level.levelgen.synth.Noise getOrCreateNoise(net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.synth.NormalNoise>);
+  public net.minecraft.world.level.levelgen.PositionalRandomFactory getOrCreateRandomFactory(net.minecraft.resources.Identifier);
+  public net.minecraft.world.level.levelgen.material.MaterialSystem surfaceSystem();
+  public net.minecraft.world.level.levelgen.densityfunction.DensitySampler getSampler(net.minecraft.world.level.levelgen.densityfunction.DensityFunction);
+  public float sampleBlockValueUncached(net.minecraft.world.level.levelgen.densityfunction.DensityFunction, int, int, int);
+  public net.minecraft.world.level.levelgen.densityfunction.DensityBufferPool acquireDensityBufferPool();
+  public void releaseDensityBufferPool(net.minecraft.world.level.levelgen.densityfunction.DensityBufferPool);
+  public void garbageCollect();
+  public long seed();
+  private static boolean lambda$garbageCollect$0(net.minecraft.world.level.levelgen.densityfunction.DensityBufferPool);
+  private net.minecraft.world.level.levelgen.PositionalRandomFactory lambda$getOrCreateRandomFactory$0(net.minecraft.resources.Identifier, net.minecraft.resources.Identifier);
+  private net.minecraft.world.level.levelgen.synth.Noise lambda$getOrCreateNoise$0(net.minecraft.resources.ResourceKey, net.minecraft.resources.ResourceKey);
+}
+Compiled from "NoiseRouter.java"
+public final class net.minecraft.world.level.levelgen.NoiseRouter extends java.lang.Record {
+  private final net.minecraft.world.level.levelgen.densityfunction.DensityFunction temperature;
+  private final net.minecraft.world.level.levelgen.densityfunction.DensityFunction vegetation;
+  private final net.minecraft.world.level.levelgen.densityfunction.DensityFunction continents;
+  private final net.minecraft.world.level.levelgen.densityfunction.DensityFunction erosion;
+  private final net.minecraft.world.level.levelgen.densityfunction.DensityFunction depth;
+  private final net.minecraft.world.level.levelgen.densityfunction.DensityFunction ridges;
+  private final net.minecraft.world.level.levelgen.densityfunction.DensityFunction chunkSurfaceLevel;
+  private final net.minecraft.world.level.levelgen.densityfunction.DensityFunction finalDensity;
+  public static final com.mojang.serialization.Codec<net.minecraft.world.level.levelgen.NoiseRouter> CODEC;
+  public net.minecraft.world.level.levelgen.NoiseRouter(net.minecraft.world.level.levelgen.densityfunction.DensityFunction, net.minecraft.world.level.levelgen.densityfunction.DensityFunction, net.minecraft.world.level.levelgen.densityfunction.DensityFunction, net.minecraft.world.level.levelgen.densityfunction.DensityFunction, net.minecraft.world.level.levelgen.densityfunction.DensityFunction, net.minecraft.world.level.levelgen.densityfunction.DensityFunction, net.minecraft.world.level.levelgen.densityfunction.DensityFunction, net.minecraft.world.level.levelgen.densityfunction.DensityFunction);
+  public net.minecraft.world.level.biome.Climate$Sampler createClimateSampler(net.minecraft.world.level.levelgen.densityfunction.DensitySamplerSet);
+  public final java.lang.String toString();
+  public final int hashCode();
+  public final boolean equals(java.lang.Object);
+  public net.minecraft.world.level.levelgen.densityfunction.DensityFunction temperature();
+  public net.minecraft.world.level.levelgen.densityfunction.DensityFunction vegetation();
+  public net.minecraft.world.level.levelgen.densityfunction.DensityFunction continents();
+  public net.minecraft.world.level.levelgen.densityfunction.DensityFunction erosion();
+  public net.minecraft.world.level.levelgen.densityfunction.DensityFunction depth();
+  public net.minecraft.world.level.levelgen.densityfunction.DensityFunction ridges();
+  public net.minecraft.world.level.levelgen.densityfunction.DensityFunction chunkSurfaceLevel();
+  public net.minecraft.world.level.levelgen.densityfunction.DensityFunction finalDensity();
+  private static com.mojang.datafixers.kinds.App lambda$static$0(com.mojang.serialization.codecs.RecordCodecBuilder$Instance);
+  static {};
+}
+Compiled from "OreVeinifier.java"
+public final class net.minecraft.world.level.levelgen.OreVeinifier {
+  private static final float VEININESS_THRESHOLD;
+
+  private static final int EDGE_ROUNDOFF_BEGIN;
+
+  private static final double MAX_EDGE_ROUNDOFF;
+
+  private static final float VEIN_SOLIDNESS;
+
+  private static final float MIN_RICHNESS;
+
+  private static final float MAX_RICHNESS;
+
+  private static final float MAX_RICHNESS_THRESHOLD;
+
+  private static final float CHANCE_OF_RAW_ORE_BLOCK;
+
+  private static final float SKIP_ORE_IF_GAP_NOISE_IS_BELOW;
+
+  private net.minecraft.world.level.levelgen.OreVeinifier();
+    Code:
+         0: aload_0
+         1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+         4: return
+
+  static net.minecraft.world.level.levelgen.NoiseChunk$BlockStateFiller create(net.minecraft.world.level.levelgen.DensityFunction, net.minecraft.world.level.levelgen.DensityFunction, net.minecraft.world.level.levelgen.DensityFunction, net.minecraft.world.level.levelgen.PositionalRandomFactory);
+    Code:
+         0: getstatic     #7                  // Field net/minecraft/SharedConstants.DEBUG_ORE_VEINS:Z
+         3: ifeq          15
+         6: getstatic     #13                 // Field net/minecraft/world/level/block/Blocks.AIR:Lnet/minecraft/world/level/block/Block;
+         9: invokevirtual #19                 // Method net/minecraft/world/level/block/Block.defaultBlockState:()Lnet/minecraft/world/level/block/state/BlockState;
+        12: goto          16
+        15: aconst_null
+        16: astore        4
+        18: aload_0
+        19: aload         4
+        21: aload_3
+        22: aload_1
+        23: aload_2
+        24: invokedynamic #25,  0             // InvokeDynamic #0:calculate:(Lnet/minecraft/world/level/levelgen/DensityFunction;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/levelgen/PositionalRandomFactory;Lnet/minecraft/world/level/levelgen/DensityFunction;Lnet/minecraft/world/level/levelgen/DensityFunction;)Lnet/minecraft/world/level/levelgen/NoiseChunk$BlockStateFiller;
+        29: areturn
+
+  private static net.minecraft.world.level.block.state.BlockState lambda$create$0(net.minecraft.world.level.levelgen.DensityFunction, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.levelgen.PositionalRandomFactory, net.minecraft.world.level.levelgen.DensityFunction, net.minecraft.world.level.levelgen.DensityFunction, net.minecraft.world.level.levelgen.DensityFunction$FunctionContext);
+    Code:
+         0: aload_0
+         1: aload         5
+         3: invokeinterface #29,  2           // InterfaceMethod net/minecraft/world/level/levelgen/DensityFunction.compute:(Lnet/minecraft/world/level/levelgen/DensityFunction$FunctionContext;)D
+         8: dstore        6
+        10: aload         5
+        12: invokeinterface #35,  1           // InterfaceMethod net/minecraft/world/level/levelgen/DensityFunction$FunctionContext.blockY:()I
+        17: istore        8
+        19: dload         6
+        21: dconst_0
+        22: dcmpl
+        23: ifle          32
+        26: getstatic     #41                 // Field net/minecraft/world/level/levelgen/OreVeinifier$VeinType.COPPER:Lnet/minecraft/world/level/levelgen/OreVeinifier$VeinType;
+        29: goto          35
+        32: getstatic     #47                 // Field net/minecraft/world/level/levelgen/OreVeinifier$VeinType.IRON:Lnet/minecraft/world/level/levelgen/OreVeinifier$VeinType;
+        35: astore        9
+        37: dload         6
+        39: invokestatic  #50                 // Method java/lang/Math.abs:(D)D
+        42: dstore        10
+        44: aload         9
+        46: getfield      #56                 // Field net/minecraft/world/level/levelgen/OreVeinifier$VeinType.maxY:I
+        49: iload         8
+        51: isub
+        52: istore        12
+        54: iload         8
+        56: aload         9
+        58: getfield      #60                 // Field net/minecraft/world/level/levelgen/OreVeinifier$VeinType.minY:I
+        61: isub
+        62: istore        13
+        64: iload         13
+        66: iflt          74
+        69: iload         12
+        71: ifge          76
+        74: aload_1
+        75: areturn
+        76: iload         12
+        78: iload         13
+        80: invokestatic  #63                 // Method java/lang/Math.min:(II)I
+        83: istore        14
+        85: iload         14
+        87: i2d
+        88: dconst_0
+        89: ldc2_w        #69                 // double 20.0d
+        92: ldc2_w        #71                 // double -0.2d
+        95: dconst_0
+        96: invokestatic  #73                 // Method net/minecraft/util/Mth.clampedMap:(DDDDD)D
+        99: dstore        15
+       101: dload         10
+       103: dload         15
+       105: dadd
+       106: ldc2_w        #79                 // double 0.4000000059604645d
+       109: dcmpg
+       110: ifge          115
+       113: aload_1
+       114: areturn
+       115: aload_2
+       116: aload         5
+       118: invokeinterface #81,  1           // InterfaceMethod net/minecraft/world/level/levelgen/DensityFunction$FunctionContext.blockX:()I
+       123: iload         8
+       125: aload         5
+       127: invokeinterface #84,  1           // InterfaceMethod net/minecraft/world/level/levelgen/DensityFunction$FunctionContext.blockZ:()I
+       132: invokeinterface #87,  4           // InterfaceMethod net/minecraft/world/level/levelgen/PositionalRandomFactory.at:(III)Lnet/minecraft/util/RandomSource;
+       137: astore        17
+       139: aload         17
+       141: invokeinterface #93,  1           // InterfaceMethod net/minecraft/util/RandomSource.nextFloat:()F
+       146: ldc           #99                 // float 0.7f
+       148: fcmpl
+       149: ifle          154
+       152: aload_1
+       153: areturn
+       154: aload_3
+       155: aload         5
+       157: invokeinterface #29,  2           // InterfaceMethod net/minecraft/world/level/levelgen/DensityFunction.compute:(Lnet/minecraft/world/level/levelgen/DensityFunction$FunctionContext;)D
+       162: dconst_0
+       163: dcmpl
+       164: iflt          169
+       167: aload_1
+       168: areturn
+       169: dload         10
+       171: ldc2_w        #79                 // double 0.4000000059604645d
+       174: ldc2_w        #100                // double 0.6000000238418579d
+       177: ldc2_w        #102                // double 0.10000000149011612d
+       180: ldc2_w        #104                // double 0.30000001192092896d
+       183: invokestatic  #73                 // Method net/minecraft/util/Mth.clampedMap:(DDDDD)D
+       186: dstore        18
+       188: aload         17
+       190: invokeinterface #93,  1           // InterfaceMethod net/minecraft/util/RandomSource.nextFloat:()F
+       195: f2d
+       196: dload         18
+       198: dcmpg
+       199: ifge          245
+       202: aload         4
+       204: aload         5
+       206: invokeinterface #29,  2           // InterfaceMethod net/minecraft/world/level/levelgen/DensityFunction.compute:(Lnet/minecraft/world/level/levelgen/DensityFunction$FunctionContext;)D
+       211: ldc2_w        #106                // double -0.30000001192092896d
+       214: dcmpl
+       215: ifle          245
+       218: aload         17
+       220: invokeinterface #93,  1           // InterfaceMethod net/minecraft/util/RandomSource.nextFloat:()F
+       225: ldc           #108                // float 0.02f
+       227: fcmpg
+       228: ifge          239
+       231: aload         9
+       233: getfield      #109                // Field net/minecraft/world/level/levelgen/OreVeinifier$VeinType.rawOreBlock:Lnet/minecraft/world/level/block/state/BlockState;
+       236: goto          244
+       239: aload         9
+       241: getfield      #113                // Field net/minecraft/world/level/levelgen/OreVeinifier$VeinType.ore:Lnet/minecraft/world/level/block/state/BlockState;
+       244: areturn
+       245: getstatic     #7                  // Field net/minecraft/SharedConstants.DEBUG_ORE_VEINS:Z
+       248: ifeq          260
+       251: getstatic     #116                // Field net/minecraft/world/level/block/Blocks.OAK_BUTTON:Lnet/minecraft/world/level/block/Block;
+       254: invokevirtual #19                 // Method net/minecraft/world/level/block/Block.defaultBlockState:()Lnet/minecraft/world/level/block/state/BlockState;
+       257: goto          265
+       260: aload         9
+       262: getfield      #119                // Field net/minecraft/world/level/levelgen/OreVeinifier$VeinType.filler:Lnet/minecraft/world/level/block/state/BlockState;
+       265: areturn
+}
+Compiled from "DensityFunction.java"
+public final class net.minecraft.world.level.levelgen.DensityFunction$SinglePointContext extends java.lang.Record implements net.minecraft.world.level.levelgen.DensityFunction$FunctionContext {
+  private final int blockX;
+  private final int blockY;
+  private final int blockZ;
+  public net.minecraft.world.level.levelgen.DensityFunction$SinglePointContext(int, int, int);
+  public final java.lang.String toString();
+  public final int hashCode();
+  public final boolean equals(java.lang.Object);
+  public int blockX();
+  public int blockY();
+  public int blockZ();
+}
+Compiled from "PositionalRandomFactory.java"
+public interface net.minecraft.world.level.levelgen.PositionalRandomFactory {
+  public default net.minecraft.util.RandomSource at(net.minecraft.core.BlockPos);
+  public default net.minecraft.util.RandomSource fromHashOf(net.minecraft.resources.Identifier);
+  public abstract net.minecraft.util.RandomSource fromHashOf(java.lang.String);
+  public abstract net.minecraft.util.RandomSource fromSeed(long);
+  public abstract net.minecraft.util.RandomSource at(int, int, int);
+  public abstract void parityConfigString(java.lang.StringBuilder);
+}
+== Klassen mit Swing/Input/Key/Uri
+com/mojang/blaze3d/platform/InputConstants$Key.class
+com/mojang/blaze3d/platform/InputConstants$Type.class
+com/mojang/blaze3d/platform/InputConstants$Value.class
+com/mojang/blaze3d/platform/InputConstants.class
+com/mojang/blaze3d/platform/Window$1.class
+com/mojang/blaze3d/platform/Window$FramebufferSize.class
+com/mojang/blaze3d/platform/Window$WindowInitFailed.class
+com/mojang/blaze3d/platform/Window.class
+com/mojang/blaze3d/platform/WindowEventHandler.class
+net/minecraft/client/KeyboardHandler$1.class
+net/minecraft/client/KeyboardHandler.class
+net/minecraft/client/gui/screens/dialog/input/
+net/minecraft/client/gui/screens/dialog/input/InputControlHandler$Output.class
+net/minecraft/client/gui/screens/dialog/input/InputControlHandler.class
+net/minecraft/client/gui/screens/dialog/input/InputControlHandlers$BooleanHandler$1.class
+net/minecraft/client/gui/screens/dialog/input/InputControlHandlers$BooleanHandler.class
+net/minecraft/client/gui/screens/dialog/input/InputControlHandlers$NumberRangeHandler$1.class
+net/minecraft/client/gui/screens/dialog/input/InputControlHandlers$NumberRangeHandler$SliderImpl.class
+net/minecraft/client/gui/screens/dialog/input/InputControlHandlers$NumberRangeHandler.class
+net/minecraft/client/gui/screens/dialog/input/InputControlHandlers$SingleOptionHandler.class
+net/minecraft/client/gui/screens/dialog/input/InputControlHandlers$TextInputHandler$1.class
+net/minecraft/client/gui/screens/dialog/input/InputControlHandlers$TextInputHandler.class
+net/minecraft/client/gui/screens/dialog/input/InputControlHandlers.class
+net/minecraft/client/gui/screens/dialog/input/package-info.class
+net/minecraft/client/input/
+net/minecraft/client/input/CharacterEvent.class
+net/minecraft/client/input/InputQuirks$1.class
+net/minecraft/client/input/InputQuirks.class
+net/minecraft/client/input/InputWithModifiers$Modifiers.class
+net/minecraft/client/input/InputWithModifiers.class
+net/minecraft/client/input/KeyEvent$Action.class
+net/minecraft/client/input/KeyEvent.class
+net/minecraft/client/input/MouseButtonEvent.class
+net/minecraft/client/input/MouseButtonInfo$Action.class
+net/minecraft/client/input/MouseButtonInfo$MouseButton.class
+net/minecraft/client/input/MouseButtonInfo.class
+net/minecraft/client/input/PreeditEvent.class
+net/minecraft/client/input/package-info.class
+net/minecraft/client/player/KeyboardInput.class
+net/minecraft/commands/arguments/SwingAnimationArgument.class
+net/minecraft/network/protocol/game/ClientboundSwingAnimationPacket.class
+net/minecraft/server/dialog/input/
+net/minecraft/server/dialog/input/BooleanInput.class
+net/minecraft/server/dialog/input/InputControl.class
+net/minecraft/server/dialog/input/InputControlTypes.class
+net/minecraft/server/dialog/input/NumberRangeInput$RangeInfo.class
+net/minecraft/server/dialog/input/NumberRangeInput.class
+net/minecraft/server/dialog/input/SingleOptionInput$Entry.class
+net/minecraft/server/dialog/input/SingleOptionInput.class
+net/minecraft/server/dialog/input/TextInput$MultilineOptions.class
+net/minecraft/server/dialog/input/TextInput.class
+net/minecraft/server/dialog/input/package-info.class
+net/minecraft/util/datafix/fixes/SwingAnimationComponentSplitFix.class
+net/minecraft/world/item/SwingAnimationType.class
+net/minecraft/world/item/component/SwingAnimation.class
+== Fenster-Bibliotheken (lwjgl/sdl)
+lwjgl-3.4.1-unsafe.jar
+lwjgl-3.4.3-natives-linux.jar
+lwjgl-3.4.3.jar
+lwjgl-freetype-3.4.1-mojang-2.15.0.3.jar
+lwjgl-freetype-3.4.3-mojang-2.15.0-natives-linux.jar
+lwjgl-freetype-3.4.3-mojang-2.15.0.jar
+lwjgl-glfw-3.4.1.jar
+lwjgl-jemalloc-3.4.1.jar
+lwjgl-jemalloc-3.4.3-natives-linux.jar
+lwjgl-jemalloc-3.4.3.jar
+lwjgl-openal-3.4.1.jar
+lwjgl-openal-3.4.3-natives-linux.jar
+lwjgl-openal-3.4.3.jar
+lwjgl-opengl-3.4.1.jar
+lwjgl-opengl-3.4.3-natives-linux.jar
+lwjgl-opengl-3.4.3.jar
+lwjgl-sdl-3.4.3-natives-linux.jar
+lwjgl-sdl-3.4.3.jar
+lwjgl-shaderc-3.4.1.jar
+lwjgl-shaderc-3.4.3-natives-linux.jar
+lwjgl-shaderc-3.4.3.jar
+lwjgl-spvc-3.4.1.jar
+lwjgl-spvc-3.4.3-natives-linux.jar
+lwjgl-spvc-3.4.3.jar
+lwjgl-stb-3.4.1.jar
+lwjgl-stb-3.4.3-natives-linux.jar
+lwjgl-stb-3.4.3.jar
+lwjgl-tinyfd-3.4.1.jar
+lwjgl-vma-3.4.1.jar
+lwjgl-vma-3.4.3-natives-linux.jar
+lwjgl-vma-3.4.3.jar
+lwjgl-vulkan-3.4.1.jar
+lwjgl-vulkan-3.4.3.jar
+-- /home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-glfw/3.4.1/a782b1ddd175c9107bf300fd92920579ea65e2a4/lwjgl-glfw-3.4.1.jar
+org/lwjgl/glfw/GLFW.class
+-- /home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-sdl/3.4.3/c02146735d6ff70d070c73532b435e5c893a346b/lwjgl-sdl-3.4.3.jar
+org/lwjgl/sdl/SDLKeyboard$Functions.class
+org/lwjgl/sdl/SDLKeyboard.class
+org/lwjgl/sdl/SDLKeycode.class
+org/lwjgl/sdl/SDLScancode.class
+org/lwjgl/sdl/SDL_KeyboardDeviceEvent$Buffer.class
+org/lwjgl/sdl/SDL_KeyboardDeviceEvent.class
+org/lwjgl/sdl/SDL_KeyboardEvent$Buffer.class
+org/lwjgl/sdl/SDL_KeyboardEvent.class
+Compiled from "SwingAnimationArgument.java"
+public class net.minecraft.commands.arguments.SwingAnimationArgument implements com.mojang.brigadier.arguments.ArgumentType<net.minecraft.world.item.SwingAnimationType> {
+  private static final java.util.Collection<java.lang.String> EXAMPLES;
+  private static final net.minecraft.world.item.SwingAnimationType[] VALUES;
+  private static final com.mojang.brigadier.exceptions.DynamicCommandExceptionType ERROR_INVALID;
+  public net.minecraft.commands.arguments.SwingAnimationArgument();
+  public net.minecraft.world.item.SwingAnimationType parse(com.mojang.brigadier.StringReader) throws com.mojang.brigadier.exceptions.CommandSyntaxException;
+  public <S> java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> listSuggestions(com.mojang.brigadier.context.CommandContext<S>, com.mojang.brigadier.suggestion.SuggestionsBuilder);
+  public java.util.Collection<java.lang.String> getExamples();
+  public static net.minecraft.commands.arguments.SwingAnimationArgument swingAnimationType();
+  public static net.minecraft.world.item.SwingAnimationType getSwingAnimationType(com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack>, java.lang.String) throws com.mojang.brigadier.exceptions.CommandSyntaxException;
+  public java.lang.Object parse(com.mojang.brigadier.StringReader) throws com.mojang.brigadier.exceptions.CommandSyntaxException;
+  private static com.mojang.brigadier.Message lambda$static$0(java.lang.Object);
+  static {};
+}
+Compiled from "ClientboundSwingAnimationPacket.java"
+public final class net.minecraft.network.protocol.game.ClientboundSwingAnimationPacket extends java.lang.Record implements net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> {
+  private final int entityId;
+  private final net.minecraft.world.InteractionHand hand;
+  private final net.minecraft.world.item.component.SwingAnimation animation;
+  public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, net.minecraft.network.protocol.game.ClientboundSwingAnimationPacket> STREAM_CODEC;
+  public net.minecraft.network.protocol.game.ClientboundSwingAnimationPacket(net.minecraft.world.entity.Entity, net.minecraft.world.InteractionHand, net.minecraft.world.item.component.SwingAnimation);
+  public net.minecraft.network.protocol.game.ClientboundSwingAnimationPacket(int, net.minecraft.world.InteractionHand, net.minecraft.world.item.component.SwingAnimation);
+  public net.minecraft.network.protocol.PacketType<net.minecraft.network.protocol.game.ClientboundSwingAnimationPacket> type();
+  public void handle(net.minecraft.network.protocol.game.ClientGamePacketListener);
+  public final java.lang.String toString();
+  public final int hashCode();
+  public final boolean equals(java.lang.Object);
+  public int entityId();
+  public net.minecraft.world.InteractionHand hand();
+  public net.minecraft.world.item.component.SwingAnimation animation();
+  public void handle(net.minecraft.network.PacketListener);
+  static {};
+}
+Compiled from "SwingAnimationComponentSplitFix.java"
+public class net.minecraft.util.datafix.fixes.SwingAnimationComponentSplitFix extends com.mojang.datafixers.DataFix {
+  public net.minecraft.util.datafix.fixes.SwingAnimationComponentSplitFix(com.mojang.datafixers.schemas.Schema);
+  protected com.mojang.datafixers.TypeRewriteRule makeRule();
+  private static com.mojang.datafixers.Typed lambda$makeRule$0(com.mojang.datafixers.Typed);
+  private static com.mojang.serialization.Dynamic lambda$makeRule$1(com.mojang.serialization.Dynamic);
+}
+Compiled from "SwingAnimationType.java"
+public final class net.minecraft.world.item.SwingAnimationType extends java.lang.Enum<net.minecraft.world.item.SwingAnimationType> implements net.minecraft.util.StringRepresentable {
+  public static final net.minecraft.world.item.SwingAnimationType NONE;
+  public static final net.minecraft.world.item.SwingAnimationType WHACK;
+  public static final net.minecraft.world.item.SwingAnimationType STAB;
+  private static final java.util.function.IntFunction<net.minecraft.world.item.SwingAnimationType> BY_ID;
+  public static final net.minecraft.util.StringRepresentable$EnumCodec<net.minecraft.world.item.SwingAnimationType> CODEC;
+  public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, net.minecraft.world.item.SwingAnimationType> STREAM_CODEC;
+  private final int id;
+  private final java.lang.String name;
+  private static final net.minecraft.world.item.SwingAnimationType[] $VALUES;
+  public static net.minecraft.world.item.SwingAnimationType[] values();
+  public static net.minecraft.world.item.SwingAnimationType valueOf(java.lang.String);
+  private net.minecraft.world.item.SwingAnimationType(int, java.lang.String);
+  public int getId();
+  public java.lang.String getSerializedName();
+  public static net.minecraft.world.item.SwingAnimationType byName(java.lang.String, net.minecraft.world.item.SwingAnimationType);
+  private static net.minecraft.world.item.SwingAnimationType[] $values();
+  static {};
+}
+Compiled from "SwingAnimation.java"
+public final class net.minecraft.world.item.component.SwingAnimation extends java.lang.Record {
+  private final net.minecraft.world.item.SwingAnimationType type;
+  private final int duration;
+  public static final net.minecraft.world.item.component.SwingAnimation DEFAULT;
+  public static final com.mojang.serialization.Codec<net.minecraft.world.item.component.SwingAnimation> CODEC;
+  public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, net.minecraft.world.item.component.SwingAnimation> STREAM_CODEC;
+  public net.minecraft.world.item.component.SwingAnimation(net.minecraft.world.item.SwingAnimationType, int);
+  public final java.lang.String toString();
+  public final int hashCode();
+  public final boolean equals(java.lang.Object);
+  public net.minecraft.world.item.SwingAnimationType type();
+  public int duration();
+  private static com.mojang.datafixers.kinds.App lambda$static$0(com.mojang.serialization.codecs.RecordCodecBuilder$Instance);
+  static {};
+}
+== Items mit SPEAR/MACE
+  public static final net.minecraft.world.item.Item MACE;
+  public static final net.minecraft.world.item.Item WOODEN_SPEAR;
+  public static final net.minecraft.world.item.Item STONE_SPEAR;
+  public static final net.minecraft.world.item.Item COPPER_SPEAR;
+  public static final net.minecraft.world.item.Item IRON_SPEAR;
+  public static final net.minecraft.world.item.Item GOLDEN_SPEAR;
+  public static final net.minecraft.world.item.Item DIAMOND_SPEAR;
+  public static final net.minecraft.world.item.Item NETHERITE_SPEAR;
+== DataComponents (Waffen)
+  public static final net.minecraft.core.component.DataComponentType<java.lang.Float> MINIMUM_ATTACK_CHARGE;
+  public static final net.minecraft.core.component.DataComponentType<net.minecraft.world.item.component.Weapon> WEAPON;
+  public static final net.minecraft.core.component.DataComponentType<net.minecraft.world.item.component.AttackRange> ATTACK_RANGE;
+  public static final net.minecraft.core.component.DataComponentType<net.minecraft.world.item.component.BlocksAttacks> BLOCKS_ATTACKS;
+  public static final net.minecraft.core.component.DataComponentType<net.minecraft.world.item.component.PiercingWeapon> PIERCING_WEAPON;
+  public static final net.minecraft.core.component.DataComponentType<net.minecraft.world.item.component.KineticWeapon> KINETIC_WEAPON;
+  public static final net.minecraft.core.component.DataComponentType<net.minecraft.world.item.component.SwingAnimation> ATTACK_ANIMATION;
+  public static final net.minecraft.core.component.DataComponentType<net.minecraft.world.item.component.SwingAnimation> INTERACT_ANIMATION;
+== ItemTags AXES
+  public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> SWORDS;
+  public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> AXES;
+  public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> PICKAXES;
+  public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> SPEARS;
+== Speer-Komponenten (Items.<clinit>)
+2193:  public static final net.minecraft.world.item.Item IRON_SPEAR;
+12445:      20487: invokevirtual #8858              // Method net/minecraft/world/item/Item$Properties.spear:(Lnet/minecraft/world/item/ToolMaterial;FFFFFFFFF)Lnet/minecraft/world/item/Item$Properties;
+12462:      20536: invokevirtual #8858              // Method net/minecraft/world/item/Item$Properties.spear:(Lnet/minecraft/world/item/ToolMaterial;FFFFFFFFF)Lnet/minecraft/world/item/Item$Properties;
+12479:      20585: invokevirtual #8858              // Method net/minecraft/world/item/Item$Properties.spear:(Lnet/minecraft/world/item/ToolMaterial;FFFFFFFFF)Lnet/minecraft/world/item/Item$Properties;
+12482:      20594: getstatic     #8884              // Field net/minecraft/references/ItemIds.IRON_SPEAR:Lnet/minecraft/resources/ResourceKey;
+12496:      20634: invokevirtual #8858              // Method net/minecraft/world/item/Item$Properties.spear:(Lnet/minecraft/world/item/ToolMaterial;FFFFFFFFF)Lnet/minecraft/world/item/Item$Properties;
+12498:      20640: putstatic     #8893              // Field IRON_SPEAR:Lnet/minecraft/world/item/Item;
+12513:      20683: invokevirtual #8858              // Method net/minecraft/world/item/Item$Properties.spear:(Lnet/minecraft/world/item/ToolMaterial;FFFFFFFFF)Lnet/minecraft/world/item/Item$Properties;
+12530:      20732: invokevirtual #8858              // Method net/minecraft/world/item/Item$Properties.spear:(Lnet/minecraft/world/item/ToolMaterial;FFFFFFFFF)Lnet/minecraft/world/item/Item$Properties;
+12547:      20781: invokevirtual #8858              // Method net/minecraft/world/item/Item$Properties.spear:(Lnet/minecraft/world/item/ToolMaterial;FFFFFFFFF)Lnet/minecraft/world/item/Item$Properties;
+  public net.minecraft.world.item.Item$Properties spear(net.minecraft.world.item.ToolMaterial, float, float, float, float, float, float, float, float, float);
+    Code:
+         0: aload_0
+         1: aload_1
