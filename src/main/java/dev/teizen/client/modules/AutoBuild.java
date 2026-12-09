@@ -398,7 +398,7 @@ public final class AutoBuild extends Module {
             pathIdx = 0;
             pathFor = walkTarget;
             stuckTicks = 0;
-            if (path == null) { unreachable.put(walkTarget, 400); walkTarget = null; releaseWalkKeys(); return; }
+            if (path == null) { unreachable.put(walkTarget, 200); walkTarget = null; releaseWalkKeys(); return; }
             if (path.isEmpty()) {
                 // Weg sagt "da", aber zum Bauen noch zu weit -> ein Stück direkt hingehen
                 if (eye.distanceToSqr(Vec3.atCenterOf(walkTarget)) > range.num() * range.num() * 0.9) nudge(walkTarget);
@@ -426,12 +426,12 @@ public final class AutoBuild extends Module {
         for (BlockPos c : step.clear()) {
             if (dev.teizen.client.util.MinePath.passable(mc.level, c)) continue;
             if (keepBlock(c) || !dev.teizen.client.util.Breaker.canBreak(c) || !dev.teizen.client.util.MinePath.canClear(mc.level, c)) {
-                unreachable.put(walkTarget, 400); path = null; walkTarget = null; releaseWalkKeys(); return;
+                unreachable.put(walkTarget, 200); path = null; walkTarget = null; releaseWalkKeys(); return;
             }
             releaseWalkKeys();
             if (!c.equals(pathDig)) { pathDig = c; stuckTicks = 0; }
             if (dev.teizen.client.util.Breaker.tick(c, true, true)) { pathDug++; pathDig = null; }
-            if (++stuckTicks > 200) { dev.teizen.client.util.Breaker.stop(); unreachable.put(walkTarget, 400); path = null; walkTarget = null; }
+            if (++stuckTicks > 200) { dev.teizen.client.util.Breaker.stop(); unreachable.put(walkTarget, 200); path = null; walkTarget = null; }
             return;
         }
         // 2) hinlaufen
@@ -467,7 +467,7 @@ public final class AutoBuild extends Module {
         // festgefahren? -> neuen Weg suchen, Ziel kurz meiden
         Vec3 now = mc.player.position();
         if (stuckPos == null || now.distanceToSqr(stuckPos) > 0.04) { stuckPos = now; stuckTicks = 0; }
-        else if (++stuckTicks > 60) { unreachable.put(walkTarget, 200); path = null; walkTarget = null; stuckTicks = 0; releaseWalkKeys(); }
+        else if (++stuckTicks > 40) { unreachable.put(walkTarget, 160); path = null; walkTarget = null; stuckTicks = 0; releaseWalkKeys(); }
     }
 
     /** Direkt ein Stück auf eine Stelle zulaufen. */
