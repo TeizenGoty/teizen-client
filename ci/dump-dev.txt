@@ -1,37 +1,4 @@
-# OreSim
-c net.minecraft.world.level.chunk.ChunkGenerator
-net.minecraft.world.level.levelgen.feature.FeatureSorter
-net.minecraft.world.level.levelgen.feature.FeatureSorter$StepFeatureData
-c net.minecraft.world.level.levelgen.feature.OreFeature
-c net.minecraft.world.level.levelgen.feature.ScatteredOreFeature
-net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration
-net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration$TargetBlockState
-c net.minecraft.world.level.levelgen.placement.PlacedFeature
-net.minecraft.world.level.levelgen.placement.PlacementContext
-net.minecraft.world.level.levelgen.WorldGenerationContext
-net.minecraft.world.level.levelgen.WorldgenRandom
-c net.minecraft.resources.RegistryDataLoader
-net.minecraft.resources.RegistryDataLoader$RegistryData
-net.minecraft.server.packs.repository.ServerPacksSource
-net.minecraft.server.packs.VanillaPackResources
-net.minecraft.server.RegistryLayer
-net.minecraft.server.packs.resources.MultiPackResourceManager
-net.minecraft.world.level.biome.MultiNoiseBiomeSource
-net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList
-net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterLists
-net.minecraft.world.level.biome.BiomeGenerationSettings
-net.minecraft.world.level.biome.Biome
-c net.minecraft.world.level.levelgen.placement.BiomeFilter
-net.minecraft.world.level.levelgen.heightproviders.HeightProvider
-net.minecraft.world.level.levelgen.feature.ConfiguredFeature
-net.minecraft.world.level.levelgen.feature.Feature
-net.minecraft.world.level.levelgen.GenerationStep$Decoration
-c net.minecraft.server.WorldLoader
-c net.minecraft.server.WorldStem
-net.minecraft.world.level.levelgen.structure.templatesystem.RuleTest
-net.minecraft.world.level.levelgen.placement.PlacementModifier
-net.minecraft.world.level.chunk.LevelChunkSection
-net.minecraft.world.level.chunk.PalettedContainerRO
-net.minecraft.world.level.levelgen.XoroshiroRandomSource
-net.minecraft.world.level.levelgen.RandomSupport
-net.minecraft.core.HolderSet
+# OreSim 2
+c net.minecraft.data.registries.VanillaRegistries
+net.minecraft.core.RegistrySetBuilder
+net.minecraft.core.HolderLookup$Provider
