@@ -510,7 +510,11 @@ public final class OreSimEngine {
             if (System.currentTimeMillis() - failedAt < 60_000) return null; // nicht jeden Tick neu versuchen
             // 1) Minecrafts eingebaute Weltgen-Vorlagen (dieselben, aus denen die Datenpakete gemacht werden)
             try {
-                Object p = Class.forName("net.minecraft.data.registries.VanillaRegistries").getMethod("createLookup").invoke(null);
+                Class<?> vr = Class.forName("net.minecraft.data.registries.VanillaRegistries");
+                Object p = null;
+                for (String name : new String[]{"createWorldLookup", "createLookup"}) {
+                    try { p = vr.getMethod(name).invoke(null); break; } catch (NoSuchMethodException ignored) {}
+                }
                 if (p instanceof net.minecraft.core.HolderLookup.Provider hp && hp.lookupOrThrow(Registries.BIOME).listElements().findAny().isPresent()) {
                     cached = hp;
                     TeizenClient.LOG.info("OreSim: Weltgen-Vorlagen von Minecraft geladen");
