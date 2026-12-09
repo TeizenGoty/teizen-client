@@ -1,6 +1,6 @@
-# OreSim 3
-c net.minecraft.world.level.levelgen.feature.AbstractOreFeature
-c net.minecraft.world.level.levelgen.placement.FeaturePlacer
-c net.minecraft.data.worldgen.placement.OrePlacements
-c net.minecraft.world.level.levelgen.placement.RepeatingPlacement
-c net.minecraft.world.level.levelgen.placement.HeightRangePlacement
+# OreSim veins
+net.minecraft.world.level.levelgen.RandomState
+net.minecraft.world.level.levelgen.NoiseRouter
+c net.minecraft.world.level.levelgen.OreVeinifier
+net.minecraft.world.level.levelgen.DensityFunction$SinglePointContext
+net.minecraft.world.level.levelgen.PositionalRandomFactory
