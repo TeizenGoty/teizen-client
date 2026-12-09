@@ -30,6 +30,10 @@ public final class MuellWeg extends Module {
 
     private int cd;
     private boolean lWasDown;
+    /** Wo zuletzt welches Item weggeworfen wurde (gegen endloses Wegwerfen/Aufheben). */
+    private final Map<String, net.minecraft.world.phys.Vec3> thrownAt = new HashMap<>();
+    private final Map<String, Integer> thrownTick = new HashMap<>();
+    private final java.util.Set<String> thrownNow = new java.util.HashSet<>();
     /** Selbsttest. */
     public int dropped;
 
@@ -90,15 +94,18 @@ public final class MuellWeg extends Module {
             String id = BuiltInRegistries.ITEM.getKey(st.getItem()).getPath();
             int t = total.getOrDefault(id, 0);
             if (t - st.getCount() < keep.integer()) continue;
-            // liegt dieses Zeug schon direkt bei dir am Boden (gerade weggeworfen und wieder aufgehoben)? -> erst weiterlaufen,
-            // sonst wirft er es endlos weg und hebt es wieder auf
-            final var item = st.getItem();
-            if (!mc.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, mc.player.getBoundingBox().inflate(2.5), e -> e.getItem().is(item)).isEmpty()) continue;
+            // hier schon weggeworfen (und vielleicht wieder aufgehoben)? -> erst ein Stück weiterlaufen, sonst endlos wegwerfen + aufheben
+            var spot = thrownAt.get(id);
+            if (spot != null && spot.distanceTo(mc.player.position()) < 3.5 && mc.player.tickCount - thrownTick.getOrDefault(id, 0) < 1200 && !thrownNow.contains(id)) continue;
             int n = st.getCount();
             mc.gameMode.handleContainerInput(mc.player.inventoryMenu.containerId, dev.teizen.client.util.Inv.menuSlot(i), 1, ContainerInput.THROW, mc.player);
             dropped += n;
-            return; // ein Stapel pro Durchgang
+            total.put(id, t - n);
+            thrownNow.add(id);
+            thrownAt.put(id, mc.player.position());
+            thrownTick.put(id, mc.player.tickCount);
         }
+        thrownNow.clear();
     }
 
     /** Im Inventar: Maus über einem Platz + L = sperren/entsperren. */
