@@ -179,11 +179,23 @@ final class Round13Tests {
     private static BlockPos simHome;
     private static boolean simDebugDone;
 
+    private static boolean inVein(net.minecraft.world.level.Level l, BlockPos p, net.minecraft.world.level.block.state.BlockState st) {
+        boolean iron = st.is(Blocks.DEEPSLATE_IRON_ORE) && p.getY() >= -60 && p.getY() <= -8;
+        boolean copper = st.is(Blocks.COPPER_ORE) && p.getY() >= 0 && p.getY() <= 50;
+        if (!iron && !copper) return false;
+        for (BlockPos q : BlockPos.betweenClosed(p.offset(-2, -2, -2), p.offset(2, 2, 2))) {
+            var s2 = l.getBlockState(q);
+            if (iron && (s2.is(Blocks.TUFF) || s2.is(Blocks.RAW_IRON_BLOCK))) return true;
+            if (copper && (s2.is(Blocks.GRANITE) || s2.is(Blocks.RAW_COPPER_BLOCK))) return true;
+        }
+        return false;
+    }
+
     /** OreSim-Vorhersage gegen die echten Blöcke der 3x3 Chunks um dich. */
     private static void simCompare(String what) {
         var mc = net.minecraft.client.Minecraft.getInstance();
         int cx = mc.player.getBlockX() >> 4, cz = mc.player.getBlockZ() >> 4;
-        int pred = 0, hit = 0, actual = 0, found = 0;
+        int pred = 0, hit = 0, actual = 0, found = 0, veins = 0;
         java.util.Map<String, int[]> per = new java.util.TreeMap<>();
         for (var e : dev.teizen.client.util.OreSimEngine.all()) {
             BlockPos p = e.getKey();
@@ -197,12 +209,14 @@ final class Round13Tests {
             BlockPos p = new BlockPos(x, y, z);
             var st = mc.level.getBlockState(p);
             if (!dev.teizen.client.util.Ids.isOre(st)) continue;
+            // große Erzadern aus dem Rauschen (Eisen+Tuff unten, Kupfer+Granit) macht OreSim nicht – nicht mitzählen
+            if (dev.teizen.client.util.OreSimEngine.at(p) == null && inVein(mc.level, p, st)) { veins++; continue; }
             actual++;
             if (dev.teizen.client.util.OreSimEngine.at(p) == st.getBlock()) found++;
             else per.computeIfAbsent(dev.teizen.client.util.Ids.path(st.getBlock()), k -> new int[3])[2]++;
         }
         double prec = pred == 0 ? 0 : hit * 100.0 / pred, rec = actual == 0 ? 0 : found * 100.0 / actual;
-        result("OreSim (" + what + "): " + pred + " berechnet, davon richtig " + Math.round(prec) + " %; echte Erze gefunden " + found + "/" + actual + " = " + Math.round(rec) + " % "
+        result("OreSim (" + what + "): " + pred + " berechnet, davon richtig " + Math.round(prec) + " %; echte Erze gefunden " + found + "/" + actual + " = " + Math.round(rec) + " % (+" + veins + " in Rausch-Adern) "
                 + ok(pred > 10 && prec >= 85 && rec >= 85));
         SelfTest.log2("OreSim " + what + ": status=" + dev.teizen.client.util.OreSimEngine.status + " pro Erz [richtig,falsch,verpasst]=" + per.entrySet().stream().map(x -> x.getKey() + java.util.Arrays.toString(x.getValue())).toList());
     }
