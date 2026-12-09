@@ -1,4 +1,6 @@
-# OreSim 2
-c net.minecraft.data.registries.VanillaRegistries
-net.minecraft.core.RegistrySetBuilder
-net.minecraft.core.HolderLookup$Provider
+# OreSim 3
+c net.minecraft.world.level.levelgen.feature.AbstractOreFeature
+c net.minecraft.world.level.levelgen.placement.FeaturePlacer
+c net.minecraft.data.worldgen.placement.OrePlacements
+c net.minecraft.world.level.levelgen.placement.RepeatingPlacement
+c net.minecraft.world.level.levelgen.placement.HeightRangePlacement
