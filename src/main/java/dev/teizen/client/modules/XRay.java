@@ -42,6 +42,7 @@ public final class XRay extends Module {
     public final Setting water = add(Setting.bool("wasser", "Auch Wasser unter der Erde anzeigen (dezente blaue Punkte)", false));
     public final Setting caves = add(Setting.bool("hoehlen", "Auch Höhlen anzeigen (blaue Punkte)", false));
     public final Setting brush = add(Setting.bool("brush", "Auch Suspicious Sand/Gravel anzeigen (für den Pinsel/AutoBrush)", false));
+    public final Setting oresim = add(Setting.bool("oresim", "Auch Erze aus OreSim zeigen (aus dem Seed berechnet – sieht auch durch Anti-XRay). Gestrichelt = berechnet", false));
     public final Setting schem = add(Setting.bool("schematic", "Litematica: Fehler im Bau durch Wände zeigen (lila = falscher Block, rot = da fehlt ein Block)", false));
     public final Setting schemWhat = add(Setting.multi("schematicfehler", "Welche Fehler: falsch (lila) · fehlt (rot) · richtung (gelb, falsche Richtung/Zustand) · zuviel (orange, Block wo Luft sein soll)",
             "falsch,fehlt", "falsch", "fehlt", "richtung", "zuviel"));
@@ -54,6 +55,7 @@ public final class XRay extends Module {
     public final dev.teizen.client.util.SchematicCheck schemCheck = new dev.teizen.client.util.SchematicCheck();
 
     private Set<Block> blocks = new HashSet<>();
+    private java.util.List<BlockPos> simShown = java.util.List.of();
     private String lastOres = "";
     private boolean lastBrush;
     public final BlockScanner scanner = new BlockScanner(this::matches, 4, 48);
@@ -140,6 +142,10 @@ public final class XRay extends Module {
             caveScanner.clear();
         }
         if (lava.on() || water.on()) { fluids.setRadius(r); fluids.tick(); }
+        if (oresim.on()) {
+            OreSim.tickEngine(r, 2);
+            if (mc.player.tickCount % 10 == 0) simShown = OreSim.nearby(blocks, true, maxShown.integer());
+        } else simShown = java.util.List.of();
         if (caves.on()) { caveScanner.setRadius(Math.min(r, 6)); caveScanner.tick(); }
         if (mc.player.tickCount % 10 == 0) {
             scanner.validate();
@@ -207,6 +213,12 @@ public final class XRay extends Module {
             }
         }
         if (schem.on()) drawSchematic(g);
+        // OreSim: berechnete Erze, die du (noch) nicht siehst – nur Umriss
+        for (int i = simShown.size() - 1; i >= 0; i--) {
+            BlockPos p = simShown.get(i);
+            Block sb = dev.teizen.client.util.OreSimEngine.at(p);
+            if (sb != null) Draw.worldBox(g, new AABB(p), Draw.alpha(Ids.oreColor(sb), fadeFor(p, maxDist)), false);
+        }
         List<BlockPos> list = nearest(max);
         // weit weg zuerst zeichnen, nah zuletzt (liegt dann oben)
         for (int i = list.size() - 1; i >= 0; i--) {

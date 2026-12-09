@@ -176,6 +176,35 @@ final class Round13Tests {
     private static void log(String s) { SelfTest.log2(s); }
     private static boolean flagBuy, flag1, flag2, flag3;
     private static int feldDone;
+    private static BlockPos simHome;
+
+    /** OreSim-Vorhersage gegen die echten Blöcke der 3x3 Chunks um dich. */
+    private static void simCompare(String what) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        int cx = mc.player.getBlockX() >> 4, cz = mc.player.getBlockZ() >> 4;
+        int pred = 0, hit = 0, actual = 0, found = 0;
+        java.util.Map<String, int[]> per = new java.util.TreeMap<>();
+        for (var e : dev.teizen.client.util.OreSimEngine.all()) {
+            BlockPos p = e.getKey();
+            if ((p.getX() >> 4) != cx || (p.getZ() >> 4) != cz) continue; // nur der mittlere Chunk (alle Nachbarn gerechnet)
+            pred++;
+            boolean ok = mc.level.getBlockState(p).is(e.getValue());
+            if (ok) hit++;
+            per.computeIfAbsent(dev.teizen.client.util.Ids.path(e.getValue()), k -> new int[3])[ok ? 0 : 1]++;
+        }
+        for (int x = cx * 16; x < cx * 16 + 16; x++) for (int z = cz * 16; z < cz * 16 + 16; z++) for (int y = mc.level.getMinY(); y < 200; y++) {
+            BlockPos p = new BlockPos(x, y, z);
+            var st = mc.level.getBlockState(p);
+            if (!dev.teizen.client.util.Ids.isOre(st)) continue;
+            actual++;
+            if (dev.teizen.client.util.OreSimEngine.at(p) == st.getBlock()) found++;
+            else per.computeIfAbsent(dev.teizen.client.util.Ids.path(st.getBlock()), k -> new int[3])[2]++;
+        }
+        double prec = pred == 0 ? 0 : hit * 100.0 / pred, rec = actual == 0 ? 0 : found * 100.0 / actual;
+        result("OreSim (" + what + "): " + pred + " berechnet, davon richtig " + Math.round(prec) + " %; echte Erze gefunden " + found + "/" + actual + " = " + Math.round(rec) + " % "
+                + ok(pred > 10 && prec >= 85 && rec >= 85));
+        SelfTest.log2("OreSim " + what + ": status=" + dev.teizen.client.util.OreSimEngine.status + " pro Erz [richtig,falsch,verpasst]=" + per.entrySet().stream().map(x -> x.getKey() + java.util.Arrays.toString(x.getValue())).toList());
+    }
     private static BlockPos botBase, ghost, ausBox;
     private static dev.teizen.client.gui.Design d() { return dev.teizen.client.gui.Design.get(); }
     private static void t(String c) { Commands.handle(c); }
@@ -1570,6 +1599,47 @@ final class Round13Tests {
                 SelfTest.shot2("110-botstatistik");
                 mc.gui.setScreen(null);
                 cmd("clear @s");
+                next();
+            }
+            // ------------------------------------------------ OreSim: Vorhersage aus dem Seed mit der echten Welt vergleichen
+            case 847 -> {
+                if (!after(5)) return true;
+                simHome = mc.player.blockPosition();
+                cmd("gamemode spectator");
+                tp(simHome.getX() + 3000.5, 40, simHome.getZ() + 3000.5);
+                next();
+            }
+            case 848 -> {
+                if (!after(240)) return true; // Chunks laden
+                dev.teizen.client.util.OreSimEngine.forceVanilla = false;
+                dev.teizen.client.util.OreSimEngine.reset();
+                next();
+            }
+            case 849 -> {
+                OreSim.tickEngine(1, 3);
+                if (dev.teizen.client.util.OreSimEngine.chunksDone < 9 && !after(400)) return true;
+                simCompare("Server-Daten");
+                dev.teizen.client.util.OreSimEngine.forceVanilla = true; // so wie auf einem fremden Server
+                dev.teizen.client.util.OreSimEngine.reset();
+                next();
+            }
+            case 850 -> {
+                OreSim.tickEngine(1, 3);
+                if (dev.teizen.client.util.OreSimEngine.chunksDone < 9 && !after(600)) return true;
+                simCompare("Minecraft-Daten (wie Server)");
+                // mit XRay zeigen (Erze im Stein "verstecken" wie Anti-XRay: nur Bild)
+                get(XRay.class).setting("oresim").setBool(true);
+                on(get(OreSim.class));
+                next();
+            }
+            case 851 -> {
+                if (!after(40)) return true;
+                SelfTest.shot2("111-oresim");
+                off(get(OreSim.class));
+                get(XRay.class).setting("oresim").setBool(false);
+                dev.teizen.client.util.OreSimEngine.forceVanilla = false;
+                tp(simHome.getX() + 0.5, simHome.getY(), simHome.getZ() + 0.5);
+                cmd("gamemode survival");
                 SelfTest.jump(730);
             }
             // ------------------------------------------------ Neues Menü: AutoMine rechts, Kategorie Abbau, Schalter per Klick

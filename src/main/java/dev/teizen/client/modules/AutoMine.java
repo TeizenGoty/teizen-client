@@ -48,6 +48,7 @@ public final class AutoMine extends Module {
     private final Setting hNoFall = add(Setting.bool("mitnofall", "Mit AutoMine zusammen: NoFall (kein Fallschaden)", false));
     private final Setting hFast = add(Setting.bool("mitschnell", "Mit AutoMine zusammen: FastBreak (schneller abbauen)", false));
     private final Setting hTotem = add(Setting.bool("mittotem", "Mit AutoMine zusammen: AutoTotem (Totem in die Zweithand)", false));
+    private final Setting oresim = add(Setting.bool("oresim", "Auch Erze aus OreSim abbauen (aus dem Seed berechnet – findet Erze trotz Anti-XRay)", false));
     private final Setting fast = add(Setting.bool("schnell", "Schneller laufen: auf geraden Strecken sprinten und nicht an jedem Block anhalten", true));
     private final Setting turnSpeed = add(Setting.number("drehtempo", "Wie schnell gedreht wird (Grad pro Sekunde)", 260, 60, 1500));
 
@@ -186,7 +187,7 @@ public final class AutoMine extends Module {
     /** Ist dieser Block gerade ein gültiges Ziel? */
     private boolean isTarget(BlockPos p) {
         if (areaMode()) return areaMinable(p) && failed.getOrDefault(p, 0) < 2;
-        return blocks.contains(mc.level.getBlockState(p).getBlock());
+        return blocks.contains(mc.level.getBlockState(p).getBlock()) || simTarget(p);
     }
 
     /** Nächster Block im Bereich (fertige/übersprungene werden nur einmal durchgegangen). */
@@ -482,8 +483,23 @@ public final class AutoMine extends Module {
         return hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS || hit.getBlockPos().equals(p);
     }
 
+    /** Von OreSim vorhergesagt (gewählte Erze) und noch nicht abgebaut? */
+    private boolean simTarget(BlockPos p) {
+        if (!oresim.on() || farmMode || areaMode()) return false;
+        Block b = dev.teizen.client.util.OreSimEngine.at(p);
+        if (b == null || !blocks.contains(b)) return false;
+        BlockState s = mc.level.getBlockState(p);
+        return !s.isAir() && s.getFluidState().isEmpty() && Breaker.canBreak(p);
+    }
+
     private boolean pickTarget() {
         List<BlockPos> list = new ArrayList<>(scanner.results());
+        if (oresim.on() && !farmMode && !areaMode()) {
+            OreSim.tickEngine(Math.max(2, radius.integer() / 16 + 1), 2);
+            java.util.Set<BlockPos> have = new HashSet<>(list);
+            for (BlockPos p : OreSim.nearby(blocks, true, 300))
+                if (!have.contains(p) && p.distSqr(mc.player.blockPosition()) <= (double) radius.integer() * radius.integer()) list.add(p);
+        }
         if (list.isEmpty()) return false;
         BlockPos me = mc.player.blockPosition();
         list.removeIf(p -> failed.getOrDefault(p, 0) >= 2 || (targetFilter != null && !targetFilter.test(p)));

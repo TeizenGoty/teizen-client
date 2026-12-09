@@ -160,6 +160,7 @@ public final class ModuleManager {
         add(new Zeitschaltung());
         add(new BotStatistik());
         add(new PortalRechner());
+        add(new OreSim());
         add(new EntityOwner());
         add(new AutoBreed());
         add(new AutoSign());
