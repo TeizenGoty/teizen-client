@@ -87,7 +87,7 @@ public final class OreSimEngine {
     public static Long seedNow() {
         try {
             var srv = mc.getSingleplayerServer();
-            if (srv != null) return srv.getWorldData().worldGenOptions().seed();
+            if (srv != null) return srv.overworld().getSeed();
         } catch (Throwable ignored) {}
         return dev.teizen.client.core.Seed.known();
     }
@@ -247,9 +247,51 @@ public final class OreSimEngine {
     /** Wie PlacedFeature/FeaturePlacer: Platzierungs-Regeln nacheinander (lazy), dann das Erz an jede Position. */
     private static void place(PlacedFeature pf, Ore ore, WorldGenLevel level, RandomSource random, BlockPos origin) {
         PlacementContext ctx = new PlacementContext(level, generator, java.util.Optional.of(pf));
-        Stream<BlockPos> s = Stream.of(origin);
-        for (PlacementModifier m : pf.placement()) s = s.flatMap(p -> m.getPositions(ctx, random, p));
-        s.forEach(p -> { if (ore.scattered) ore.placeScattered(random, p); else ore.placeVein(random, p); });
+        apply(pf.placement(), 0, ctx, random, origin, ore);
+    }
+
+    /** Regel i auf die Position anwenden, jede Ergebnis-Position sofort weiter (wie im Spiel: erst eine Position ganz durch). */
+    private static void apply(List<PlacementModifier> mods, int i, PlacementContext ctx, RandomSource random, BlockPos p, Ore ore) {
+        if (i >= mods.size()) { if (ore.scattered) ore.placeScattered(random, p); else ore.placeVein(random, p); return; }
+        PlacementModifier m = mods.get(i);
+        try {
+            Method mm = modMethod(m.getClass());
+            if (mm.getParameterCount() == 4) { // 26.3: modify(ctx, random, pos, consumer)
+                java.util.function.Consumer<BlockPos> next = q -> apply(mods, i + 1, ctx, random, q, ore);
+                mm.invoke(m, ctx, random, p, next);
+            } else { // 26.2: getPositions(ctx, random, pos) -> Stream
+                ((Stream<?>) mm.invoke(m, ctx, random, p)).forEach(q -> apply(mods, i + 1, ctx, random, (BlockPos) q, ore));
+            }
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            throw new RuntimeException(e.getCause());
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private static final Map<Class<?>, Method> MOD_M = new HashMap<>(), TEST_M = new HashMap<>();
+
+    private static Method modMethod(Class<?> c) {
+        return MOD_M.computeIfAbsent(c, k -> {
+            for (Method m : k.getMethods()) {
+                if (m.getName().equals("modify") && m.getParameterCount() == 4) return m;
+                if (m.getName().equals("getPositions") && m.getParameterCount() == 3) return m;
+            }
+            throw new IllegalStateException("Platzierung " + k);
+        });
+    }
+
+    /** RuleTest.test – 26.2: (Zustand, Zufall), 26.3: (Zustand, Position, Zufall). */
+    static boolean ruleTest(RuleTest r, BlockState st, BlockPos pos, RandomSource random) {
+        Method m = TEST_M.computeIfAbsent(r.getClass(), k -> {
+            for (Method x : k.getMethods()) if (x.getName().equals("test") && (x.getParameterCount() == 2 || x.getParameterCount() == 3) && x.getParameterTypes()[0] == BlockState.class) return x;
+            throw new IllegalStateException("RuleTest " + k);
+        });
+        try {
+            return (boolean) (m.getParameterCount() == 3 ? m.invoke(r, st, pos.immutable(), random) : m.invoke(r, st, random));
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 
     // ------------------------------------------------------------ Welt-Zugriff fürs Nachspielen
@@ -346,7 +388,7 @@ public final class OreSimEngine {
         }
 
         private boolean canPlace(BlockState st, RandomSource random, Object[] t, BlockPos.MutableBlockPos pos) {
-            if (!((RuleTest) t[0]).test(st, random)) return false;
+            if (!ruleTest((RuleTest) t[0], st, pos, random)) return false;
             // shouldSkipAirCheck
             if (discard <= 0f) return true;
             if (discard < 1f && random.nextFloat() >= discard) return true;
