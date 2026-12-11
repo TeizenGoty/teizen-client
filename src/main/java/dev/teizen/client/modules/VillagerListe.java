@@ -279,7 +279,10 @@ public final class VillagerListe extends Module {
             double dot = to.dot(look);
             if (dot > bestDot) { bestDot = dot; best = v; }
         }
-        return best;
+        if (best != null) return best;
+        // nur ein Villager in Handels-Reichweite: der muss es sein
+        var near = mc.level.getEntitiesOfClass(Villager.class, mc.player.getBoundingBox().inflate(4.5));
+        return near.size() == 1 ? near.get(0) : null;
     }
 
     public static void clearAll() {
