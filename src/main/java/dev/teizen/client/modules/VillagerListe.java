@@ -57,7 +57,9 @@ public final class VillagerListe extends Module {
     private static boolean dirty;
     private static int ticks;
     private static Villager lastClicked;
+    private static long clickedAt;
     private static Object capturedMenu;
+    private static Villager menuVillager;
     private static long capturedAt;
 
     public VillagerListe() {
@@ -101,7 +103,7 @@ public final class VillagerListe extends Module {
 
     public static void register() {
         net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
-            if (world.isClientSide() && entity instanceof Villager v) lastClicked = v;
+            if (world.isClientSide() && entity instanceof Villager v) { lastClicked = v; clickedAt = System.currentTimeMillis(); }
             return net.minecraft.world.InteractionResult.PASS;
         });
     }
@@ -248,9 +250,10 @@ public final class VillagerListe extends Module {
         // Handels-Fenster offen: Trades merken (auch nach dem Kaufen aktualisieren)
         if (mc.gui.screen() instanceof MerchantScreen ms || mc.gui.screen() instanceof dev.teizen.client.gui.TradeScreen) {
             MerchantMenu menu = mc.player.containerMenu instanceof MerchantMenu mm ? mm : null;
-            if (menu != null && !menu.getOffers().isEmpty() && lastClicked != null && lastClicked.isAlive()
-                    && lastClicked.distanceToSqr(mc.player) < 100 && (capturedMenu != menu || System.currentTimeMillis() - capturedAt > 1000)) {
-                capture(lastClicked, menu);
+            if (menu != null && !menu.getOffers().isEmpty() && (capturedMenu != menu || System.currentTimeMillis() - capturedAt > 1000)) {
+                // welcher Villager? beim ersten Mal festlegen: angeklickt (Maus/Bot), sonst der, den du anschaust
+                if (capturedMenu != menu) menuVillager = whoIsTrading();
+                if (menuVillager != null) capture(menuVillager, menu);
                 capturedMenu = menu;
                 capturedAt = System.currentTimeMillis();
             }
@@ -260,6 +263,23 @@ public final class VillagerListe extends Module {
         }
         scanTick();
         if (dirty && ticks % 600 == 0) save();
+    }
+
+    /** Zu welchem Villager gehört das gerade offene Handels-Fenster? */
+    private static Villager whoIsTrading() {
+        if (lastClicked != null && lastClicked.isAlive() && lastClicked.distanceToSqr(mc.player) < 64 && System.currentTimeMillis() - clickedAt < 4000) return lastClicked;
+        if (mc.crosshairPickEntity instanceof Villager v) return v;
+        // sonst: der Villager, auf den du am genauesten schaust (bis 6 Blöcke)
+        var eye = mc.player.getEyePosition();
+        var look = mc.player.getViewVector(1f);
+        Villager best = null;
+        double bestDot = 0.85;
+        for (Villager v : mc.level.getEntitiesOfClass(Villager.class, mc.player.getBoundingBox().inflate(6))) {
+            var to = v.getBoundingBox().getCenter().subtract(eye).normalize();
+            double dot = to.dot(look);
+            if (dot > bestDot) { bestDot = dot; best = v; }
+        }
+        return best;
     }
 
     public static void clearAll() {
@@ -387,12 +407,19 @@ public final class VillagerListe extends Module {
                 BlockPos t = v.blockPosition();
                 if (s.target == null || s.target.distSqr(t) > 4) s.target = t;
                 m.walkTo(s.target, 3.0, false, false);
-                if (m.gotoState == -1 || --s.timer <= 0) { TeizenClient.LOG.info("Villager-Scan: komme nicht hin"); s.cur = null; }
+                if (m.gotoState == -1 || --s.timer <= 0) {
+                    // kein Weg: wenn er trotzdem in Reichweite ist, einfach versuchen
+                    if (mc.player.getEyePosition().distanceTo(v.position().add(0, 1, 0)) <= 4.4) { m.walkStop(); s.stage = 1; s.timer = 5; return; }
+                    TeizenClient.LOG.info("Villager-Scan: komme nicht hin zu " + v.blockPosition());
+                    Chat.info("Villager-Liste: komme nicht hin zum " + profName(prof(v)) + " bei " + v.getBlockX() + " " + v.getBlockY() + " " + v.getBlockZ());
+                    s.cur = null;
+                }
             }
             case 1 -> { // aufmachen
                 if (--s.timer > 0) return;
                 if (mc.gui.screen() != null) { mc.player.closeContainer(); mc.gui.setScreen(null); }
                 lastClicked = v;
+                clickedAt = System.currentTimeMillis();
                 mc.gameMode.interact(mc.player, v, new EntityHitResult(v), InteractionHand.MAIN_HAND);
                 s.stage = 2; s.timer = 40;
             }

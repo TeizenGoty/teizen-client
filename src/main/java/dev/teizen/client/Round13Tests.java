@@ -1257,7 +1257,10 @@ final class Round13Tests {
                 d().vollbild.setText("villagerhandel,verlustliste,ambossplaner,botstatistik");
                 // Villager-Liste: zweiten Villager dazu (Rüstungsschmied), dann scannen
                 BlockPos b2 = mc.player.blockPosition();
-                cmd("summon minecraft:villager " + b2.getX() + " " + b2.getY() + " " + (b2.getZ() + 7) + " {NoAI:1b,PersistenceRequired:1b,VillagerData:{profession:\"minecraft:armorer\",level:3,type:\"minecraft:plains\"},"
+                // freier Gang zum zweiten Villager (Testwelt ist hügelig)
+                cmd("fill " + (b2.getX() - 8) + " " + b2.getY() + " " + (b2.getZ() - 1) + " " + (b2.getX() - 1) + " " + (b2.getY() + 2) + " " + (b2.getZ() + 1) + " air");
+                cmd("fill " + (b2.getX() - 8) + " " + (b2.getY() - 1) + " " + (b2.getZ() - 1) + " " + (b2.getX() - 1) + " " + (b2.getY() - 1) + " " + (b2.getZ() + 1) + " stone");
+                cmd("summon minecraft:villager " + (b2.getX() - 7) + " " + b2.getY() + " " + b2.getZ() + " {NoAI:1b,PersistenceRequired:1b,VillagerData:{profession:\"minecraft:armorer\",level:3,type:\"minecraft:plains\"},"
                         + "Offers:{Recipes:[{buy:{id:\"minecraft:emerald\",count:5},sell:{id:\"minecraft:iron_helmet\",count:1},maxUses:12},"
                         + "{buy:{id:\"minecraft:coal\",count:15},sell:{id:\"minecraft:emerald\",count:1},maxUses:16}]}}");
                 SelfTest.jump(852);

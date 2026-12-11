@@ -144,8 +144,10 @@ public final class VillagerListScreen extends Screen {
                 y += 18;
                 y = button(g, sx, y, sw, "Abwählen", 0x40FFFFFF, "unsel", mx, my);
             }
-            MenuFont.text(g, font, "§8Ausgewählt = grün markiert,", sx + 2, y + 2, 0xFFFFFFFF, false);
-            MenuFont.text(g, font, "§8VillagerRoller nimmt ihn.", sx + 2, y + 12, 0xFFFFFFFF, false);
+            if (y + 24 < y1 - 26) {
+                MenuFont.text(g, font, "§8Ausgewählt = grün markiert,", sx + 2, y + 2, 0xFFFFFFFF, false);
+                MenuFont.text(g, font, "§8VillagerRoller nimmt ihn.", sx + 2, y + 12, 0xFFFFFFFF, false);
+            }
             // unten links: leeren
             boolean ask = System.currentTimeMillis() - clearAsk < 6000;
             button(g, sx, y1 - 24, sw, ask ? "§lWirklich leeren?" : "Liste leeren", ask ? 0xFFEF4444 : 0x30FFFFFF, "clear", mx, my);
