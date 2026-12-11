@@ -134,7 +134,7 @@ public final class TradeScreen extends Screen {
             int sx = x0 + 8, sw = 112, y = y0 + 10;
             // Reiter so eng, dass alle über den "Zum Handel"-Knopf passen
             int room = y1 - 8 - (y0 + 24);
-            int rows = 2 + SLOTS.length;
+            int rows = 3 + SLOTS.length;
             boolean heads = room / rows >= 10; // wenig Platz: Überschriften (Rüstung/Werkzeuge/Waffen) weglassen
             if (!heads) rows -= 3;
             tabH = Math.max(9, Math.min(14, room / rows));
@@ -142,6 +142,7 @@ public final class TradeScreen extends Screen {
             y += 14;
             y = tabBtn(g, sx, y, sw, "Dieser Villager", -1, mx, my);
             y = tabBtn(g, sx, y, sw, "Alle Verzauberungen", -2, mx, my);
+            y = tabBtn(g, sx, y, sw, "§aAlle Villager »", -3, mx, my);
             y += 4;
             for (int i = 0; i < SLOTS.length; i++) {
                 if (SLOTS[i][1] == null && !heads) continue;
@@ -357,7 +358,8 @@ public final class TradeScreen extends Screen {
             if (e.x() < (int) h[0] || e.x() >= (int) h[2] || e.y() < (int) h[1] || e.y() >= (int) h[3]) continue;
             Clicks.play(1f);
             Object a = h[4];
-            if (a instanceof Integer t) { tab = t; scroll = 0; }
+            if (a instanceof Integer t && t == -3) Minecraft.getInstance().gui.setScreen(new VillagerListScreen(this));
+            else if (a instanceof Integer t) { tab = t; scroll = 0; }
             else if ("back".equals(a)) onClose();
             else if (a instanceof String s && s.startsWith("buy")) buy(Integer.parseInt(s.substring(3)), true);
             else if (a instanceof String s && s.startsWith("want:")) {

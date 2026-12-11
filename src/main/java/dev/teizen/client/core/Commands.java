@@ -517,6 +517,10 @@ public final class Commands {
                 int n = Bots.stopAll();
                 Chat.ok(n == 0 ? "Es lief kein Bot." : n + " Bots gestoppt.");
             }
+            case "villager", "villagerliste", "dorfbewohner" -> {
+                if (a.length >= 2 && a[1].equalsIgnoreCase("scan")) dev.teizen.client.modules.VillagerListe.startScan();
+                else dev.teizen.client.gui.VillagerListScreen.openLater();
+            }
             case "panic", "alleaus", "panik" -> {
                 int n = dev.teizen.client.modules.PanicButton.panic();
                 Chat.raw("§5§lTeizen §8» §a" + dev.teizen.client.modules.PanicButton.message(n));

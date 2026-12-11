@@ -16,6 +16,7 @@ public final class Bots {
         int n = 0;
         for (Module m : TeizenClient.modules().all())
             if (m.isEnabled() && BOTS.contains(m.name)) { m.setEnabled(false); n++; }
+        if (dev.teizen.client.modules.VillagerListe.scanning()) { dev.teizen.client.modules.VillagerListe.stopScan(); n++; }
         if (dev.teizen.client.modules.ShulkerUnpacker.busy()) { dev.teizen.client.modules.ShulkerUnpacker.stop(); n++; }
         Config.save();
         return n;

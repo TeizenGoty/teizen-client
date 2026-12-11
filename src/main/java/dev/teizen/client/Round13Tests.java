@@ -171,6 +171,7 @@ final class Round13Tests {
     private static void cmd(String c) { SelfTest.cmd2(c); }
     private static boolean after(int t) { return SelfTest.after2(t); }
     private static int local() { return SelfTest.local(); }
+    private static int vlFirst; private static boolean vlStarted;
     private static void next() { SelfTest.next2(); }
     private static void result(String r) { SelfTest.result(r); }
     private static void log(String s) { SelfTest.log2(s); }
@@ -1254,8 +1255,65 @@ final class Round13Tests {
                 mc.player.closeContainer();
                 mc.gui.setScreen(null);
                 d().vollbild.setText("villagerhandel,verlustliste,ambossplaner,botstatistik");
-                cmd("kill @e[type=minecraft:villager,distance=..8]");
+                // Villager-Liste: zweiten Villager dazu (Rüstungsschmied), dann scannen
+                BlockPos b2 = mc.player.blockPosition();
+                cmd("summon minecraft:villager " + b2.getX() + " " + b2.getY() + " " + (b2.getZ() + 7) + " {NoAI:1b,PersistenceRequired:1b,VillagerData:{profession:\"minecraft:armorer\",level:3,type:\"minecraft:plains\"},"
+                        + "Offers:{Recipes:[{buy:{id:\"minecraft:emerald\",count:5},sell:{id:\"minecraft:iron_helmet\",count:1},maxUses:12},"
+                        + "{buy:{id:\"minecraft:coal\",count:15},sell:{id:\"minecraft:emerald\",count:1},maxUses:16}]}}");
+                SelfTest.jump(852);
+            }
+            case 852 -> {
+                if (!after(30)) return true;
+                int withOffers = 0;
+                for (var v : VillagerListe.ALL.values()) if (v.offers != null && v.offers.size() >= 2) withOffers++;
+                vlFirst = withOffers;
+                VillagerListe.startScan();
+                vlStarted = VillagerListe.scanning();
                 next();
+            }
+            case 853 -> {
+                if (VillagerListe.scanning() && local() < 700) return true;
+                boolean finished = !VillagerListe.scanning();
+                if (!finished) VillagerListe.stopScan();
+                int withOffers = 0; boolean armorer = false;
+                for (var v : VillagerListe.ALL.values()) {
+                    if (v.offers != null && v.offers.size() >= 2) withOffers++;
+                    if (v.prof.equals("armorer") && v.offers != null && v.offers.size() == 2) armorer = true;
+                }
+                result("Villager-Liste: beim Anklicken gemerkt=" + vlFirst + ", Scan gestartet=" + yes(vlStarted) + " fertig=" + yes(finished) + ", Villager mit Trades=" + withOffers
+                        + ", Rüstungsschmied gescannt=" + yes(armorer) + " " + ok(vlFirst >= 1 && finished && withOffers >= 2 && armorer));
+                var ls = new dev.teizen.client.gui.VillagerListScreen(null);
+                mc.gui.setScreen(ls);
+                ls.setQuery("mend");
+                next();
+            }
+            case 854 -> {
+                if (!after(10)) return true;
+                SelfTest.shot2("102-villager-liste-suche");
+                boolean one = false, sel = false;
+                if (mc.gui.screen() instanceof dev.teizen.client.gui.VillagerListScreen ls) {
+                    one = ls.shown.size() == 1 && VillagerListe.ALL.get(ls.shown.get(0)).prof.equals("librarian");
+                    if (!ls.shown.isEmpty()) ls.act("sel:" + ls.shown.get(0));
+                    sel = VillagerListe.selected != null && VillagerListe.selectedEntity() != null;
+                    ls.setQuery("");
+                }
+                result("Villager-Liste: Suche \"mend\" zeigt nur den Bibliothekar=" + yes(one) + ", auswählen=" + yes(sel) + " " + ok(one && sel));
+                next();
+            }
+            case 855 -> {
+                if (!after(10)) return true;
+                SelfTest.shot2("102b-villager-liste-alle");
+                int n = mc.gui.screen() instanceof dev.teizen.client.gui.VillagerListScreen ls ? ls.shown.size() : 0;
+                result("Villager-Liste: alle Villager einzeln angezeigt=" + n + " " + ok(n >= 2));
+                mc.gui.setScreen(null);
+                next();
+            }
+            case 856 -> {
+                if (!after(10)) return true;
+                SelfTest.shot2("102c-villager-markiert");
+                VillagerListe.select(null);
+                cmd("kill @e[type=minecraft:villager,distance=..16]");
+                SelfTest.jump(819);
             }
             // ------------------------------------------------ Tastenkombi, Schnellmenü, Alle Bots stoppen, Zuletzt benutzt
             case 819 -> {

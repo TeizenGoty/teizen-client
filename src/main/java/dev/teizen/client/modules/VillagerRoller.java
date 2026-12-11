@@ -149,7 +149,10 @@ public final class VillagerRoller extends Module {
     private void find() {
         villager = null;
         double best = Double.MAX_VALUE;
-        for (Villager v : mc.level.getEntitiesOfClass(Villager.class, mc.player.getBoundingBox().inflate(6))) {
+        // in der Villager-Liste ausgewählt und in der Nähe: genau den nehmen
+        Villager sel = VillagerListe.selectedEntity();
+        if (sel != null && !sel.isBaby() && sel.distanceToSqr(mc.player) <= 36) { villager = sel; best = -1; }
+        if (villager == null) for (Villager v : mc.level.getEntitiesOfClass(Villager.class, mc.player.getBoundingBox().inflate(6))) {
             if (v.isBaby() || !v.isAlive()) continue;
             double d = v.distanceToSqr(mc.player);
             if (d < best) { best = d; villager = v; }

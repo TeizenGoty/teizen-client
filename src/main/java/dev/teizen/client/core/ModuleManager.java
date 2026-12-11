@@ -153,6 +153,7 @@ public final class ModuleManager {
         add(new ChatTools());
         add(new LogoutSpots());
         add(new VerlustListe());
+        add(new VillagerListe());
         add(new AmbossPlaner());
         add(new ElytraReichweite());
         add(new RaidHelfer());

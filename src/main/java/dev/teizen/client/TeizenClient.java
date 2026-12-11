@@ -29,7 +29,7 @@ public final class TeizenClient implements ClientModInitializer {
     /** Taste fürs Menü (Standard: rechte Shift-Taste). */
     public static int menuKey = K.RIGHT_SHIFT;
     /** Build-Kennung (steht oben links im Menü) – so sieht man, welche Jar läuft. */
-    public static final String BUILD = "11.12-A";
+    public static final String BUILD = "11.12-B";
 
     private final Map<Integer, Boolean> wasDown = new HashMap<>();
     private boolean greeted;
@@ -51,7 +51,7 @@ public final class TeizenClient implements ClientModInitializer {
             handleKeys(mc);
             SelfTest.tick();
             try { dev.teizen.client.gui.TradeScreen.tick(mc); } catch (Throwable t) { LOG.warn("Villager-Handel", t); }
-            try { dev.teizen.client.modules.VerlustListe.globalTick(); dev.teizen.client.core.BotStats.tick(); } catch (Throwable t) { LOG.warn("Verlust/Statistik", t); }
+            try { dev.teizen.client.modules.VerlustListe.globalTick(); dev.teizen.client.core.BotStats.tick(); dev.teizen.client.modules.VillagerListe.globalTick(); } catch (Throwable t) { LOG.warn("Verlust/Statistik", t); }
             modules.get(dev.teizen.client.modules.AutoReconnect.class).globalTick(mc);
             if (mc.player == null || mc.level == null) { greeted = false; dev.teizen.client.modules.ShulkerUnpacker.reset(); dev.teizen.client.core.Locator.tick(); return; }
             if (!greeted) {
@@ -93,6 +93,7 @@ public final class TeizenClient implements ClientModInitializer {
         dev.teizen.client.gui.TradeScreen.register();
         dev.teizen.client.modules.MuellWeg.register();
         dev.teizen.client.modules.ChatTools.register();
+        dev.teizen.client.modules.VillagerListe.register();
         // Antworten auf /data-Abfragen (PlayerFinder, Radar, PotionHUD, EnchantPreview) lesen und verstecken
         dev.teizen.client.util.ServerQuery.register();
 

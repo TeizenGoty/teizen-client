@@ -48,6 +48,7 @@ public final class Hud {
                 }
             }
             Finder.hud(g);
+            try { dev.teizen.client.modules.VillagerListe.hud(g); } catch (Throwable t) { TeizenClient.LOG.error("HUD-Fehler Villager-Liste", t); }
         }
         // Seed-Fortschritt (SeedCrackerX knackt noch): zeigt, wie viel bis zum Seed fehlt
         String sp = dev.teizen.client.core.Seed.progressText;

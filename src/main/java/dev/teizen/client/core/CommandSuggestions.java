@@ -59,6 +59,7 @@ public final class CommandSuggestions {
         simple(d, "gui");
         simple(d, "save");
         simple(d, "panic");
+        withArgs(d, "villager", t -> t.isEmpty() ? List.of("scan") : List.of());
 
         withArgs(d, "toggle", t -> t.size() == 0 ? moduleNames() : List.of());
         withArgs(d, "info", t -> t.size() == 0 ? moduleNames() : List.of());
