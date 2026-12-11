@@ -941,6 +941,23 @@ final class Round13Tests {
                 result("Seed Atlas merken: " + id + " aus gelesen=" + yes(read) + ", gemerkt=" + saved + ", nach Reset an=" + yes(resetOn) + ", nach Wiederherstellen=" + after
                         + " (" + n + " Markierungen, " + dev.teizen.client.compat.SeedMapCompat.stateApi + ") " + ok(read && Boolean.FALSE.equals(saved) && Boolean.FALSE.equals(after)));
                 SelfTest.log2("SeedAtlas-Merken: id=" + id + " gelesen=" + read + " gemerkt=" + saved + " resetAn=" + resetOn + " danach=" + after + " n=" + n + " api=" + dev.teizen.client.compat.SeedMapCompat.stateApi);
+                // Ebene aus + Deckkraft ändern -> Seed-Übergabe darf die Ebene nicht wieder anschalten, Deckkraft kommt nach Reset zurück
+                Object op0 = dev.teizen.client.compat.SeedMapCompat.atlasGet("opacity");
+                int opWant = (op0 instanceof Integer i && i == 40) ? 60 : 40;
+                dev.teizen.client.compat.SeedMapCompat.atlasSet("layerEnabled", false);
+                dev.teizen.client.compat.SeedMapCompat.atlasSet("opacity", opWant);
+                dev.teizen.client.compat.SeedMapCompat.atlasSnapshot();
+                dev.teizen.client.compat.SeedMapCompat.giveSeed(12345L, true, java.util.List.of("village", "stronghold"));
+                boolean layerStays = Boolean.FALSE.equals(dev.teizen.client.compat.SeedMapCompat.atlasGet("layerEnabled"));
+                dev.teizen.client.compat.SeedMapCompat.atlasSet("opacity", opWant == 40 ? 90 : 30);
+                dev.teizen.client.compat.SeedMapCompat.atlasRestore();
+                Object opAfter = dev.teizen.client.compat.SeedMapCompat.atlasGet("opacity");
+                result("Seed Atlas bleibt so: Ebene aus bleibt aus=" + yes(layerStays) + ", Deckkraft " + opWant + " zurück=" + opAfter + " (gemerkt " + dev.teizen.client.compat.SeedMapCompat.savedOther.size() + " weitere) "
+                        + ok(layerStays && Integer.valueOf(opWant).equals(opAfter)));
+                dev.teizen.client.compat.SeedMapCompat.atlasSet("layerEnabled", true);
+                if (op0 != null) dev.teizen.client.compat.SeedMapCompat.atlasSet("opacity", op0);
+                Long realSeed = dev.teizen.client.core.Seed.known();
+                if (realSeed != null) dev.teizen.client.compat.SeedMapCompat.giveSeed(realSeed, true, java.util.List.of());
                 dev.teizen.client.compat.SeedMapCompat.atlasSetMarker(id, true);
                 dev.teizen.client.compat.SeedMapCompat.atlasSnapshot();
                 next();

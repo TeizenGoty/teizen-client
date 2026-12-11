@@ -97,6 +97,11 @@ public final class Config {
                 var mk = new com.google.gson.JsonObject();
                 for (var e : dev.teizen.client.compat.SeedMapCompat.savedMarkers.entrySet()) mk.addProperty(e.getKey(), e.getValue());
                 sa.add("markers", mk);
+                var ot = new com.google.gson.JsonObject();
+                for (var e : dev.teizen.client.compat.SeedMapCompat.savedOther.entrySet()) {
+                    if (e.getValue() instanceof Boolean b) ot.addProperty(e.getKey(), b); else ot.addProperty(e.getKey(), (Number) e.getValue());
+                }
+                sa.add("other", ot);
                 root.add("seedAtlas", sa);
             }
             if (dev.teizen.client.modules.NoClip.savedPrev != null) root.addProperty("noclipPrev", dev.teizen.client.modules.NoClip.savedPrev);
@@ -149,6 +154,11 @@ public final class Config {
                 dev.teizen.client.compat.SeedMapCompat.savedStructures = sa.has("structures") ? sa.get("structures").getAsBoolean() : null;
                 dev.teizen.client.compat.SeedMapCompat.savedMarkers.clear();
                 if (sa.has("markers")) for (var e : sa.getAsJsonObject("markers").entrySet()) dev.teizen.client.compat.SeedMapCompat.savedMarkers.put(e.getKey(), e.getValue().getAsBoolean());
+                dev.teizen.client.compat.SeedMapCompat.savedOther.clear();
+                if (sa.has("other")) for (var e : sa.getAsJsonObject("other").entrySet()) {
+                    var pv = e.getValue().getAsJsonPrimitive();
+                    dev.teizen.client.compat.SeedMapCompat.savedOther.put(e.getKey(), pv.isBoolean() ? (Object) pv.getAsBoolean() : (Object) pv.getAsInt());
+                }
             }
             if (root.has("menuKlick")) dev.teizen.client.gui.Clicks.current = Math.max(0, Math.min(dev.teizen.client.gui.Clicks.NAMES.length - 1, root.get("menuKlick").getAsInt()));
             // alter Standard "klick" (Minecraft-Knopf) -> einmalig auf den neuen Pop umstellen

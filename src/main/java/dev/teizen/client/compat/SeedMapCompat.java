@@ -142,6 +142,12 @@ public final class SeedMapCompat {
     /** Gemerkter Zustand: layer, structures und je Markierung an/aus (wird in der Teizen-Config gespeichert). */
     public static Boolean savedLayer, savedStructures;
     public static final java.util.Map<String, Boolean> savedMarkers = new java.util.LinkedHashMap<>();
+    /** Weitere Einstellungen von Seed Atlas (Deckkraft, Markergröße, Gelände-Stil …): Name -> Boolean/Integer. */
+    public static final java.util.Map<String, Object> savedOther = new java.util.LinkedHashMap<>();
+    /** getter -> setter in SeedAtlasClientState (gleicher Name mit set…). */
+    private static final String[] OTHER = {"opacity", "markerSize", "terrainStyle", "overlayExplored", "biomeHighlightEnabled",
+            "biomeResolution", "workerThreads", "prefetchRadius", "largeBiomes", "overworldY", "netherY", "endY"};
+    public static boolean hasSaved() { return savedLayer != null || savedStructures != null || !savedMarkers.isEmpty(); }
     /** Erst merken, wenn nach dem Betreten wiederhergestellt wurde (sonst merkt man sich den zurückgesetzten Stand). */
     private static long restoredAt = -1;
     /** Für Selbsttest/Fehlersuche: wie der Zustand gelesen wird. */
@@ -203,6 +209,14 @@ public final class SeedMapCompat {
     public static void atlasSetMarker(String id, boolean on) {
         try { Class.forName("org.seedatlas.xaero.config.SeedAtlasClientState").getMethod("setMarkerEnabled", String.class, boolean.class).invoke(null, id, on); } catch (Throwable ignored) {}
     }
+    public static Object atlasGet(String name) { try { return call0(atlasConfig(), name); } catch (Throwable t) { return null; } }
+    public static void atlasSet(String name, Object v) {
+        try {
+            Class<?> st = Class.forName("org.seedatlas.xaero.config.SeedAtlasClientState");
+            String set = "set" + Character.toUpperCase(name.charAt(0)) + name.substring(1);
+            if (v instanceof Boolean b) st.getMethod(set, boolean.class).invoke(null, b); else st.getMethod(set, int.class).invoke(null, ((Number) v).intValue());
+        } catch (Throwable ignored) {}
+    }
     public static String atlasFirstMarker() { var l = markerIds(); return l.isEmpty() ? null : l.get(l.size() > 3 ? 3 : 0); }
     public static String atlasConfigMethods() {
         try {
@@ -221,12 +235,16 @@ public final class SeedMapCompat {
             Boolean layer = (Boolean) call0(cfg, "layerEnabled"), str = (Boolean) call0(cfg, "structuresEnabled");
             java.util.Map<String, Boolean> mk = new java.util.LinkedHashMap<>();
             for (String id : markerIds()) { Boolean b = markerOn(cfg, id); if (b != null) mk.put(id, b); }
-            boolean changed = !java.util.Objects.equals(layer, savedLayer) || !java.util.Objects.equals(str, savedStructures) || !mk.equals(savedMarkers);
+            java.util.Map<String, Object> ot = new java.util.LinkedHashMap<>();
+            for (String n : OTHER) { Object v = call0(cfg, n); if (v instanceof Boolean || v instanceof Integer) ot.put(n, v); }
+            boolean changed = !java.util.Objects.equals(layer, savedLayer) || !java.util.Objects.equals(str, savedStructures) || !mk.equals(savedMarkers) || !ot.equals(savedOther);
             if (changed) {
                 savedLayer = layer;
                 savedStructures = str;
                 savedMarkers.clear();
                 savedMarkers.putAll(mk);
+                savedOther.clear();
+                savedOther.putAll(ot);
             }
             return changed;
         } catch (Throwable t) {
@@ -244,6 +262,16 @@ public final class SeedMapCompat {
             Method setMarker = st.getMethod("setMarkerEnabled", String.class, boolean.class);
             int n = 0;
             for (var e : savedMarkers.entrySet()) { setMarker.invoke(null, e.getKey(), e.getValue()); n++; }
+            Object cfg = atlasConfig();
+            for (var e : savedOther.entrySet()) {
+                try {
+                    Object now = call0(cfg, e.getKey());
+                    if (java.util.Objects.equals(now, e.getValue())) continue; // nur setzen, was abweicht
+                    String set = "set" + Character.toUpperCase(e.getKey().charAt(0)) + e.getKey().substring(1);
+                    if (e.getValue() instanceof Boolean b) st.getMethod(set, boolean.class).invoke(null, b);
+                    else st.getMethod(set, int.class).invoke(null, ((Number) e.getValue()).intValue());
+                } catch (Throwable ignored) {}
+            }
             return n;
         } catch (Throwable t) {
             TeizenClient.LOG.warn("Seed Atlas: Einstellungen wiederherstellen ging nicht", t);
@@ -252,8 +280,17 @@ public final class SeedMapCompat {
     }
 
     /** Jede Sekunde: Änderungen, die du in Seed Atlas machst, merken (erst ein paar Sekunden nach dem Wiederherstellen). */
+    private static String watchWorld;
     public static void atlasWatch() {
-        if (!seedAtlas() || mc.player == null || restoredAt < 0) return;
+        if (!seedAtlas() || mc.player == null) return;
+        // jede Welt/Server: erst deinen gemerkten Stand einstellen, dann Änderungen mitschreiben – auch ohne bekannten Seed
+        String w = dev.teizen.client.core.Seed.worldKey();
+        if (!w.equals(watchWorld)) {
+            watchWorld = w;
+            atlasRestore();
+            restoredAt = System.currentTimeMillis();
+            return;
+        }
         if (System.currentTimeMillis() - restoredAt < 4000) return;
         if (atlasSnapshot()) dev.teizen.client.core.Config.save();
     }
@@ -336,7 +373,8 @@ public final class SeedMapCompat {
         if (seedAtlas() && (force || givenAtlas == null || givenAtlas != seed)) {
             if (clientCommand("seedatlas seed " + seed)) givenAtlas = seed;
         }
-        if (seedAtlas()) atlasShowStructures(structures);
+        // nur solange du noch nichts eingestellt hast – danach bleiben deine Seed-Atlas-Einstellungen, wie sie sind
+        if (seedAtlas() && !hasSaved()) atlasShowStructures(structures);
     }
 
     public static Long givenSeedMapper() { return givenSeedMapper; }
