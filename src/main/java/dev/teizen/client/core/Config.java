@@ -195,8 +195,6 @@ public final class Config {
                         var pv = e.getValue().getAsJsonPrimitive();
                         dev.teizen.client.compat.SeedMapCompat.savedOther.put(e.getKey(), pv.isBoolean() ? (Object) pv.getAsBoolean() : (Object) pv.getAsInt());
                     }
-            });
-            part(() -> {
                 }
             });
             part(() -> {
