@@ -17,6 +17,10 @@ jobs:
             commit: b72a829
           - mc: '26.3'
             commit: 4f4067d
+          # 26.4: offiziell noch nicht – den 26.3-Code mit 26.4-Abhängigkeiten bauen
+          - mc: '26.4'
+            commit: 4f4067d
+            patch: '26.4'
     steps:
       - uses: actions/setup-java@v5
         with:
@@ -26,6 +30,11 @@ jobs:
         run: |
           git clone -q https://github.com/19MisterX98/SeedcrackerX.git scx
           cd scx && git checkout -q ${{ matrix.commit }} && chmod +x gradlew
+          if [ "${{ matrix.patch }}" = "26.4" ]; then
+            sed -i 's/^minecraft_version=.*/minecraft_version=26.4/; s/^loader_version=.*/loader_version=0.20.1/; s/^loom_version=.*/loom_version=1.18-SNAPSHOT/; s/^fabric_api_version=.*/fabric_api_version=0.169.3+26.4/; s/^modmenu_version=.*/modmenu_version=22.0.0-rc.1/; s/^cloth_config_version=.*/cloth_config_version=26.4.162/' gradle.properties
+            sed -i 's/">=26.3 <26.4"/">=26.4 <26.5"/' src/main/resources/fabric.mod.json
+            grep -n "version" gradle.properties | head -12
+          fi
           ./gradlew build --no-daemon > ../build-${{ matrix.mc }}.txt 2>&1; echo "EXIT=$?" >> ../build-${{ matrix.mc }}.txt
           tail -5 ../build-${{ matrix.mc }}.txt
           mkdir -p ../out
