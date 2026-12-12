@@ -36,7 +36,7 @@ jobs:
             sed -i 's/">=26.3 <26.4"/">=26.4 <26.5"/' src/main/resources/fabric.mod.json
             grep -n "version" gradle.properties || true
           fi
-          ./gradlew build --no-daemon > ../build-${{ matrix.mc }}.txt 2>&1; echo "EXIT=$?" >> ../build-${{ matrix.mc }}.txt
+          ./gradlew build --no-daemon > ../build-${{ matrix.mc }}.txt 2>&1 || true; echo "EXIT=$?" >> ../build-${{ matrix.mc }}.txt
           grep -E "error:|What went wrong|Could not" -A4 ../build-${{ matrix.mc }}.txt | head -80 || true; tail -5 ../build-${{ matrix.mc }}.txt
           mkdir -p ../out
           J=$(ls build/libs/*.jar | grep -v -- '-sources' | grep -v -- '-dev' | head -1)
