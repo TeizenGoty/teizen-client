@@ -137,7 +137,7 @@ public final class KeyBinds {
         boolean reset = false, save = false;
         if (!conflictsChecked && mc.player != null && mc.options != null) {
             conflictsChecked = true;
-            // Tasten, die auch Minecraft benutzt (Q, E, 1-9 ...), bleiben erlaubt – nichts mehr automatisch löschen
+            if (fixConflicts(mc)) { reset = true; save = true; }
         }
         if (!migrated) {
             // neue Standard-Tasten (z.B. AutoCrystal = J) auch dann setzen, wenn in options.txt noch "keine Taste" steht

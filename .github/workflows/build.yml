@@ -36,13 +36,13 @@ jobs:
           ./gradlew compileJava -Pminecraft_version=26.4 --stacktrace > build-264.txt 2>&1
           echo "EXIT 26.4=$?" >> build-log.txt
           grep -E "error:|went wrong|Failed to|warning: \[removal\]" -A3 build-264.txt | head -200 >> build-log.txt
-          cp build-264.txt dist-264.txt 2>/dev/null; rm -rf src/mc/26.4 build/classes
+          rm -rf src/mc/26.4 build/classes
           echo "===== Jar (26.2 + 26.3 + 26.4)" >> build-log.txt
           ./gradlew build -Pv263Classes=/tmp/v263 --stacktrace >> build-log.txt 2>&1
           echo "EXIT=$?" >> build-log.txt
           for j in build/libs/*.jar; do echo "JAR $(basename "$j"): $(unzip -p "$j" teizenclient-build.properties 2>/dev/null | tr -d '\n') v263=$(unzip -l "$j" | grep -c 'compat/v263/Impl263') v262=$(unzip -l "$j" | grep -c 'compat/v262/Impl262') scx=$(unzip -l "$j" | grep -c 'META-INF/jars/seedcrackerx') $(unzip -l "$j" 2>/dev/null | tail -1)" >> build-log.txt; done
           unzip -p build/libs/teizen-client-1.0.0.jar fabric.mod.json >> build-log.txt
-          mkdir -p dist && cp build/libs/*.jar dist/ && cp build-log.txt dist/ && cp dist-264.txt dist/build-264.txt
+          mkdir -p dist && cp build/libs/*.jar dist/ && cp build-log.txt dist/
           tail -n 40 build-log.txt
           grep -q "^EXIT=0" build-log.txt
       - uses: actions/upload-artifact@v4
@@ -56,7 +56,6 @@ jobs:
           set +e
           mkdir -p /tmp/jarout && cd /tmp/jarout
           cp "$GITHUB_WORKSPACE/build-log.txt" . 2>/dev/null
-          cp "$GITHUB_WORKSPACE/dist-264.txt" build-264.txt 2>/dev/null
           cp "$GITHUB_WORKSPACE"/dist/*.jar . 2>/dev/null   # fertige Jars sofort abholbar (ohne auf den Selbsttest zu warten)
           echo "${GITHUB_SHA}" > commit.txt
           git init -q -b jar-out

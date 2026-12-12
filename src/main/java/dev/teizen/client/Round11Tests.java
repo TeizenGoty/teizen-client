@@ -1071,13 +1071,10 @@ final class Round11Tests {
             case 566 -> {
                 if (!after(10)) return;
                 Module fly = TeizenClient.modules().byName("fly");
-                // Tasten, die auch Minecraft benutzt, bleiben jetzt erhalten
-                int fwd = net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.getBoundKeyOf(mc.options.keyUp).getValue();
-                boolean removed = fly.key == fwd && !dev.teizen.client.core.KeyBinds.removedConflicts.contains("fly");
-                fly.key = -1;
+                boolean removed = fly.key == -1 && dev.teizen.client.core.KeyBinds.removedConflicts.contains("fly");
                 Long k = dev.teizen.client.core.Seed.known();
                 Boolean run = dev.teizen.client.core.Seed.crackerRunning();
-                result("Taste auch in Minecraft belegt: Fly auf Vorwärts -> Taste bleibt=" + yes(removed) + "; Seed bekannt (" + k + ") -> SeedCrackerX läuft="
+                result("Doppelte Taste: Fly lag auf Vorwärts -> Taste entfernt=" + yes(removed) + "; Seed bekannt (" + k + ") -> SeedCrackerX läuft="
                         + run + " " + ok(removed && k != null && Boolean.FALSE.equals(run)));
                 SelfTest.jump(567);
             }
