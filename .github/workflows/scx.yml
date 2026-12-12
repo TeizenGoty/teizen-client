@@ -34,6 +34,7 @@ jobs:
           if [ "${{ matrix.patch }}" = "26.4" ]; then
             sed -i 's/^minecraft_version=.*/minecraft_version=26.4/; s/^loader_version=.*/loader_version=0.20.1/; s/^loom_version=.*/loom_version=1.18-SNAPSHOT/; s/^fabric_api_version=.*/fabric_api_version=0.169.3+26.4/; s/^modmenu_version=.*/modmenu_version=22.0.0-rc.1/; s/^cloth_config_version=.*/cloth_config_version=26.4.162/' gradle.properties
             sed -i 's/">=26.3 <26.4"/">=26.4 <26.5"/' src/main/resources/fabric.mod.json
+            sed -i 's#^distributionUrl=.*#distributionUrl=https\\://services.gradle.org/distributions/gradle-9.7.1-bin.zip#' gradle/wrapper/gradle-wrapper.properties
             grep -n "version" gradle.properties || true
           fi
           ./gradlew build --no-daemon > ../build-${{ matrix.mc }}.txt 2>&1 || true; echo "EXIT=$?" >> ../build-${{ matrix.mc }}.txt
