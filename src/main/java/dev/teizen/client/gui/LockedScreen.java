@@ -8,7 +8,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /** Statt des Menüs, wenn die Version mit Key-Pflicht ohne Key-Mod läuft: nur eine Fehlermeldung. */
-public final class LockedScreen extends Screen {
+public final class LockedScreen extends TeizenScreen {
     private static final int BTN_W = 160, BTN_H = 20;
 
     private final Screen parent;

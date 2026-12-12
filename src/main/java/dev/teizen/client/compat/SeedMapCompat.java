@@ -52,7 +52,7 @@ public final class SeedMapCompat {
                 } catch (ClassNotFoundException | NoSuchMethodException ignored) {}
             }
             if (d == null || mc.getConnection() == null) return "Client-Befehle nicht bereit";
-            Object src = mc.getConnection().getSuggestionsProvider();
+            Object src = dev.teizen.client.compat.Ui.suggestionSource(mc.getConnection());
             d.execute(command, src);
             return null;
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {

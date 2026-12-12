@@ -18,7 +18,7 @@ import java.util.*;
  * Villager-Liste: jeder gemerkte Dorfbewohner als eigene Karte mit allen seinen Trades. Suchen (einfach tippen),
  * sortieren, auswählen (wird in der Welt markiert, VillagerRoller nimmt ihn), hinlaufen, vergessen.
  */
-public final class VillagerListScreen extends Screen {
+public final class VillagerListScreen extends TeizenScreen {
     private final Screen parent;
     private int scroll, maxScroll;
     private String query = "";

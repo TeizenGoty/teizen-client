@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /** "Alle anzeigen": der ganze Bildschirm voll mit allem, was man in das Feld eintragen kann – mit Bild und Suche. */
-public final class SuggestScreen extends Screen {
+public final class SuggestScreen extends TeizenScreen {
     private final Screen parent;
     private final String title;
     private final List<Suggest.Entry> all;

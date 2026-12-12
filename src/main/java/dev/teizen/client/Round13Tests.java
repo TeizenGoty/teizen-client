@@ -1166,7 +1166,7 @@ final class Round13Tests {
                 var shownS = new java.util.ArrayList<>(dev.teizen.client.gui.SettingRows.lastSuggestions);
                 boolean typo = !shownS.isEmpty() && shownS.get(0).equals("diamond_ore");
                 var gui = (dev.teizen.client.gui.ClickGui) mc.gui.screen();
-                gui.rows().keyPressed(new net.minecraft.client.input.KeyEvent(dev.teizen.client.compat.K.TAB, 0, 0));
+                gui.rows().keyPressed(dev.teizen.client.compat.Ui.key(dev.teizen.client.compat.K.TAB, 0, 0));
                 String buf = gui.rows().buffer();
                 boolean taken = buf.equals("spawner, diamond_ore");
                 var en = dev.teizen.client.gui.Suggest.all(dev.teizen.client.gui.Suggest.Source.ENCHANTS, null);

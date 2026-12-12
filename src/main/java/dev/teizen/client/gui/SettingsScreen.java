@@ -17,7 +17,7 @@ import java.util.Locale;
  * Einstellungen von Teizen Client (wird über Mod Menu geöffnet: Mods → Teizen Client → Zahnrad).
  * Hier legt man fest, mit welcher Taste das Teizen-Menü aufgeht.
  */
-public final class SettingsScreen extends Screen {
+public final class SettingsScreen extends TeizenScreen {
     private static final int BTN_W = 220, BTN_H = 20;
     private static final int BG = 0xE0140A26, BTN = 0xFF2A1650, BTN_HOVER = 0xFF5B1FB8, BTN_ACTIVE = 0xFF7A2CF0;
 

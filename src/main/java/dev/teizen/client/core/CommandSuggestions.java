@@ -352,10 +352,10 @@ public final class CommandSuggestions {
             var con = mc.getConnection();
             if (con == null) return List.of("keine Verbindung");
             @SuppressWarnings("unchecked")
-            CommandDispatcher<net.minecraft.commands.SharedSuggestionProvider> disp =
-                    (CommandDispatcher<net.minecraft.commands.SharedSuggestionProvider>) (Object) con.getCommands();
+            CommandDispatcher<Object> disp = (CommandDispatcher<Object>) dev.teizen.client.compat.Ui.commands(con);
+            if (disp == null) return List.of("keine Befehlsliste");
             String cmd = chatText.startsWith("/") ? chatText.substring(1) : chatText;
-            var parse = disp.parse(cmd, con.getSuggestionsProvider());
+            var parse = disp.parse(cmd, dev.teizen.client.compat.Ui.suggestionSource(con));
             Suggestions s = disp.getCompletionSuggestions(parse).get(2, java.util.concurrent.TimeUnit.SECONDS);
             List<String> out = new ArrayList<>();
             s.getList().forEach(x -> out.add(x.getText()));

@@ -275,8 +275,8 @@ public final class AutoBrush extends Module {
         float max = (float) (turnSpeed.num() / 20.0);
         float dy = Mth.wrapDegrees(wantYaw - mc.player.getYRot());
         float dp = wantPitch - mc.player.getXRot();
-        mc.player.setYRot(mc.player.getYRot() + Mth.clamp(dy, -max, max));
-        mc.player.setXRot(Mth.clamp(mc.player.getXRot() + Mth.clamp(dp, -max, max), -90, 90));
+        mc.player.setYRot(mc.player.getYRot() + dev.teizen.client.compat.Ui.clamp(dy, -max, max));
+        mc.player.setXRot(dev.teizen.client.compat.Ui.clamp(mc.player.getXRot() + dev.teizen.client.compat.Ui.clamp(dp, -max, max), -90, 90));
     }
 
     // ------------------------------------------------------------ Beute festlegen (nur eigene Welt)

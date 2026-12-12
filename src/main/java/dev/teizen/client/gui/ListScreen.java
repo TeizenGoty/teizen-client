@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /** Einfaches Teizen-Fenster mit einer Liste (Bild + Text), scrollbar – für Verlust-Liste, Amboss-Planer, Bot-Statistik … */
-public final class ListScreen extends Screen {
+public final class ListScreen extends TeizenScreen {
     /** Eine Zeile: Bild (oder leer) und Text; header = Überschrift. */
     public record Line(ItemStack icon, String text, boolean header) {
         public static Line of(ItemStack i, String t) { return new Line(i, t, false); }

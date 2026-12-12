@@ -57,10 +57,10 @@ public final class EnchantPreview extends Module {
     public static void register() {
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             if (!(screen instanceof EnchantmentScreen es)) return;
-            ScreenEvents.afterExtract(screen).register((s, g, mx, my, delta) -> {
+            ScreenEvents.afterExtract(screen).register(dev.teizen.client.gui.AfterDraw.of((s, g, mx, my, delta) -> {
                 EnchantPreview ep = TeizenClient.modules().get(EnchantPreview.class);
                 if (ep != null && ep.isEnabled()) ep.draw(es, g);
-            });
+            }));
         });
         // die Antwort auf "/data get entity @s XpSeed" holt ServerQuery (und versteckt sie im Chat)
     }

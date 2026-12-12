@@ -141,7 +141,7 @@ public final class MuellWeg extends Module {
     public static void register() {
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             if (!(screen instanceof AbstractContainerScreen<?> cs)) return;
-            net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register((sc, g, mx, my, d) -> {
+            net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register(dev.teizen.client.gui.AfterDraw.of((sc, g, mx, my, d) -> {
                 MuellWeg mw = dev.teizen.client.TeizenClient.modules().get(MuellWeg.class);
                 if (mw == null || !mw.isEnabled()) return;
                 Object l = field(cs, "leftPos"), t = field(cs, "topPos");
@@ -155,7 +155,7 @@ public final class MuellWeg extends Module {
                     g.fill(x + 15, y, x + 16, y + 16, 0xFFF59E0B);
                     g.fill(x + 11, y + 1, x + 15, y + 5, 0xFFF59E0B); // kleines Schloss-Eck
                 }
-            });
+            }));
         });
     }
 }

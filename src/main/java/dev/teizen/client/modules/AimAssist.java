@@ -155,7 +155,7 @@ public final class AimAssist extends Module {
             time = sol[1];
         }
         float yaw = (float) (Mth.atan2(at.z - eye.z, at.x - eye.x) * Mth.RAD_TO_DEG) - 90f;
-        return new float[]{Mth.wrapDegrees(yaw), (float) Mth.clamp(-sol[0], -90, 90)};
+        return new float[]{Mth.wrapDegrees(yaw), (float) dev.teizen.client.compat.Ui.clamp(-sol[0], -90, 90)};
     }
 
     private float[] want(LivingEntity t, float partial) {
@@ -266,7 +266,7 @@ public final class AimAssist extends Module {
         float dYaw = (float) (Mth.wrapDegrees(want[0] - yaw) * frac);
         float dPitch = (vertical.on() || w != null) ? (float) ((want[1] - pitch) * frac) : 0f;
         mc.player.setYRot(yaw + dYaw);
-        mc.player.setXRot(Mth.clamp(pitch + dPitch, -90f, 90f));
+        mc.player.setXRot(dev.teizen.client.compat.Ui.clamp(pitch + dPitch, -90f, 90f));
         mc.player.yRotO += dYaw;
         mc.player.xRotO += dPitch;
     }

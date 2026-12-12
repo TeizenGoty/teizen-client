@@ -868,7 +868,7 @@ public final class AutoMine extends Module {
         double step = Math.min(dist * ease, turnSpeed.num() * dt);
         step = Math.max(step, Math.min(dist, 12 * dt));
         float ny = (float) (yaw + dy / dist * step);
-        float np = (float) net.minecraft.util.Mth.clamp(pitch + dp / dist * step, -90, 90);
+        float np = (float) dev.teizen.client.compat.Ui.clamp(pitch + dp / dist * step, -90, 90);
         mc.player.setYRot(ny);
         mc.player.setXRot(np);
         mc.player.yRotO += ny - yaw;

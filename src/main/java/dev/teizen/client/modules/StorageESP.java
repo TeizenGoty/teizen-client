@@ -75,7 +75,7 @@ public final class StorageESP extends Module {
     static int shulkerColor(Block b) {
         if (b instanceof ShulkerBoxBlock sb) {
             DyeColor c = sb.getColor();
-            if (c != null) return 0xFF000000 | c.getTextColor();
+            if (c != null) return 0xFF000000 | dev.teizen.client.compat.Ui.dyeColor(c);
         }
         return 0xFFFF6EC7;
     }

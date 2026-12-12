@@ -20,7 +20,7 @@ public final class Rot {
         double h = Math.sqrt(dx * dx + dz * dz);
         float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90f;
         float pitch = (float) -(Mth.atan2(dy, h) * Mth.RAD_TO_DEG);
-        return new float[]{Mth.wrapDegrees(yaw), Mth.clamp(pitch, -90f, 90f)};
+        return new float[]{Mth.wrapDegrees(yaw), dev.teizen.client.compat.Ui.clamp(pitch, -90f, 90f)};
     }
 
     /** Schickt eine Blickrichtung an den Server, ohne die Kamera zu bewegen. */

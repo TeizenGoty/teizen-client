@@ -42,7 +42,7 @@ public final class QuickMenu extends Module {
     public void setEnabled(boolean on) { if (on) toggle(); }
 
     /** Das Rad. */
-    public static final class Wheel extends Screen {
+    public static final class Wheel extends dev.teizen.client.gui.TeizenScreen {
         private final QuickMenu owner;
         private final List<Module> list;
         private int hovered = -1;

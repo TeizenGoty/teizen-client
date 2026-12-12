@@ -11,7 +11,7 @@ import net.minecraft.network.chat.Component;
 import java.util.Map;
 
 /** HUD verschieben: Teile mit der linken Maustaste ziehen, Rechtsklick = zurück an den Standard-Platz. */
-public final class HudEditorScreen extends Screen {
+public final class HudEditorScreen extends TeizenScreen {
     private static final int BTN_W = 90, BTN_H = 16;
 
     private final Screen parent;

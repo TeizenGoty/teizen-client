@@ -23,7 +23,7 @@ import java.util.Locale;
  * Schematic-Fenster: alle Schematics durchsuchen, per Link herunterladen und mit einem Klick bauen
  * (Hologramm + AutoBuild) oder sofort einfügen (mit OP). Öffnen mit ///schematics.
  */
-public final class SchematicsScreen extends Screen {
+public final class SchematicsScreen extends TeizenScreen {
     /** Texteingabe für dieses Menü eingeschaltet (26.3 braucht das, siehe TextFocus). */
     private boolean textOn;
 

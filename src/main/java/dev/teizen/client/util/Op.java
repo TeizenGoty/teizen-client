@@ -26,7 +26,8 @@ public final class Op {
         var c = mc.getConnection();
         if (c == null) return false;
         try {
-            return c.getCommands().getRoot().getChild(command) != null;
+            var d = dev.teizen.client.compat.Ui.commands(c);
+            return d != null && d.getRoot().getChild(command) != null;
         } catch (Throwable t) {
             return false;
         }

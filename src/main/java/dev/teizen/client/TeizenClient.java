@@ -29,7 +29,7 @@ public final class TeizenClient implements ClientModInitializer {
     /** Taste fürs Menü (Standard: rechte Shift-Taste). */
     public static int menuKey = K.RIGHT_SHIFT;
     /** Build-Kennung (steht oben links im Menü) – so sieht man, welche Jar läuft. */
-    public static final String BUILD = "12.12-B";
+    public static final String BUILD = "12.12-C";
 
     private final Map<Integer, Boolean> wasDown = new HashMap<>();
     private boolean greeted;
@@ -97,7 +97,7 @@ public final class TeizenClient implements ClientModInitializer {
         // Antworten auf /data-Abfragen (PlayerFinder, Radar, PotionHUD, EnchantPreview) lesen und verstecken
         dev.teizen.client.util.ServerQuery.register();
 
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("teizenclient", "hud"), Hud::render);
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("teizenclient", "hud"), new dev.teizen.client.gui.HudEl());
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> {
             Config.save();

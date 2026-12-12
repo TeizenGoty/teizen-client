@@ -27,7 +27,7 @@ import java.util.List;
  * Übersicht ALLER Verzauberungen nach Rüstung/Werkzeug/Waffe – immer nur bis zur echten höchsten Stufe, mit der
  * Preisspanne, die ein Bibliothekar dafür verlangen kann.
  */
-public final class TradeScreen extends Screen {
+public final class TradeScreen extends TeizenScreen {
     private final MerchantScreen parent;
     /** Gewählter Reiter: -1 = dieser Villager, -2 = alle Verzauberungen, sonst Index in SLOTS. */
     private int tab = -1;

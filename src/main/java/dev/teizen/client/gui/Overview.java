@@ -26,7 +26,7 @@ import java.util.List;
  * Linksklick = an/aus · Rechtsklick = Einstellungen direkt hier aufklappen · Mitte/Shift = Favorit.
  * Lupe oben: einfach lostippen. Roter Knopf: alles aus.
  */
-public final class Overview extends Screen {
+public final class Overview extends TeizenScreen {
     /** Texteingabe für dieses Menü eingeschaltet (26.3 braucht das, siehe TextFocus). */
     private boolean textOn;
 

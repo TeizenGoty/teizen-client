@@ -69,7 +69,7 @@ public final class InventoryWalk extends Module {
             if (keyDown.test(dev.teizen.client.compat.K.DOWN)) dp += sp;
             if (dy != 0 || dp != 0) {
                 mc.player.setYRot(mc.player.getYRot() + dy);
-                mc.player.setXRot(Mth.clamp(mc.player.getXRot() + dp, -90f, 90f));
+                mc.player.setXRot(dev.teizen.client.compat.Ui.clamp(mc.player.getXRot() + dp, -90f, 90f));
             }
         }
     }

@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Texturpakete: Liste aus dem resourcepacks-Ordner, ein Klick = an/aus. */
-public final class TexturePackScreen extends Screen {
+public final class TexturePackScreen extends TeizenScreen {
     private final Screen parent;
     private List<String> packs = new ArrayList<>();
     private int scroll;

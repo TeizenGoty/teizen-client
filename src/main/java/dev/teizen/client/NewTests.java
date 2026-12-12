@@ -810,7 +810,7 @@ final class NewTests {
                 mc.gui.setScreen(gui);
                 Module ka = TeizenClient.modules().byName("killaura");
                 gui.clickSetting(ka, ka.setting("reichweite"), 0);
-                gui.keyPressed(new net.minecraft.client.input.KeyEvent(dev.teizen.client.compat.K.DELETE, 0, 0));
+                gui.keyPressed(dev.teizen.client.compat.Ui.key(dev.teizen.client.compat.K.DELETE, 0, 0));
                 for (char c : "5.5".toCharArray()) gui.charTyped(new net.minecraft.client.input.CharacterEvent(c));
                 next();
             }
@@ -824,15 +824,15 @@ final class NewTests {
                 if (!(mc.gui.screen() instanceof ClickGui gui)) { result("Menü Zahl eingeben: FEHLER (Menü nicht offen)"); next(); return; }
                 Module ka = TeizenClient.modules().byName("killaura");
                 boolean editing = gui.isEditing();
-                gui.keyPressed(new net.minecraft.client.input.KeyEvent(dev.teizen.client.compat.K.ENTER, 0, 0));
+                gui.keyPressed(dev.teizen.client.compat.Ui.key(dev.teizen.client.compat.K.ENTER, 0, 0));
                 double v1 = ka.setting("reichweite").num();
                 // ungültige Zahl: bleibt offen, Esc bricht ab, Wert bleibt
                 gui.clickSetting(ka, ka.setting("reichweite"), 0);
-                gui.keyPressed(new net.minecraft.client.input.KeyEvent(dev.teizen.client.compat.K.DELETE, 0, 0));
+                gui.keyPressed(dev.teizen.client.compat.Ui.key(dev.teizen.client.compat.K.DELETE, 0, 0));
                 for (char c : "99".toCharArray()) gui.charTyped(new net.minecraft.client.input.CharacterEvent(c));
-                gui.keyPressed(new net.minecraft.client.input.KeyEvent(dev.teizen.client.compat.K.ENTER, 0, 0));
+                gui.keyPressed(dev.teizen.client.compat.Ui.key(dev.teizen.client.compat.K.ENTER, 0, 0));
                 boolean stillOpen = gui.isEditing();
-                gui.keyPressed(new net.minecraft.client.input.KeyEvent(dev.teizen.client.compat.K.ESCAPE, 0, 0));
+                gui.keyPressed(dev.teizen.client.compat.Ui.key(dev.teizen.client.compat.K.ESCAPE, 0, 0));
                 double v2 = ka.setting("reichweite").num();
                 boolean menuStillOpen = mc.gui.screen() instanceof ClickGui;
                 result("Menü Zahl eingeben: Eingabe offen=" + yes(editing) + ", 5.5 übernommen=" + f(v1) + ", 99 abgelehnt=" + yes(stillOpen)
@@ -1212,9 +1212,9 @@ final class NewTests {
                     log("XRay-Erze nach Klicks: " + x.ores.str());
                     // Zahl direkt in der Übersicht eintippen
                     ov.clickSetting(x.setting("radius"), 0);
-                    ov.keyPressed(new net.minecraft.client.input.KeyEvent(dev.teizen.client.compat.K.DELETE, 0, 0));
+                    ov.keyPressed(dev.teizen.client.compat.Ui.key(dev.teizen.client.compat.K.DELETE, 0, 0));
                     ov.charTyped(new net.minecraft.client.input.CharacterEvent('7'));
-                    ov.keyPressed(new net.minecraft.client.input.KeyEvent(dev.teizen.client.compat.K.ENTER, 0, 0));
+                    ov.keyPressed(dev.teizen.client.compat.Ui.key(dev.teizen.client.compat.K.ENTER, 0, 0));
                 }
                 boolean typed = x.setting("radius").integer() == 7;
                 result("Rechtsklick in der Übersicht klappt die Einstellungen direkt dort auf=" + yes(inline) + " (gleicher Bildschirm=" + yes(ov != null)
@@ -1223,17 +1223,17 @@ final class NewTests {
                 x.ores.setText(XRay.DEFAULT_ORES);
                 x.setting("radius").setNumber(4);
                 // Menü-Taste in der Übersicht -> großes Menü
-                if (mc.gui.screen() != null) mc.gui.screen().keyPressed(new net.minecraft.client.input.KeyEvent(TeizenClient.menuKey, 0, 0));
+                if (mc.gui.screen() != null) mc.gui.screen().keyPressed(dev.teizen.client.compat.Ui.key(TeizenClient.menuKey, 0, 0));
                 next();
             }
             case 138 -> {
                 if (!after(5)) return;
                 flag1 = mc.gui.screen() instanceof ClickGui;
                 int ovKey = net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.getBoundKeyOf(dev.teizen.client.core.KeyBinds.overview()).getValue();
-                if (mc.gui.screen() != null) mc.gui.screen().keyPressed(new net.minecraft.client.input.KeyEvent(ovKey, 0, 0));
+                if (mc.gui.screen() != null) mc.gui.screen().keyPressed(dev.teizen.client.compat.Ui.key(ovKey, 0, 0));
                 flag2 = mc.gui.screen() == null; // Taste O schließt das Menü jetzt (O öffnet dasselbe neue Menü)
                 mc.gui.setScreen(new Overview());
-                if (mc.gui.screen() != null) mc.gui.screen().keyPressed(new net.minecraft.client.input.KeyEvent(TeizenClient.menuKey, 0, 0));
+                if (mc.gui.screen() != null) mc.gui.screen().keyPressed(dev.teizen.client.compat.Ui.key(TeizenClient.menuKey, 0, 0));
                 boolean back = mc.gui.screen() instanceof ClickGui;
                 result("Tasten zwischen den Menüs: Menü-Taste -> großes Menü=" + yes(flag1) + ", Übersichts-Taste im Menü -> schließt=" + yes(flag2)
                         + ", Menü-Taste in der Übersicht -> großes Menü=" + yes(back) + " " + ok(flag1 && flag2 && back));

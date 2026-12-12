@@ -30,13 +30,13 @@ public final class AutoReconnect extends Module {
     public static void register() {
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             if (!(screen instanceof DisconnectedScreen)) return;
-            ScreenEvents.afterExtract(screen).register((s, g, mx, my, delta) -> {
+            ScreenEvents.afterExtract(screen).register(dev.teizen.client.gui.AfterDraw.of((s, g, mx, my, delta) -> {
                 AutoReconnect ar = TeizenClient.modules().get(AutoReconnect.class);
                 if (ar == null || !ar.isEnabled() || last == null) return;
                 String t = ar.statusText();
                 if (t == null) return;
                 g.centeredText(client.font, t, s.width / 2, 10, 0xFFFFFFFF);
-            });
+            }));
         });
     }
 

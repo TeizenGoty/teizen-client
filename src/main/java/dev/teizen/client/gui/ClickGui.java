@@ -26,7 +26,7 @@ import java.util.List;
  * Stern = Favorit · Tasten-Feld = Taste festlegen (Rechtsklick = löschen). Suche: erst ins Feld klicken.
  * Jeder Klick macht ein Geräusch (links unten wählbar).
  */
-public final class ClickGui extends Screen {
+public final class ClickGui extends TeizenScreen {
     private static final int TEXT = 0xFFF4F4F8, SOFT = 0xFFD2D2DE, MUTED = 0xFFA3A3B5, DIM = 0xFF7C7C8E,
             SURF = 0x16FFFFFF, SURF_H = 0x2CFFFFFF,
             FAV = 0xFFFBBF24, PANIC = 0xFFDC2626, PANIC_H = 0xFFEF4444, EDGE = 0x34FFFFFF,
