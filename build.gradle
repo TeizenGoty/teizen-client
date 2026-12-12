@@ -49,9 +49,11 @@ dependencies {
 
 processResources {
     def v = project.version
-    def mcdep = universal ? ">=26.2- <26.4-" : "~${project.minecraft_version}"
+    def mcdep = universal ? ">=26.2- <26.5-" : "~${project.minecraft_version}"
+    // alle SeedCrackerX-Jars, die es gibt (26.2, 26.3, 26.4 ...) – Fabric lädt nur die passende
+    def scxAll = fileTree('libs') { include 'seedcrackerx-26.*.jar' }.files.collect { it.name }.sort()
     def jars = universal
-            ? '[{ "file": "META-INF/jars/seedcrackerx-26.2.jar" }, { "file": "META-INF/jars/seedcrackerx-26.3.jar" }]'
+            ? '[' + scxAll.collect { '{ "file": "META-INF/jars/' + it + '" }' }.join(', ') + ']'
             : '[{ "file": "META-INF/jars/seedcrackerx-' + project.minecraft_version + '.jar" }]'
     inputs.property "version", v
     inputs.property "mcdep", mcdep
@@ -62,8 +64,7 @@ processResources {
 // SeedCrackerX in die Jar packen (Fabric lädt Jars aus META-INF/jars automatisch mit)
 tasks.named('jar') {
     if (universal) {
-        from('libs/seedcrackerx-26.2.jar') { into 'META-INF/jars' }
-        from('libs/seedcrackerx-26.3.jar') { into 'META-INF/jars' }
+        from(fileTree('libs') { include 'seedcrackerx-26.*.jar' }) { into 'META-INF/jars' }
         // die 26.3-Klassen (Versions-Code + Mixin) aus dem 26.3-Durchlauf
         from(v263Classes) { include 'dev/teizen/client/compat/v263/**', 'dev/teizen/client/mixin/v263/**' }
     } else {

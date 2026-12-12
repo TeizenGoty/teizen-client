@@ -4,12 +4,17 @@ package dev.teizen.client.compat;
 public final class Mc {
     private Mc() {}
 
-    /** "26.3" wenn Minecraft 26.3 läuft, sonst "26.2". */
+    /** Code-Familie: "26.3" für 26.3 und neuer (26.4 nutzt denselben Versions-Code), sonst "26.2". */
     public static String running() {
+        String v = exact();
+        return v.startsWith("26.2") ? "26.2" : "26.3";
+    }
+
+    /** Genaue Minecraft-Version, z.B. "26.4" oder "26.4.1". */
+    public static String exact() {
         try {
-            String v = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("minecraft")
+            return net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("minecraft")
                     .map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("26.2");
-            return v.startsWith("26.3") ? "26.3" : "26.2";
         } catch (Throwable t) {
             return "26.2";
         }
