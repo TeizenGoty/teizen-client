@@ -793,9 +793,9 @@ final class Round13Tests {
                     var root = dev.teizen.client.core.Config.toJson();
                     var fn = root.getAsJsonObject("funktionen");
                     for (var en : fn.entrySet()) {
-                        var o = en.getValue().getAsJsonObject();
-                        if (en.getKey().equals("NoClip") || !o.has("einstellungen")) continue;
-                        var st = o.getAsJsonObject("einstellungen");
+                        var fo = en.getValue().getAsJsonObject();
+                        if (en.getKey().equals("NoClip") || !fo.has("einstellungen")) continue;
+                        var st = fo.getAsJsonObject("einstellungen");
                         for (var se : st.entrySet()) if (se.getValue().isJsonPrimitive() && se.getValue().getAsJsonPrimitive().isNumber()) { st.addProperty(se.getKey(), "kaputt"); broken = true; break; }
                         if (broken) break;
                     }

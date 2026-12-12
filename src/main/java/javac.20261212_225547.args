@@ -1,0 +1,6 @@
+-d
+/tmp/jc
+-proc:none
+dev/teizen/client/core/Config.java
+dev/teizen/client/core/KeyBinds.java
+dev/teizen/client/Round13Tests.java
