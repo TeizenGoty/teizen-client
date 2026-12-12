@@ -1,0 +1,298 @@
+===== 26.3-Klassen
+Fetching distribution.
+Downloading https://services.gradle.org/distributions/gradle-9.9.4-bin.zip
+............10%.............20%.............30%.............40%.............50%.............60%.............70%.............80%............90%.............100%
+
+Welcome to Gradle 9.9.4!
+
+Here are the highlights of this release:
+ - Performance improvements for Kotlin DSL compilation
+ - Test filtering for non-method JUnit Platform tests
+ - Wrapper settings preserved on upgrade
+ - Predefined groups in the Problems API
+
+For more details see https://docs.gradle.org/9.9.4/release-notes.html
+
+Starting a Gradle Daemon (subsequent builds will be faster)
+
+> Configure project :
+Fabric Loom: 1.20.2
+Failed to parse fabric.mod.json: /home/runner/work/teizen-client/teizen-client/src/main/resources/fabric.mod.json
+
+> Task :compileJava
+Note: /home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/util/OreSimEngine.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: /home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/compat/SeedMapCompat.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797114798711.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/teizen-client/teizen-client/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 29s
+1 actionable task: 1 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html
+EXIT 26.3=0
+===== Prüfung 26.4
+EXIT 26.4=1
+Failed to parse fabric.mod.json: /home/runner/work/teizen-client/teizen-client/src/main/resources/fabric.mod.json
+
+> Task :compileJava
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/Round13Tests.java:1169: error: constructor KeyEvent in record KeyEvent cannot be applied to given types;
+                gui.rows().keyPressed(new net.minecraft.client.input.KeyEvent(dev.teizen.client.compat.K.TAB, 0, 0));
+                                      ^
+  required: int,int,int,boolean
+--
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/gui/ClickGui.java:235: error: method does not override or implement a method from a supertype
+    @Override
+    ^
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/gui/ClickGui.java:238: error: method extractBackground in class Screen cannot be applied to given types;
+        if (d != null && d.hintergrund.is("verschwommen")) { super.extractBackground(g, mx, my, partial); blurred++; }
+                                                                  ^
+  required: GuiGraphicsExtractor
+--
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/gui/ClickGui.java:286: error: method does not override or implement a method from a supertype
+    @Override
+    ^
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/gui/SchematicsScreen.java:88: error: method does not override or implement a method from a supertype
+    @Override
+    ^
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/gui/TradeScreen.java:122: error: method does not override or implement a method from a supertype
+    @Override
+    ^
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/gui/SuggestScreen.java:39: error: method does not override or implement a method from a supertype
+    @Override
+    ^
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/gui/Overview.java:264: error: method does not override or implement a method from a supertype
+    @Override
+    ^
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/gui/TexturePackScreen.java:37: error: method does not override or implement a method from a supertype
+    @Override
+    ^
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/gui/HudEditorScreen.java:49: error: method does not override or implement a method from a supertype
+    @Override
+    ^
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/gui/HudEditorScreen.java:54: error: method does not override or implement a method from a supertype
+    @Override
+    ^
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/gui/LockedScreen.java:25: error: method does not override or implement a method from a supertype
+    @Override
+    ^
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/gui/VillagerListScreen.java:105: error: method does not override or implement a method from a supertype
+    @Override
+    ^
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/gui/ListScreen.java:43: error: method does not override or implement a method from a supertype
+    @Override
+    ^
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/gui/SettingsScreen.java:97: error: method does not override or implement a method from a supertype
+    @Override
+    ^
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/core/CommandSuggestions.java:355: error: cannot find symbol
+            CommandDispatcher<net.minecraft.commands.SharedSuggestionProvider> disp =
+                                                    ^
+  symbol:   class SharedSuggestionProvider
+--
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/core/CommandSuggestions.java:356: error: cannot find symbol
+                    (CommandDispatcher<net.minecraft.commands.SharedSuggestionProvider>) (Object) con.getCommands();
+                                                             ^
+  symbol:   class SharedSuggestionProvider
+--
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/core/CommandSuggestions.java:356: error: cannot find symbol
+                    (CommandDispatcher<net.minecraft.commands.SharedSuggestionProvider>) (Object) con.getCommands();
+                                                                                                     ^
+  symbol:   method getCommands()
+--
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/TeizenClient.java:100: error: incompatible types: invalid method reference
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("teizenclient", "hud"), Hud::render);
+                                                                                           ^
+    method render in class Hud cannot be applied to given types
+--
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/NewTests.java:813: error: constructor KeyEvent in record KeyEvent cannot be applied to given types;
+                gui.keyPressed(new net.minecraft.client.input.KeyEvent(dev.teizen.client.compat.K.DELETE, 0, 0));
+                               ^
+  required: int,int,int,boolean
+--
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/NewTests.java:827: error: constructor KeyEvent in record KeyEvent cannot be applied to given types;
+                gui.keyPressed(new net.minecraft.client.input.KeyEvent(dev.teizen.client.compat.K.ENTER, 0, 0));
+                               ^
+  required: int,int,int,boolean
+--
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/NewTests.java:831: error: constructor KeyEvent in record KeyEvent cannot be applied to given types;
+                gui.keyPressed(new net.minecraft.client.input.KeyEvent(dev.teizen.client.compat.K.DELETE, 0, 0));
+                               ^
+  required: int,int,int,boolean
+--
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/NewTests.java:833: error: constructor KeyEvent in record KeyEvent cannot be applied to given types;
+                gui.keyPressed(new net.minecraft.client.input.KeyEvent(dev.teizen.client.compat.K.ENTER, 0, 0));
+                               ^
+  required: int,int,int,boolean
+--
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/NewTests.java:835: error: constructor KeyEvent in record KeyEvent cannot be applied to given types;
+                gui.keyPressed(new net.minecraft.client.input.KeyEvent(dev.teizen.client.compat.K.ESCAPE, 0, 0));
+                               ^
+  required: int,int,int,boolean
+--
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/NewTests.java:1215: error: constructor KeyEvent in record KeyEvent cannot be applied to given types;
+                    ov.keyPressed(new net.minecraft.client.input.KeyEvent(dev.teizen.client.compat.K.DELETE, 0, 0));
+                                  ^
+  required: int,int,int,boolean
+--
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/NewTests.java:1217: error: constructor KeyEvent in record KeyEvent cannot be applied to given types;
+                    ov.keyPressed(new net.minecraft.client.input.KeyEvent(dev.teizen.client.compat.K.ENTER, 0, 0));
+                                  ^
+  required: int,int,int,boolean
+--
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/NewTests.java:1226: error: constructor KeyEvent in record KeyEvent cannot be applied to given types;
+                if (mc.gui.screen() != null) mc.gui.screen().keyPressed(new net.minecraft.client.input.KeyEvent(TeizenClient.menuKey, 0, 0));
+                                                                        ^
+  required: int,int,int,boolean
+--
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/NewTests.java:1233: error: constructor KeyEvent in record KeyEvent cannot be applied to given types;
+                if (mc.gui.screen() != null) mc.gui.screen().keyPressed(new net.minecraft.client.input.KeyEvent(ovKey, 0, 0));
+                                                                        ^
+  required: int,int,int,boolean
+--
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/NewTests.java:1236: error: constructor KeyEvent in record KeyEvent cannot be applied to given types;
+                if (mc.gui.screen() != null) mc.gui.screen().keyPressed(new net.minecraft.client.input.KeyEvent(TeizenClient.menuKey, 0, 0));
+                                                                        ^
+  required: int,int,int,boolean
+--
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/modules/AutoMine.java:871: error: cannot find symbol
+        float np = (float) net.minecraft.util.Mth.clamp(pitch + dp / dist * step, -90, 90);
+                                                 ^
+  symbol:   method clamp(double,int,int)
+--
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/modules/AutoReconnect.java:33: error: incompatible types: incompatible parameter types in lambda expression
+            ScreenEvents.afterExtract(screen).register((s, g, mx, my, delta) -> {
+                                                       ^
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/modules/MuellWeg.java:144: error: incompatible types: incompatible parameter types in lambda expression
+            net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register((sc, g, mx, my, d) -> {
+                                                                                                ^
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/modules/StorageESP.java:78: error: cannot find symbol
+            if (c != null) return 0xFF000000 | c.getTextColor();
+                                                ^
+  symbol:   method getTextColor()
+--
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/modules/AimAssist.java:158: error: cannot find symbol
+        return new float[]{Mth.wrapDegrees(yaw), (float) Mth.clamp(-sol[0], -90, 90)};
+                                                            ^
+  symbol:   method clamp(double,int,int)
+--
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/modules/AimAssist.java:269: error: cannot find symbol
+        mc.player.setXRot(Mth.clamp(pitch + dPitch, -90f, 90f));
+                             ^
+  symbol:   method clamp(float,float,float)
+--
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/modules/AutoBrush.java:278: error: cannot find symbol
+        mc.player.setYRot(mc.player.getYRot() + Mth.clamp(dy, -max, max));
+                                                   ^
+  symbol:   method clamp(float,float,float)
+--
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/modules/AutoBrush.java:279: error: cannot find symbol
+        mc.player.setXRot(Mth.clamp(mc.player.getXRot() + Mth.clamp(dp, -max, max), -90, 90));
+                                                             ^
+  symbol:   method clamp(float,float,float)
+--
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/modules/QuickMenu.java:62: error: method does not override or implement a method from a supertype
+        @Override
+        ^
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/modules/QuickMenu.java:90: error: method does not override or implement a method from a supertype
+        @Override
+        ^
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/modules/EnchantPreview.java:60: error: incompatible types: incompatible parameter types in lambda expression
+            ScreenEvents.afterExtract(screen).register((s, g, mx, my, delta) -> {
+                                                       ^
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/modules/InventoryWalk.java:72: error: cannot find symbol
+                mc.player.setXRot(Mth.clamp(mc.player.getXRot() + dp, -90f, 90f));
+                                     ^
+  symbol:   method clamp(float,float,float)
+--
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/util/Op.java:29: error: cannot find symbol
+            return c.getCommands().getRoot().getChild(command) != null;
+                    ^
+  symbol:   method getCommands()
+--
+/home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/util/Rot.java:23: error: cannot find symbol
+        return new float[]{Mth.wrapDegrees(yaw), Mth.clamp(pitch, -90f, 90f)};
+                                                    ^
+  symbol:   method clamp(float,float,float)
+--
+* What went wrong:
+Execution failed for task ':compileJava' (registered by plugin class 'org.gradle.api.plugins.JavaBasePlugin').
+> Compilation failed; see the compiler output below.
+  /home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/Round13Tests.java:1169: error: constructor KeyEvent in record KeyEvent cannot be applied to given types;
+                  gui.rows().keyPressed(new net.minecraft.client.input.KeyEvent(dev.teizen.client.compat.K.TAB, 0, 0));
+                                        ^
+    required: int,int,int,boolean
+--
+  /home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/gui/ClickGui.java:235: error: method does not override or implement a method from a supertype
+      @Override
+      ^
+  /home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/gui/ClickGui.java:238: error: method extractBackground in class Screen cannot be applied to given types;
+          if (d != null && d.hintergrund.is("verschwommen")) { super.extractBackground(g, mx, my, partial); blurred++; }
+                                                                    ^
+    required: GuiGraphicsExtractor
+--
+  /home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/gui/ClickGui.java:286: error: method does not override or implement a method from a supertype
+      @Override
+===== Jar (26.2 + 26.3 + 26.4)
+
+> Configure project :
+Fabric Loom: 1.20.2
+Failed to parse fabric.mod.json: /home/runner/work/teizen-client/teizen-client/src/main/resources/fabric.mod.json
+
+> Task :compileJava
+Note: /home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/util/OreSimEngine.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: /home/runner/work/teizen-client/teizen-client/src/main/java/dev/teizen/client/compat/SeedMapCompat.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+
+> Task :processResources
+> Task :classes
+> Task :processIncludeJars
+> Task :compileTestJava NO-SOURCE
+> Task :processTestResources NO-SOURCE
+> Task :testClasses UP-TO-DATE
+> Task :test NO-SOURCE
+> Task :validateAccessWidener NO-SOURCE
+> Task :check UP-TO-DATE
+> Task :jar
+> Task :teizenKeyProps
+> Task :assemble
+> Task :clientMitKeyJar
+> Task :build
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797114828518.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/teizen-client/teizen-client/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 5s
+6 actionable tasks: 6 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html
+EXIT=0
+JAR teizen-client-1.0.0.jar: key_required=false v263=1 v262=1 scx=2   9237032                     451 files
+JAR teizen-client-1.1.0.jar: key_required=true v263=1 v262=1 scx=2   9237031                     451 files
+{
+  "schemaVersion": 1,
+  "id": "teizenclient",
+  "version": "1.0.0",
+  "name": "Teizen Client",
+  "description": "Teizen Client – eigene Utility-Mod mit ///-Befehlen. Enthält SeedCrackerX (MIT, KaptainWutax & 19MisterX98).",
+  "authors": ["Teizen"],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/teizenclient/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.teizen.client.TeizenClient"],
+    "modmenu": ["dev.teizen.client.compat.ModMenuCompat"]
+  },
+  "mixins": ["teizenclient.mixins.json"],
+  "jars": [{ "file": "META-INF/jars/seedcrackerx-26.2.jar" }, { "file": "META-INF/jars/seedcrackerx-26.3.jar" }],
+  "depends": {
+    "fabricloader": ">=0.19.0",
+    "fabric-api": "*",
+    "minecraft": ">=26.2- <26.5-"
+  },
+  "suggests": {
+    "litematica": "*",
+    "modmenu": "*"
+  }
+}
