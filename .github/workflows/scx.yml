@@ -34,10 +34,10 @@ jobs:
           if [ "${{ matrix.patch }}" = "26.4" ]; then
             sed -i 's/^minecraft_version=.*/minecraft_version=26.4/; s/^loader_version=.*/loader_version=0.20.1/; s/^loom_version=.*/loom_version=1.18-SNAPSHOT/; s/^fabric_api_version=.*/fabric_api_version=0.169.3+26.4/; s/^modmenu_version=.*/modmenu_version=22.0.0-rc.1/; s/^cloth_config_version=.*/cloth_config_version=26.4.162/' gradle.properties
             sed -i 's/">=26.3 <26.4"/">=26.4 <26.5"/' src/main/resources/fabric.mod.json
-            grep -n "version" gradle.properties | head -12
+            grep -n "version" gradle.properties || true
           fi
           ./gradlew build --no-daemon > ../build-${{ matrix.mc }}.txt 2>&1; echo "EXIT=$?" >> ../build-${{ matrix.mc }}.txt
-          grep -E "error:|What went wrong|Could not" -A4 ../build-${{ matrix.mc }}.txt | head -80; tail -5 ../build-${{ matrix.mc }}.txt
+          grep -E "error:|What went wrong|Could not" -A4 ../build-${{ matrix.mc }}.txt | head -80 || true; tail -5 ../build-${{ matrix.mc }}.txt
           mkdir -p ../out
           J=$(ls build/libs/*.jar | grep -v -- '-sources' | grep -v -- '-dev' | head -1)
           cp "$J" ../out/seedcrackerx-${{ matrix.mc }}.jar
