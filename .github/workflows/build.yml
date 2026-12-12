@@ -35,7 +35,7 @@ jobs:
           echo "===== Prüfung 26.4" >> build-log.txt
           ./gradlew compileJava -Pminecraft_version=26.4 --stacktrace > build-264.txt 2>&1
           echo "EXIT 26.4=$?" >> build-log.txt
-          grep -E "error:|warning: \[removal\]" build-264.txt | head -150 >> build-log.txt
+          grep -E "error:|went wrong|Failed to|warning: \[removal\]" -A3 build-264.txt | head -200 >> build-log.txt
           rm -rf src/mc/26.4 build/classes
           echo "===== Jar (26.2 + 26.3 + 26.4)" >> build-log.txt
           ./gradlew build -Pv263Classes=/tmp/v263 --stacktrace >> build-log.txt 2>&1
