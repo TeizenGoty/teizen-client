@@ -117,6 +117,13 @@ public final class Config {
         }
     }
 
+    /** Fehler beim letzten Laden (dann wird vor dem Überschreiben eine Kopie gemacht). */
+    public static int loadErrors;
+
+    private static void part(Runnable r) {
+        try { r.run(); } catch (Throwable t) { loadErrors++; TeizenClient.LOG.warn("Config-Teil übersprungen: " + t); }
+    }
+
     public static void load() {
         if (DEFAULTS == null) { try { DEFAULTS = toJson(); } catch (Throwable t) { TeizenClient.LOG.warn("Standard merken", t); } }
         Path f = file();
@@ -125,9 +132,16 @@ public final class Config {
             JsonObject root = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), JsonObject.class);
             if (root == null) return;
             apply(root, false);
+            if (loadErrors > 0) backupBroken(f);
         } catch (Exception e) {
             TeizenClient.LOG.warn("Config konnte nicht geladen werden", e);
+            backupBroken(f);
         }
+    }
+
+    /** Datei, die nicht ganz geladen werden konnte, aufheben – bevor das nächste Speichern sie überschreibt. */
+    private static void backupBroken(Path f) {
+        try { Files.copy(f, f.resolveSibling("teizenclient-ladefehler.json"), java.nio.file.StandardCopyOption.REPLACE_EXISTING); } catch (Exception ignored) {}
     }
 
     /**
@@ -135,45 +149,85 @@ public final class Config {
      * erst beim Betreten einer Welt.
      */
     public static void apply(JsonObject root, boolean live) {
+        loadErrors = 0;
         try {
             boolean sameSystem = root.has("tastenSystem") && dev.teizen.client.compat.K.SYSTEM.equals(root.get("tastenSystem").getAsString());
-            if (sameSystem && root.has("menuTasteNativ")) { int mk = root.get("menuTasteNativ").getAsInt(); if (mk >= 0) TeizenClient.menuKey = mk; }
-            else if (root.has("menuTaste")) { int mk = dev.teizen.client.compat.K.fromGlfw(root.get("menuTaste").getAsInt()); if (mk >= 0) TeizenClient.menuKey = mk; }
-            if (root.has("opAusblenden")) ModuleManager.hideOp = root.get("opAusblenden").getAsBoolean();
-            if (root.has("hudGroesse")) dev.teizen.client.gui.Hud.scale = Math.max(0f, Math.min(2f, root.get("hudGroesse").getAsFloat()));
-            if (root.has("hudLetzte")) dev.teizen.client.gui.Hud.lastScale = Math.max(0.1f, Math.min(2f, root.get("hudLetzte").getAsFloat()));
-            if (root.has("merken")) Restore.enabled = root.get("merken").getAsBoolean();
-            if (root.has("seedProgressHud")) dev.teizen.client.core.Seed.showProgress = root.get("seedProgressHud").getAsBoolean();
-            if (root.has("menuFont")) dev.teizen.client.gui.MenuFont.enabled = root.get("menuFont").getAsBoolean();
-            if (root.has("toggleSound")) Module.sound = root.get("toggleSound").getAsBoolean();
-            if (root.has("toggleSoundName")) Module.soundName = root.get("toggleSoundName").getAsString();
-            dev.teizen.client.modules.NoClip.savedPrev = root.has("noclipPrev") ? root.get("noclipPrev").getAsString() : null;
-            if (root.has("seedAtlas") && root.get("seedAtlas").isJsonObject()) {
-                var sa = root.getAsJsonObject("seedAtlas");
-                dev.teizen.client.compat.SeedMapCompat.savedLayer = sa.has("layer") ? sa.get("layer").getAsBoolean() : null;
-                dev.teizen.client.compat.SeedMapCompat.savedStructures = sa.has("structures") ? sa.get("structures").getAsBoolean() : null;
-                dev.teizen.client.compat.SeedMapCompat.savedMarkers.clear();
-                if (sa.has("markers")) for (var e : sa.getAsJsonObject("markers").entrySet()) dev.teizen.client.compat.SeedMapCompat.savedMarkers.put(e.getKey(), e.getValue().getAsBoolean());
-                dev.teizen.client.compat.SeedMapCompat.savedOther.clear();
-                if (sa.has("other")) for (var e : sa.getAsJsonObject("other").entrySet()) {
-                    var pv = e.getValue().getAsJsonPrimitive();
-                    dev.teizen.client.compat.SeedMapCompat.savedOther.put(e.getKey(), pv.isBoolean() ? (Object) pv.getAsBoolean() : (Object) pv.getAsInt());
+            part(() -> {
+                if (sameSystem && root.has("menuTasteNativ")) { int mk = root.get("menuTasteNativ").getAsInt(); if (mk >= 0) TeizenClient.menuKey = mk; }
+                else if (root.has("menuTaste")) { int mk = dev.teizen.client.compat.K.fromGlfw(root.get("menuTaste").getAsInt()); if (mk >= 0) TeizenClient.menuKey = mk; }
+            });
+            part(() -> {
+                if (root.has("opAusblenden")) ModuleManager.hideOp = root.get("opAusblenden").getAsBoolean();
+            });
+            part(() -> {
+                if (root.has("hudGroesse")) dev.teizen.client.gui.Hud.scale = Math.max(0f, Math.min(2f, root.get("hudGroesse").getAsFloat()));
+            });
+            part(() -> {
+                if (root.has("hudLetzte")) dev.teizen.client.gui.Hud.lastScale = Math.max(0.1f, Math.min(2f, root.get("hudLetzte").getAsFloat()));
+            });
+            part(() -> {
+                if (root.has("merken")) Restore.enabled = root.get("merken").getAsBoolean();
+            });
+            part(() -> {
+                if (root.has("seedProgressHud")) dev.teizen.client.core.Seed.showProgress = root.get("seedProgressHud").getAsBoolean();
+            });
+            part(() -> {
+                if (root.has("menuFont")) dev.teizen.client.gui.MenuFont.enabled = root.get("menuFont").getAsBoolean();
+            });
+            part(() -> {
+                if (root.has("toggleSound")) Module.sound = root.get("toggleSound").getAsBoolean();
+            });
+            part(() -> {
+                if (root.has("toggleSoundName")) Module.soundName = root.get("toggleSoundName").getAsString();
+            });
+            part(() -> {
+                dev.teizen.client.modules.NoClip.savedPrev = root.has("noclipPrev") ? root.get("noclipPrev").getAsString() : null;
+            });
+            part(() -> {
+                if (root.has("seedAtlas") && root.get("seedAtlas").isJsonObject()) {
+                    var sa = root.getAsJsonObject("seedAtlas");
+                    dev.teizen.client.compat.SeedMapCompat.savedLayer = sa.has("layer") ? sa.get("layer").getAsBoolean() : null;
+                    dev.teizen.client.compat.SeedMapCompat.savedStructures = sa.has("structures") ? sa.get("structures").getAsBoolean() : null;
+                    dev.teizen.client.compat.SeedMapCompat.savedMarkers.clear();
+                    if (sa.has("markers")) for (var e : sa.getAsJsonObject("markers").entrySet()) dev.teizen.client.compat.SeedMapCompat.savedMarkers.put(e.getKey(), e.getValue().getAsBoolean());
+                    dev.teizen.client.compat.SeedMapCompat.savedOther.clear();
+                    if (sa.has("other")) for (var e : sa.getAsJsonObject("other").entrySet()) {
+                        var pv = e.getValue().getAsJsonPrimitive();
+                        dev.teizen.client.compat.SeedMapCompat.savedOther.put(e.getKey(), pv.isBoolean() ? (Object) pv.getAsBoolean() : (Object) pv.getAsInt());
+                    }
+            });
+            part(() -> {
                 }
-            }
-            if (root.has("menuKlick")) dev.teizen.client.gui.Clicks.current = Math.max(0, Math.min(dev.teizen.client.gui.Clicks.NAMES.length - 1, root.get("menuKlick").getAsInt()));
+            });
+            part(() -> {
+                if (root.has("menuKlick")) dev.teizen.client.gui.Clicks.current = Math.max(0, Math.min(dev.teizen.client.gui.Clicks.NAMES.length - 1, root.get("menuKlick").getAsInt()));
+            });
             // alter Standard "klick" (Minecraft-Knopf) -> einmalig auf den neuen Pop umstellen
-            if (!root.has("toggleSoundV2")) { if (Module.soundName.equals("klick")) Module.soundName = "teizen"; }
-            if (root.has("eigeneSeeds")) for (var e : root.getAsJsonObject("eigeneSeeds").entrySet()) dev.teizen.client.core.Seed.MANUAL.put(e.getKey(), e.getValue().getAsLong());
-            if (root.has("profile")) Profiles.fromJson(root.getAsJsonObject("profile"));
-            if (root.has("hudPositionen")) dev.teizen.client.gui.HudLayout.fromJson(root.getAsJsonObject("hudPositionen"));
-            if (root.has("panik") && root.get("panik").isJsonObject()) dev.teizen.client.modules.PanicButton.fromJson(root.getAsJsonObject("panik"));
-            if (root.has("freunde")) for (JsonElement e : root.getAsJsonArray("freunde")) Friends.add(e.getAsString());
+            part(() -> {
+                if (!root.has("toggleSoundV2")) { if (Module.soundName.equals("klick")) Module.soundName = "teizen"; }
+            });
+            part(() -> {
+                if (root.has("eigeneSeeds")) for (var e : root.getAsJsonObject("eigeneSeeds").entrySet()) dev.teizen.client.core.Seed.MANUAL.put(e.getKey(), e.getValue().getAsLong());
+            });
+            part(() -> {
+                if (root.has("profile")) Profiles.fromJson(root.getAsJsonObject("profile"));
+            });
+            part(() -> {
+                if (root.has("hudPositionen")) dev.teizen.client.gui.HudLayout.fromJson(root.getAsJsonObject("hudPositionen"));
+            });
+            part(() -> {
+                if (root.has("panik") && root.get("panik").isJsonObject()) dev.teizen.client.modules.PanicButton.fromJson(root.getAsJsonObject("panik"));
+            });
+            part(() -> {
+                if (root.has("freunde")) for (JsonElement e : root.getAsJsonArray("freunde")) Friends.add(e.getAsString());
+            });
             if (!root.has("funktionen")) return;
             JsonObject mods = root.getAsJsonObject("funktionen");
             SAVED_NAMES.addAll(mods.keySet());
             int version = root.has("version") ? root.get("version").getAsInt() : 1;
             for (Module m : TeizenClient.modules().all()) {
                 if (!mods.has(m.name)) continue;
+                try {
                 JsonObject o = mods.getAsJsonObject(m.name);
                 if (o.has("taste") || o.has("tasteNativ")) {
                     int k = sameSystem && o.has("tasteNativ") ? o.get("tasteNativ").getAsInt()
@@ -194,10 +248,16 @@ public final class Config {
                         if (version < 3 && e.getKey().equals("pfeilgroesse")) continue;
                         // NoClip einmalig auf "auto" (durch Wände): alte Dateien hatten "abbauen"/"fliegen" gespeichert
                         if (!root.has("noclipV2") && m instanceof dev.teizen.client.modules.NoClip && e.getKey().equals("modus")) continue;
-                        switch (s.type) {
-                            case NUMBER -> s.setNumber(set.get(e.getKey()).getAsDouble());
-                            case BOOL -> s.setBool(set.get(e.getKey()).getAsBoolean());
-                            default -> s.setText(set.get(e.getKey()).getAsString());
+                        try {
+                            switch (s.type) {
+                                case NUMBER -> s.setNumber(set.get(e.getKey()).getAsDouble());
+                                case BOOL -> s.setBool(set.get(e.getKey()).getAsBoolean());
+                                default -> s.setText(set.get(e.getKey()).getAsString());
+                            }
+                        } catch (Throwable t) {
+                            // alter Wert passt nicht mehr (Einstellung umgebaut): Standard behalten, Rest weiter laden
+                            loadErrors++;
+                            TeizenClient.LOG.warn("Einstellung " + m.name + "." + e.getKey() + " übersprungen: " + t);
                         }
                     }
                 }
@@ -205,6 +265,10 @@ public final class Config {
                 boolean an = o.has("an") && o.get("an").getAsBoolean();
                 if (live) { if (m.isEnabled() != an) m.setEnabled(an); }
                 else if (an) Restore.PENDING.add(m.name);
+                } catch (Throwable t) {
+                    loadErrors++;
+                    TeizenClient.LOG.warn("Funktion " + m.name + " nicht ganz geladen: " + t);
+                }
             }
         } catch (Exception e) {
             TeizenClient.LOG.warn("Config konnte nicht übernommen werden", e);

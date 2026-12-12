@@ -114,6 +114,10 @@ public final class KeyBinds {
             int b = bound(l.mapping);
             if (b == -1 || !taken.containsKey(b)) continue;
             String mod = l.mapping.getName().substring("key.teizenclient.module.".length());
+            // mit Strg/Shift/Alt (z.B. Strg+1) ist es keine Doppelbelegung
+            Module owner = null;
+            for (Module m : TeizenClient.modules().all()) if (m.name.toLowerCase(Locale.ROOT).equals(mod)) owner = m;
+            if (owner != null && owner.mods != 0) continue;
             l.mapping.setKey(InputConstants.UNKNOWN);
             l.set.accept(-1);
             lastBound.put(l.mapping, -1);
@@ -142,6 +146,15 @@ public final class KeyBinds {
                 String n = l.mapping.getName();
                 String mod = n.startsWith("key.teizenclient.module.") ? n.substring("key.teizenclient.module.".length()) : "";
                 int v = l.get.getAsInt();
+                // beim Start gilt die Teizen-Speicherung (options.txt kann manche Tasten nicht speichern -> wäre sonst weg)
+                int bb = bound(l.mapping);
+                if (bb != v && bb > -1000 && l.mapping != elytra) {
+                    l.mapping.setKey(v >= 0 ? dev.teizen.client.compat.V.KEYBOARD.getOrCreate(v) : InputConstants.UNKNOWN);
+                    lastBound.put(l.mapping, bound(l.mapping));
+                    lastValue.put(l.mapping, v);
+                    reset = true;
+                    continue;
+                }
                 if (Config.keepDefaultKey.contains(mod) && bound(l.mapping) < 0 && v >= 0) {
                     l.mapping.setKey(dev.teizen.client.compat.V.KEYBOARD.getOrCreate(v));
                     lastBound.put(l.mapping, v);

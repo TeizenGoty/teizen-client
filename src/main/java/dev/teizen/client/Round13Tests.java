@@ -785,6 +785,31 @@ final class Round13Tests {
                 int back = nc.key;
                 result("Taste gespeichert (" + dev.teizen.client.compat.K.SYSTEM + "): gesetzt=" + test + ", nach Laden=" + back + " " + ok(back == test));
                 SelfTest.log2("Taste-Speichern: system=" + dev.teizen.client.compat.K.SYSTEM + " gesetzt=" + test + " geladen=" + back);
+                // kaputter alter Wert in einer Funktion davor darf die Tasten danach nicht löschen
+                nc.key = test;
+                var cfgFile = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("teizenclient.json");
+                boolean broken = false; int back2 = -2; int errs = 0; boolean backup = false;
+                try {
+                    var root = dev.teizen.client.core.Config.toJson();
+                    var fn = root.getAsJsonObject("funktionen");
+                    for (var en : fn.entrySet()) {
+                        var o = en.getValue().getAsJsonObject();
+                        if (en.getKey().equals("NoClip") || !o.has("einstellungen")) continue;
+                        var st = o.getAsJsonObject("einstellungen");
+                        for (var se : st.entrySet()) if (se.getValue().isJsonPrimitive() && se.getValue().getAsJsonPrimitive().isNumber()) { st.addProperty(se.getKey(), "kaputt"); broken = true; break; }
+                        if (broken) break;
+                    }
+                    root.add("hudPositionen", new com.google.gson.JsonPrimitive("kaputt"));
+                    java.nio.file.Files.writeString(cfgFile, root.toString());
+                    java.nio.file.Files.deleteIfExists(cfgFile.resolveSibling("teizenclient-ladefehler.json"));
+                    nc.key = -1;
+                    dev.teizen.client.core.Config.load();
+                    back2 = nc.key;
+                    errs = dev.teizen.client.core.Config.loadErrors;
+                    backup = java.nio.file.Files.exists(cfgFile.resolveSibling("teizenclient-ladefehler.json"));
+                } catch (Exception ex) { SelfTest.log2("Kaputt-Test: " + ex); }
+                result("Tasten trotz kaputtem Wert geladen: kaputt gemacht=" + yes(broken) + ", Fehler übersprungen=" + errs + ", Taste=" + back2 + ", Sicherung=" + yes(backup)
+                        + " " + ok(broken && errs >= 2 && back2 == test && backup));
                 nc.key = old;
                 dev.teizen.client.core.Config.save();
                 next();
