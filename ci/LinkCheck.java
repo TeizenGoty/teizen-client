@@ -55,11 +55,36 @@ public class LinkCheck {
     static Boolean has(String owner, String key, boolean field, Set<String> seen) {
         if (owner == null || !seen.add(owner)) return false;
         Cls c = INDEX.get(owner);
-        if (c == null) return relevant(owner) ? false : null;
+        if (c == null) return relevant(owner) ? false : jdkHas(owner, key, field);
         if ((field ? c.fields : c.methods).contains(key)) return true;
-        Boolean r = has(c.sup, key, field, seen);
-        if (Boolean.TRUE.equals(r) || r == null) return r;
-        for (String i : c.itf) { Boolean ri = has(i, key, field, seen); if (Boolean.TRUE.equals(ri) || ri == null) return ri; }
+        if (Boolean.TRUE.equals(has(c.sup, key, field, seen))) return true;
+        for (String i : c.itf) if (Boolean.TRUE.equals(has(i, key, field, seen))) return true;
+        return false;
+    }
+
+    static String d(Class<?> t) {
+        if (t.isArray()) return "[" + d(t.getComponentType());
+        if (t == void.class) return "V"; if (t == int.class) return "I"; if (t == long.class) return "J"; if (t == boolean.class) return "Z";
+        if (t == float.class) return "F"; if (t == double.class) return "D"; if (t == byte.class) return "B"; if (t == char.class) return "C"; if (t == short.class) return "S";
+        return "L" + t.getName().replace('.', '/') + ";";
+    }
+
+    /** Java-Grundklasse (Object, Record, Enum ...): Mitglied per Reflection suchen. */
+    static boolean jdkHas(String owner, String key, boolean field) {
+        try {
+            for (Class<?> c = Class.forName(owner.replace('/', '.')); c != null; c = c.getSuperclass()) {
+                if (field) { for (var f : c.getDeclaredFields()) if ((f.getName() + ":" + d(f.getType())).equals(key)) return true; }
+                else {
+                    for (var m : c.getDeclaredMethods()) {
+                        StringBuilder b = new StringBuilder(m.getName()).append('(');
+                        for (Class<?> p : m.getParameterTypes()) b.append(d(p));
+                        if (key.equals(b.append(')').append(d(m.getReturnType())).toString())) return true;
+                    }
+                    if (key.startsWith("<init>")) return true;
+                }
+                for (Class<?> i : c.getInterfaces()) if (jdkHas(i.getName().replace('.', '/'), key, field)) return true;
+            }
+        } catch (Throwable t) { return true; } // unbekannt -> nicht melden
         return false;
     }
 
