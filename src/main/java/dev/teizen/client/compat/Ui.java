@@ -116,4 +116,20 @@ public final class Ui {
         }
         return 0xFFFFFF;
     }
+
+    // ------------------------------------------------------------ Sounds
+
+    /** Sound aus SoundEvents per Name (26.4: Feldtyp ist kein Holder.Reference mehr). */
+    public static net.minecraft.sounds.SoundEvent sound(String field) {
+        for (String f : new String[]{field, "UI_BUTTON_CLICK", "EXPERIENCE_ORB_PICKUP"}) {
+            try {
+                Object o = net.minecraft.sounds.SoundEvents.class.getField(f).get(null);
+                if (o instanceof net.minecraft.core.Holder<?> h) o = h.value();
+                if (o instanceof net.minecraft.sounds.SoundEvent e) return e;
+            } catch (Throwable ignored) {}
+        }
+        // letzter Ausweg: Sound direkt über seinen Namen
+        String id = "block.note_block." + field.replace("NOTE_BLOCK_", "").toLowerCase(java.util.Locale.ROOT);
+        return net.minecraft.sounds.SoundEvent.createVariableRangeEvent(net.minecraft.resources.Identifier.withDefaultNamespace(id));
+    }
 }

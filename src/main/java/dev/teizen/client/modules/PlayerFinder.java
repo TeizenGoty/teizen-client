@@ -80,7 +80,7 @@ public final class PlayerFinder extends Module {
             if (visual.on() && now > 40) {
                 double d = mc.player == null ? 0 : Math.sqrt(Math.pow(e.getValue().x() - mc.player.getX(), 2) + Math.pow(e.getValue().z() - mc.player.getZ(), 2));
                 dev.teizen.client.util.Chat.info("§e" + e.getValue().name() + " §7kommt in deine Sichtweite (" + Math.round(d) + " m).");
-                if (mc.player != null) mc.player.playSound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value(), 0.5f, 1.8f);
+                if (mc.player != null) mc.player.playSound(dev.teizen.client.compat.Ui.sound("NOTE_BLOCK_PLING"), 0.5f, 1.8f);
             }
         }
         // nicht mehr zu sehen -> kurz warten, ob er offline gegangen ist

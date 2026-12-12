@@ -27,7 +27,7 @@ public final class LowHealthWarning extends Module {
         boolean now = hp() <= hearts.num() * 2;
         if (now && !low) warnings++;
         low = now;
-        if (low && sound.on() && ticks++ % 40 == 0) mc.player.playSound(SoundEvents.NOTE_BLOCK_BASS.value(), 1f, 0.6f);
+        if (low && sound.on() && ticks++ % 40 == 0) mc.player.playSound(dev.teizen.client.compat.Ui.sound("NOTE_BLOCK_BASS"), 1f, 0.6f);
         if (!low) ticks = 0;
     }
 

@@ -56,7 +56,7 @@ public final class WerkzeugSchutz extends Module {
         if (!beep.on() || volume.num() <= 0) return;
         try {
             mc.getSoundManager().play(new net.minecraft.client.resources.sounds.SimpleSoundInstance(
-                    net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value().location(), net.minecraft.sounds.SoundSource.MASTER,
+                    dev.teizen.client.compat.Ui.sound("NOTE_BLOCK_PLING").location(), net.minecraft.sounds.SoundSource.MASTER,
                     (float) (volume.num() / 100.0), 1.6f, net.minecraft.util.RandomSource.create(), false, 0,
                     net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE, 0, 0, 0, true));
         } catch (Throwable ignored) {}

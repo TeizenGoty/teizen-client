@@ -60,7 +60,7 @@ public final class ChatTools extends Module {
         if (c.beep.on() && mc.player != null) {
             try {
                 mc.getSoundManager().play(new net.minecraft.client.resources.sounds.SimpleSoundInstance(
-                        net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value().location(), net.minecraft.sounds.SoundSource.MASTER, 0.8f, 1.4f,
+                        dev.teizen.client.compat.Ui.sound("NOTE_BLOCK_BELL").location(), net.minecraft.sounds.SoundSource.MASTER, 0.8f, 1.4f,
                         net.minecraft.util.RandomSource.create(), false, 0, net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE, 0, 0, 0, true));
             } catch (Throwable ignored) {}
         }

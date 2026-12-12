@@ -80,7 +80,7 @@ public final class AntiVanish extends Module {
             if (announced.add(w.name())) {
                 if (chat.on()) Chat.info("§c⚠ §f" + w.name() + "§7 " + (w.kind().equals("Zuschauer")
                         ? "schaut dir gerade zu (Zuschauer-Modus)." : "ist versteckt in deiner Nähe (nicht in der Tab-Liste)."));
-                if (sound.on()) mc.player.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 0.7f, 1.4f);
+                if (sound.on()) mc.player.playSound(dev.teizen.client.compat.Ui.sound("NOTE_BLOCK_PLING"), 0.7f, 1.4f);
             }
         }
         announced.retainAll(now.keySet());

@@ -130,7 +130,7 @@ public abstract class Module {
             if (rl != null) ev = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getValue(rl);
             if (ev == null && rl != null && rl.getNamespace().equals("teizenclient")) ev = net.minecraft.sounds.SoundEvent.createVariableRangeEvent(rl);
         } catch (Throwable ignored) {}
-        if (ev == null) ev = net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value(); // Rückfall
+        if (ev == null) ev = dev.teizen.client.compat.Ui.sound("NOTE_BLOCK_PLING"); // Rückfall
         // als Menü-Geräusch abspielen (hängt nicht an der Spieler-Position/Lautstärke "Spieler" – vorher oft stumm)
         try {
             // Kategorie "Gesamtlautstärke" (Master), relativ zur Kamera -> immer hörbar, egal welche Regler es gibt
