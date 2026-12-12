@@ -154,6 +154,8 @@ public final class ModuleManager {
         add(new LogoutSpots());
         add(new VerlustListe());
         add(new VillagerListe());
+        add(new AntiBlind());
+        add(new TridentImmer());
         add(new AmbossPlaner());
         add(new ElytraReichweite());
         add(new RaidHelfer());

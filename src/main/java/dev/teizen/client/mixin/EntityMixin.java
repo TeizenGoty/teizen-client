@@ -30,6 +30,12 @@ public abstract class EntityMixin {
         if (si != null && si.reveal((Entity) (Object) this)) cir.setReturnValue(false);
     }
 
+    /** TridentImmer: mit Sog-Trident in der Hand zählt man als "im Regen". */
+    @Inject(method = "isInWaterOrRain", at = @At("HEAD"), cancellable = true)
+    private void teizen$tridentRain(CallbackInfoReturnable<Boolean> cir) {
+        if (dev.teizen.client.modules.TridentImmer.fakeRain((Entity) (Object) this)) cir.setReturnValue(true);
+    }
+
     /** BoatNoclip: im Boot in der Wand nicht ersticken (eigene Welt). */
     @Inject(method = "isInWall", at = @At("HEAD"), cancellable = true)
     private void teizen$boatNoclipWall(CallbackInfoReturnable<Boolean> cir) {

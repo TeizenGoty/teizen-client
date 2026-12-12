@@ -145,3 +145,8 @@ def clientMitKey = tasks.register('clientMitKeyJar', Zip) {
 
 // Keys (an den Spielernamen gebunden) macht ci/make-key.py mit dem geheimen Schlüssel aus keys/
 tasks.named('build') { dependsOn clientMitKey }
+
+// CI: Klassenpfad ausgeben (für ci/LinkCheck.java – prüft, ob alle Aufrufe in einer anderen Version noch existieren)
+tasks.register('printCompileCp') {
+    doLast { println "CP=" + sourceSets.main.compileClasspath.asPath }
+}

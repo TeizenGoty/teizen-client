@@ -171,7 +171,7 @@ final class Round13Tests {
     private static void cmd(String c) { SelfTest.cmd2(c); }
     private static boolean after(int t) { return SelfTest.after2(t); }
     private static int local() { return SelfTest.local(); }
-    private static int vlFirst; private static boolean vlStarted;
+    private static int vlFirst; private static boolean vlStarted, abHad, tdNoRain, tdUsing; private static double tdY0;
     private static void next() { SelfTest.next2(); }
     private static void result(String r) { SelfTest.result(r); }
     private static void log(String s) { SelfTest.log2(s); }
@@ -1341,6 +1341,68 @@ final class Round13Tests {
                 SelfTest.shot2("102c-villager-markiert");
                 VillagerListe.select(null);
                 cmd("kill @e[type=minecraft:villager,distance=..16]");
+                SelfTest.jump(857);
+            }
+            // ------------------------------------------------ AntiBlind: Blindheit + Dunkelheit -> weg
+            case 857 -> {
+                if (!after(10)) return true;
+                cmd("effect give @s minecraft:blindness 60 0");
+                cmd("effect give @s minecraft:darkness 60 0");
+                cmd("effect give @s minecraft:nausea 60 0");
+                next();
+            }
+            case 858 -> {
+                if (!after(20)) return true;
+                boolean had = mc.player.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS) && mc.player.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS);
+                on(get(AntiBlind.class));
+                abHad = had;
+                next();
+            }
+            case 859 -> {
+                if (!after(10)) return true;
+                boolean gone = !mc.player.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS) && !mc.player.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS)
+                        && !mc.player.hasEffect(net.minecraft.world.effect.MobEffects.NAUSEA);
+                SelfTest.shot2("112-antiblind");
+                result("AntiBlind: Blindheit/Dunkelheit vorher da=" + yes(abHad) + ", mit AntiBlind weg=" + yes(gone) + " (entfernt " + get(AntiBlind.class).removed + "x) " + ok(abHad && gone));
+                off(get(AntiBlind.class));
+                cmd("effect clear @s");
+                next();
+            }
+            // ------------------------------------------------ TridentImmer: Sog-Trident ohne Regen/Wasser
+            case 860 -> {
+                if (!after(10)) return true;
+                cmd("weather clear");
+                BlockPos b = mc.player.blockPosition();
+                cmd("fill " + (b.getX() - 3) + " " + (b.getY() - 1) + " " + (b.getZ() - 3) + " " + (b.getX() + 3) + " " + (b.getY() - 1) + " " + (b.getZ() + 3) + " stone");
+                cmd("fill " + (b.getX() - 3) + " " + b.getY() + " " + (b.getZ() - 3) + " " + (b.getX() + 3) + " " + (b.getY() + 30) + " " + (b.getZ() + 3) + " air");
+                cmd("item replace entity @s weapon.mainhand with minecraft:trident[minecraft:enchantments={\"minecraft:riptide\":3}]");
+                cmd("tp @s " + (b.getX() + 0.5) + " " + b.getY() + " " + (b.getZ() + 0.5) + " 0 -90");
+                next();
+            }
+            case 861 -> {
+                if (!after(20)) return true;
+                tdY0 = mc.player.getY();
+                tdNoRain = !mc.level.isRaining() && !mc.player.isInWater();
+                on(get(TridentImmer.class));
+                mc.player.setXRot(-90f);
+                mc.options.keyUse.setDown(true); // gedrückt halten, sonst lässt Minecraft sofort los
+                mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+                next();
+            }
+            case 862 -> {
+                if (!after(15)) return true; // Trident lang genug laden
+                tdUsing = mc.player.isUsingItem();
+                mc.options.keyUse.setDown(false); // loslassen -> Minecraft wirft/schleudert
+                next();
+            }
+            case 863 -> {
+                if (!after(6)) return true;
+                double up = mc.player.getY() - tdY0;
+                SelfTest.shot2("113-trident-immer");
+                result("TridentImmer: kein Regen/Wasser=" + yes(tdNoRain) + ", Sog hochgeschleudert " + String.format(java.util.Locale.ROOT, "%.1f", up) + " Blöcke  (Regen vorgetäuscht "
+                        + get(TridentImmer.class).faked + "x, geladen=" + yes(tdUsing) + ") " + ok(tdNoRain && up > 3));
+                off(get(TridentImmer.class));
+                cmd("item replace entity @s weapon.mainhand with minecraft:air");
                 SelfTest.jump(819);
             }
             // ------------------------------------------------ Tastenkombi, Schnellmenü, Alle Bots stoppen, Zuletzt benutzt
