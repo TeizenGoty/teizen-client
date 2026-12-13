@@ -171,7 +171,7 @@ final class Round13Tests {
     private static void cmd(String c) { SelfTest.cmd2(c); }
     private static boolean after(int t) { return SelfTest.after2(t); }
     private static int local() { return SelfTest.local(); }
-    private static int vlFirst; private static boolean vlStarted, abHad, tdNoRain, tdUsing, kkButton, elCrashOff; private static BlockPos kkChest, elBase, groundBase; private static int elRun, elCrash; private static float elHp0, elDmgOff; private static double xfMs; private static boolean xfStoneHidden, xfOreShown, xpOn, gpAutoCareful, gpCareful, gpCritsOff; private static double gpReach0, gpReachSafe, gpKaSafe; private static String xpName = "-"; private static double tdY0;
+    private static int vlFirst; private static boolean vlStarted, abHad, tdNoRain, tdUsing, kkButton, elCrashOff; private static BlockPos kkChest, elBase, groundBase; private static int elRun, elCrash; private static float elHp0, elDmgOff; private static double xfMs; private static boolean acOff, acBlocked, acDetected; private static boolean xfStoneHidden, xfOreShown, xpOn, gpAutoCareful, gpCareful, gpCritsOff; private static double gpReach0, gpReachSafe, gpKaSafe; private static String xpName = "-"; private static double tdY0;
     private static void next() { SelfTest.next2(); }
 
     /** ElytraSchutz-Test: Schutz an/aus, volle Leben, in die Luft vor die Wand. */
@@ -1565,6 +1565,38 @@ final class Round13Tests {
                         + String.format(java.util.Locale.ROOT, "%.0f", xfMs) + " ms (ohne Texturen-Neuladen), aus = Stein wieder da=" + yes(stoneBack) + " "
                         + ok(xfStoneHidden && xfOreShown && stoneBack && xfMs < 500));
                 cmd("tp @s ~ ~12 ~");
+                next();
+            }
+            // ------------------------------------------------ AntiCheatSchutz: riskante Funktionen aus + gesperrt, danach zurück
+            case 882 -> {
+                if (!after(20)) return true;
+                AntiCheatSchutz a = get(AntiCheatSchutz.class);
+                on(a);
+                on(get(Fly.class));
+                on(get(Speed.class));
+                a.setting("erkennung").setText("immer");
+                a.checkNow();
+                next();
+            }
+            case 883 -> {
+                if (!after(10)) return true;
+                acOff = !get(Fly.class).isEnabled() && !get(Speed.class).isEnabled();
+                get(Fly.class).setEnabled(true); // muss gesperrt sein
+                acBlocked = !get(Fly.class).isEnabled();
+                acDetected = AntiCheatSchutz.detected;
+                AntiCheatSchutz a = get(AntiCheatSchutz.class);
+                a.setting("erkennung").setText("aus");
+                a.checkNow();
+                next();
+            }
+            case 884 -> {
+                if (!after(10)) return true;
+                boolean back = get(Fly.class).isEnabled() && get(Speed.class).isEnabled();
+                result("AntiCheatSchutz: erkannt=" + yes(acDetected) + ", Fly+Speed ausgeschaltet=" + yes(acOff) + ", Fly gesperrt=" + yes(acBlocked)
+                        + ", danach wieder an=" + yes(back) + " " + ok(acDetected && acOff && acBlocked && back));
+                off(get(Fly.class));
+                off(get(Speed.class));
+                get(AntiCheatSchutz.class).setting("erkennung").setText("auto");
                 SelfTest.jump(875);
                 return true;
             }

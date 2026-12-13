@@ -68,7 +68,9 @@ public final class UltimateXRayPack extends Module {
     }
 
     private void rebuild() {
-        if (mc.levelRenderer != null) mc.levelRenderer.resetLevelRenderData();
+        // alle Chunks neu bauen (Texturen bleiben, deshalb sofort)
+        if (mc.levelRenderer != null && mc.level != null)
+            mc.levelRenderer.invalidateCompiledGeometry(mc.level, mc.options, mc.gameRenderer.mainCamera(), mc.getBlockColors());
         rebuilds++;
     }
 

@@ -159,6 +159,7 @@ public final class ModuleManager {
         add(new ElytraSchutz());
         add(new KistenKnoepfe());
         add(new UltimateXRayPack());
+        add(new AntiCheatSchutz());
         add(new AmbossPlaner());
         add(new ElytraReichweite());
         add(new RaidHelfer());

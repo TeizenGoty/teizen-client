@@ -84,6 +84,10 @@ public abstract class Module {
         if (on == enabled) return;
         // Version mit Key-Pflicht ohne Key-Mod: nichts lässt sich einschalten (ausschalten geht immer)
         if (on && !Lock.ok()) { Lock.complain(); return; }
+        if (on && dev.teizen.client.modules.AntiCheatSchutz.blocks(this)) {
+            Chat.error(name + " ist auf diesem Server gesperrt – Anti-Cheat erkannt (" + dev.teizen.client.modules.AntiCheatSchutz.reason + "). Ändern: AntiCheatSchutz.");
+            return;
+        }
         enabled = on;
         try {
             if (on) onEnable(); else onDisable();

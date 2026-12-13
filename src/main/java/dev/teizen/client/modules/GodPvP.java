@@ -87,7 +87,8 @@ public final class GodPvP extends Module {
     /** Zurücksetzer vom Server (er teleportiert dich zurück) – Zeitpunkte in ms. */
     private static final java.util.ArrayDeque<Long> SETBACKS = new java.util.ArrayDeque<>();
     /** Schläge aus großer Reichweite, die nicht gezählt haben. */
-    private int ghostHits, farHits;
+    static int ghostHits;
+    private int farHits;
     private final java.util.Map<Setting, Object> saved = new java.util.LinkedHashMap<>();
     private boolean critsWereOn;
     private int checkTicks;
@@ -100,7 +101,7 @@ public final class GodPvP extends Module {
         synchronized (SETBACKS) { SETBACKS.add(now); while (!SETBACKS.isEmpty() && now - SETBACKS.peekFirst() > 15000) SETBACKS.pollFirst(); }
     }
 
-    private static int recentSetbacks() {
+    static int recentSetbacks() {
         long now = System.currentTimeMillis();
         synchronized (SETBACKS) { while (!SETBACKS.isEmpty() && now - SETBACKS.peekFirst() > 15000) SETBACKS.pollFirst(); return SETBACKS.size(); }
     }
@@ -117,17 +118,7 @@ public final class GodPvP extends Module {
         return "";
     }
 
-    private String detect() {
-        if (anticheat.is("aus")) return null;
-        if (anticheat.is("immer")) return "immer an";
-        if (mc.getSingleplayerServer() != null) return null; // eigene Welt: kein Anti-Cheat
-        String b = brand().toLowerCase(java.util.Locale.ROOT);
-        for (String k : new String[]{"paper", "spigot", "bukkit", "purpur", "folia", "pufferfish", "velocity", "bungee", "waterfall", "leaf", "canvas"})
-            if (b.contains(k)) return "Server läuft auf " + brand() + " (Plugins/Anti-Cheat üblich)";
-        if (recentSetbacks() >= 2) return "Server setzt dich zurück";
-        if (ghostHits >= 3) return "Treffer aus großer Reichweite zählen nicht";
-        return null;
-    }
+    private String detect() { return AntiCheatSchutz.detect(anticheat.str()); }
 
     /** Vorsichtig an/aus: sichere Werte setzen bzw. deine alten zurück. */
     private void careful(boolean on, String why) {
