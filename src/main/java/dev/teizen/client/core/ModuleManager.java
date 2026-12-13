@@ -158,6 +158,7 @@ public final class ModuleManager {
         add(new TridentImmer());
         add(new ElytraSchutz());
         add(new KistenKnoepfe());
+        add(new UltimateXRayPack());
         add(new AmbossPlaner());
         add(new ElytraReichweite());
         add(new RaidHelfer());

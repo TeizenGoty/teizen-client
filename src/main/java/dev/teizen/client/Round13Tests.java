@@ -171,7 +171,7 @@ final class Round13Tests {
     private static void cmd(String c) { SelfTest.cmd2(c); }
     private static boolean after(int t) { return SelfTest.after2(t); }
     private static int local() { return SelfTest.local(); }
-    private static int vlFirst; private static boolean vlStarted, abHad, tdNoRain, tdUsing, kkButton, elCrashOff; private static BlockPos kkChest, elBase, groundBase; private static int elRun, elCrash; private static float elHp0, elDmgOff; private static double tdY0;
+    private static int vlFirst; private static boolean vlStarted, abHad, tdNoRain, tdUsing, kkButton, elCrashOff; private static BlockPos kkChest, elBase, groundBase; private static int elRun, elCrash; private static float elHp0, elDmgOff; private static boolean xpOn; private static String xpName = "-"; private static double tdY0;
     private static void next() { SelfTest.next2(); }
 
     /** ElytraSchutz-Test: Schutz an/aus, volle Leben, in die Luft vor die Wand. */
@@ -1506,8 +1506,32 @@ final class Round13Tests {
                 cmd("item replace entity @s armor.chest with minecraft:air");
                 cmd("effect give @s minecraft:instant_health 1 10 true");
                 cmd(String.format(java.util.Locale.ROOT, "tp @s %.1f %d %.1f", elBase.getX() + 0.5, elBase.getY(), elBase.getZ() + 0.5));
-                SelfTest.jump(819);
+                SelfTest.jump(872);
                 return true;
+            }
+            // ------------------------------------------------ UltimateXRayPack: Texturpaket an/aus (lädt es, wenn es fehlt)
+            case 872 -> {
+                if (!after(10)) return true;
+                on(get(UltimateXRayPack.class));
+                next();
+            }
+            case 873 -> {
+                String id = dev.teizen.client.util.TexturePacks.find("xray");
+                boolean onNow = id != null && dev.teizen.client.util.TexturePacks.on(id);
+                if (!onNow && local() < 900) return true; // Download + Neuladen
+                if (!after(100)) return true; // Neuladen fertig
+                xpOn = onNow;
+                xpName = id == null ? "-" : dev.teizen.client.util.TexturePacks.title(id);
+                SelfTest.shot2("115-xray-pack-an");
+                off(get(UltimateXRayPack.class));
+                next();
+            }
+            case 874 -> {
+                if (!after(200)) return true;
+                String id = dev.teizen.client.util.TexturePacks.find("xray");
+                boolean offNow = id != null && !dev.teizen.client.util.TexturePacks.on(id);
+                result("UltimateXRayPack: Paket \"" + xpName + "\" an=" + yes(xpOn) + ", wieder aus=" + yes(offNow) + " " + ok(xpOn && offNow));
+                SelfTest.jump(819);
             }
             case 871 -> {
                 if (!after(30)) return true;

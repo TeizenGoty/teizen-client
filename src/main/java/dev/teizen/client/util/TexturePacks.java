@@ -60,6 +60,20 @@ public final class TexturePacks {
         Chat.ok("Texturpaket §f" + title(id) + "§a " + (was ? "aus" : "an") + " – lädt neu …");
     }
 
+    /** Paket gezielt an oder aus (nur neu laden, wenn sich was ändert). */
+    public static void set(String id, boolean want) {
+        if (on(id) != want) toggle(id);
+    }
+
+    /** Erstes Paket, dessen Name/Datei einen der Teile enthält (ohne Leerzeichen/Bindestriche verglichen). */
+    public static String find(String... parts) {
+        for (String id : list()) {
+            String t = (title(id) + " " + id).toLowerCase(java.util.Locale.ROOT).replaceAll("[\\s_\\-]", "");
+            for (String p : parts) if (t.contains(p.toLowerCase(java.util.Locale.ROOT).replaceAll("[\\s_\\-]", ""))) return id;
+        }
+        return null;
+    }
+
     /** Paket per Name (Teil reicht) an/aus. */
     public static boolean toggleByName(String name) {
         String n = name.toLowerCase(java.util.Locale.ROOT);
