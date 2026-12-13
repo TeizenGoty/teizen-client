@@ -4,9 +4,10 @@ import dev.teizen.client.TeizenClient;
 import dev.teizen.client.core.Module;
 
 /**
- * ElytraSchutz: kein Schaden, wenn du mit der Elytra gegen eine Wand fliegst. Der Schaden hängt davon ab, wie
- * schnell du beim Aufprall bist (Tempo x 10 - 3). Kommt gleich eine Wand, bremst ElytraSchutz dich kurz davor auf
- * Schritt-Tempo – der Aufprall tut dann nicht mehr weh. Zusätzlich meldet das Bewegungs-Paket keinen Wand-Stoß.
+ * ElytraSchutz: kein Schaden, wenn du mit der Elytra gegen eine Wand fliegst. Den Wand-Schaden rechnet der Server
+ * nur während des Elytra-Flugs. Kommt gleich eine Wand, klappt ElytraSchutz die Elytra kurz davor zu (dasselbe
+ * Paket wie "Elytra öffnen" beendet beim Server einen laufenden Flug) – du prallst wie beim normalen Fallen ab,
+ * ohne Wand-Schaden. Danach einfach wieder Leertaste zum Öffnen.
  */
 public final class ElytraSchutz extends Module {
     /** Selbsttest: so oft einen Wand-Stoß verschwiegen. */
@@ -17,8 +18,9 @@ public final class ElytraSchutz extends Module {
         super("ElytraSchutz", Category.BEWEGUNG, "Kein Schaden beim Elytra-Flug gegen Wände.");
     }
 
-    /** Selbsttest: so oft vor einer Wand abgebremst. */
+    /** Selbsttest: so oft vor einer Wand die Elytra zugeklappt. */
     public int braked;
+    private int lastClose = -100;
 
     @Override
     public void onTick() {
@@ -33,7 +35,11 @@ public final class ElytraSchutz extends Module {
         for (double f : new double[]{0.5, 1.0, 1.5, 2.0}) {
             if (!mc.level.noCollision(p, box.move(v.x * f, 0, v.z * f))) { wall = true; break; }
         }
-        if (!wall) return;
+        if (!wall || h < 0.35 || p.tickCount - lastClose < 10) return; // langsamer als 0,35: Aufprall macht eh keinen Schaden
+        lastClose = p.tickCount;
+        p.connection.send(new net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket(p,
+                net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
+        p.stopFallFlying();
         double k = 0.2 / h;
         p.setDeltaMovement(v.x * k, v.y, v.z * k);
         braked++;
