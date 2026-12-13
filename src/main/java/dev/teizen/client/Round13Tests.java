@@ -1492,7 +1492,13 @@ final class Round13Tests {
                 }
                 if (elCrash >= 0 && local() - elCrash < 6) return true;
                 float dmg = elHp0 - mc.player.getHealth();
-                if (elRun == 0) { elDmgOff = dmg; elCrashOff = elCrash >= 0; elRun = 1; elStart(); SelfTest.jump(869); return true; }
+                if (elRun == 0) {
+                    elDmgOff = dmg; elCrashOff = elCrash >= 0; elRun = 1;
+                    // erst landen, damit der Server den ersten Flug beendet
+                    cmd(String.format(java.util.Locale.ROOT, "tp @s %.1f %d %.1f", elBase.getX() + 0.5, elBase.getY(), elBase.getZ() + 0.5));
+                    SelfTest.jump(871);
+                    return true;
+                }
                 result("ElytraSchutz: gegen die Wand ohne Schutz Schaden=" + String.format(java.util.Locale.ROOT, "%.1f", elDmgOff) + " (Wand getroffen=" + yes(elCrashOff) + "), mit Schutz Schaden="
                         + String.format(java.util.Locale.ROOT, "%.1f", dmg) + " (Wand getroffen=" + yes(elCrash >= 0) + ", verschwiegen " + get(ElytraSchutz.class).hidden + "x) "
                         + ok(elCrashOff && elDmgOff > 1 && elCrash >= 0 && dmg < 0.5f));
@@ -1502,6 +1508,11 @@ final class Round13Tests {
                 cmd(String.format(java.util.Locale.ROOT, "tp @s %.1f %d %.1f", elBase.getX() + 0.5, elBase.getY(), elBase.getZ() + 0.5));
                 SelfTest.jump(819);
                 return true;
+            }
+            case 871 -> {
+                if (!after(30)) return true;
+                elStart();
+                SelfTest.jump(869);
             }
             // ------------------------------------------------ Tastenkombi, Schnellmenü, Alle Bots stoppen, Zuletzt benutzt
             case 819 -> {
