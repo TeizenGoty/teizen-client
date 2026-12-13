@@ -66,6 +66,13 @@ public abstract class ClientPacketListenerMixin {
     @Inject(method = "handleExplosion", at = @At("TAIL"))
     private void teizen$explTail(ClientboundExplodePacket packet, CallbackInfo ci) { teizen$restore(); }
 
+    /** 26.4: Explosions-Rückstoß kommt als eigenes Paket (gibt es in 26.2/26.3 nicht -> require = 0). */
+    @Inject(method = "handleAddEntityMotion", at = @At("HEAD"), require = 0)
+    private void teizen$addMotionHead(CallbackInfo ci) { teizen$store(); }
+
+    @Inject(method = "handleAddEntityMotion", at = @At("TAIL"), require = 0)
+    private void teizen$addMotionTail(CallbackInfo ci) { teizen$restore(); }
+
     /** Notifier / PopChams: Totem geplatzt usw. */
     @Inject(method = "handleEntityEvent", at = @At("TAIL"))
     private void teizen$entityEvent(net.minecraft.network.protocol.game.ClientboundEntityEventPacket packet, CallbackInfo ci) {
