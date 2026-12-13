@@ -77,6 +77,21 @@ public final class Ui {
     @SuppressWarnings({"rawtypes"})
     public static com.mojang.brigadier.CommandDispatcher commands(Object con) {
         if (con == null) return null;
+        long now = System.currentTimeMillis();
+        if (con == cacheCon && now - cacheAt < 1000) return cacheD;
+        cacheD = commandsNow(con);
+        cacheCon = con;
+        cacheAt = now;
+        return cacheD;
+    }
+
+    private static Object cacheCon;
+    private static long cacheAt;
+    @SuppressWarnings("rawtypes")
+    private static com.mojang.brigadier.CommandDispatcher cacheD;
+
+    @SuppressWarnings({"rawtypes"})
+    private static com.mojang.brigadier.CommandDispatcher commandsNow(Object con) {
         try {
             Method gm = m(con.getClass(), "getCommands");
             if (gm != null) return (com.mojang.brigadier.CommandDispatcher) gm.invoke(con);
@@ -90,13 +105,36 @@ public final class Ui {
         return null;
     }
 
-    @SuppressWarnings("rawtypes")
+    @SuppressWarnings({"rawtypes", "unchecked"})
     private static com.mojang.brigadier.CommandDispatcher findDispatcher(Object o) {
-        if (o == null) return null;
+        Object hit = search(o, 0, java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+        if (hit instanceof com.mojang.brigadier.CommandDispatcher d) return d;
+        if (hit instanceof com.mojang.brigadier.tree.RootCommandNode r) return new com.mojang.brigadier.CommandDispatcher(r);
+        return null;
+    }
+
+    /** Sucht in Feldern (bis 3 Ebenen tief, nur Minecraft-Objekte) nach CommandDispatcher oder dem Befehlsbaum. */
+    private static Object search(Object o, int depth, java.util.Set<Object> seen) {
+        if (o == null || depth > 3 || !seen.add(o)) return null;
+        Object root = null;
         for (Class<?> c = o.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
             for (Field f : c.getDeclaredFields()) {
-                if (!com.mojang.brigadier.CommandDispatcher.class.isAssignableFrom(f.getType())) continue;
-                try { f.setAccessible(true); Object v = f.get(o); if (v != null) return (com.mojang.brigadier.CommandDispatcher) v; } catch (Throwable ignored) {}
+                if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) continue;
+                Object v;
+                try { f.setAccessible(true); v = f.get(o); } catch (Throwable t) { continue; }
+                if (v instanceof com.mojang.brigadier.CommandDispatcher) return v;
+                if (v instanceof com.mojang.brigadier.tree.RootCommandNode && root == null) root = v;
+            }
+        }
+        if (root != null) return root;
+        for (Class<?> c = o.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            for (Field f : c.getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) continue;
+                Object v;
+                try { v = f.get(o); } catch (Throwable t) { continue; }
+                if (v == null || !v.getClass().getName().startsWith("net.minecraft")) continue;
+                Object r = search(v, depth + 1, seen);
+                if (r != null) return r;
             }
         }
         return null;
