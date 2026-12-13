@@ -171,7 +171,7 @@ final class Round13Tests {
     private static void cmd(String c) { SelfTest.cmd2(c); }
     private static boolean after(int t) { return SelfTest.after2(t); }
     private static int local() { return SelfTest.local(); }
-    private static int vlFirst; private static boolean vlStarted, abHad, tdNoRain, tdUsing, kkButton, elCrashOff; private static BlockPos kkChest, elBase; private static int elRun, elCrash; private static float elHp0, elDmgOff; private static double tdY0;
+    private static int vlFirst; private static boolean vlStarted, abHad, tdNoRain, tdUsing, kkButton, elCrashOff; private static BlockPos kkChest, elBase, groundBase; private static int elRun, elCrash; private static float elHp0, elDmgOff; private static double tdY0;
     private static void next() { SelfTest.next2(); }
     private static void result(String r) { SelfTest.result(r); }
     private static void log(String s) { SelfTest.log2(s); }
@@ -1348,6 +1348,7 @@ final class Round13Tests {
             }
             // ------------------------------------------------ AntiBlind: Blindheit + Dunkelheit -> weg
             case 857 -> {
+                if (local() == 0) groundBase = mc.player.blockPosition();
                 if (!after(10)) return true;
                 cmd("effect give @s minecraft:blindness 60 0");
                 cmd("effect give @s minecraft:darkness 60 0");
@@ -1410,8 +1411,9 @@ final class Round13Tests {
             }
             // ------------------------------------------------ KistenKnöpfe: "Alles nehmen" direkt an der Kiste
             case 864 -> {
-                if (!after(10)) return true;
-                BlockPos b = mc.player.blockPosition();
+                if (local() == 0) cmd(String.format(java.util.Locale.ROOT, "tp @s %.1f %d %.1f 0 0", groundBase.getX() + 0.5, groundBase.getY(), groundBase.getZ() + 0.5));
+                if (!after(20)) return true;
+                BlockPos b = groundBase;
                 kkChest = b.offset(2, 0, 0);
                 cmd("clear @s");
                 cmd("setblock " + kkChest.getX() + " " + kkChest.getY() + " " + kkChest.getZ() + " minecraft:chest{Items:[{Slot:0b,id:\"minecraft:diamond\",count:5},{Slot:5b,id:\"minecraft:iron_ingot\",count:20},{Slot:13b,id:\"minecraft:gold_ingot\",count:7}]}");
@@ -1449,12 +1451,11 @@ final class Round13Tests {
             // ------------------------------------------------ ElytraSchutz: gegen die Wand fliegen, erst ohne, dann mit
             case 868 -> {
                 if (!after(10)) return true;
-                BlockPos b = mc.player.blockPosition();
+                BlockPos b = groundBase;
                 elBase = b;
                 int y = b.getY() + 40;
                 cmd("fill " + (b.getX() - 3) + " " + (y - 3) + " " + (b.getZ() - 4) + " " + (b.getX() + 14) + " " + (y + 4) + " " + (b.getZ() + 4) + " air");
                 cmd("fill " + (b.getX() + 12) + " " + (y - 3) + " " + (b.getZ() - 4) + " " + (b.getX() + 12) + " " + (y + 4) + " " + (b.getZ() + 4) + " stone");
-                cmd("fill " + (b.getX() - 3) + " " + (y - 4) + " " + (b.getZ() - 4) + " " + (b.getX() + 11) + " " + (y - 4) + " " + (b.getZ() + 4) + " stone");
                 cmd("item replace entity @s armor.chest with minecraft:elytra");
                 cmd("effect clear @s");
                 elRun = 0;
@@ -1467,7 +1468,7 @@ final class Round13Tests {
                     cmd("effect give @s minecraft:instant_health 1 10 true");
                     cmd(String.format(java.util.Locale.ROOT, "tp @s %.1f %d %.1f -90 0", elBase.getX() + 0.5, elBase.getY() + 40, elBase.getZ() + 0.5));
                 }
-                if (!after(20)) return true;
+                if (!after(4)) return true; // noch in der Luft (kein Boden darunter)
                 elHp0 = mc.player.getHealth();
                 mc.player.connection.send(new net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket(mc.player, net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
                 mc.player.startFallFlying();
@@ -1491,6 +1492,7 @@ final class Round13Tests {
                 cmd("effect give @s minecraft:instant_health 1 10 true");
                 cmd(String.format(java.util.Locale.ROOT, "tp @s %.1f %d %.1f", elBase.getX() + 0.5, elBase.getY(), elBase.getZ() + 0.5));
                 SelfTest.jump(819);
+                return true;
             }
             // ------------------------------------------------ Tastenkombi, Schnellmenü, Alle Bots stoppen, Zuletzt benutzt
             case 819 -> {
