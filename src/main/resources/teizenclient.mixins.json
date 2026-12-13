@@ -29,7 +29,8 @@
     "TitleScreenMixin",
     "WeatherEffectRendererMixin",
     "ParticleEngineMixin",
-    "MultiPackResourceManagerMixin"
+    "MultiPackResourceManagerMixin",
+    "BlockStateXRayMixin"
   ],
   "injectors": {
     "defaultRequire": 0

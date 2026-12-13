@@ -171,7 +171,7 @@ final class Round13Tests {
     private static void cmd(String c) { SelfTest.cmd2(c); }
     private static boolean after(int t) { return SelfTest.after2(t); }
     private static int local() { return SelfTest.local(); }
-    private static int vlFirst; private static boolean vlStarted, abHad, tdNoRain, tdUsing, kkButton, elCrashOff; private static BlockPos kkChest, elBase, groundBase; private static int elRun, elCrash; private static float elHp0, elDmgOff; private static boolean xpOn, gpAutoCareful, gpCareful, gpCritsOff; private static double gpReach0, gpReachSafe, gpKaSafe; private static String xpName = "-"; private static double tdY0;
+    private static int vlFirst; private static boolean vlStarted, abHad, tdNoRain, tdUsing, kkButton, elCrashOff; private static BlockPos kkChest, elBase, groundBase; private static int elRun, elCrash; private static float elHp0, elDmgOff; private static double xfMs; private static boolean xfStoneHidden, xfOreShown, xpOn, gpAutoCareful, gpCareful, gpCritsOff; private static double gpReach0, gpReachSafe, gpKaSafe; private static String xpName = "-"; private static double tdY0;
     private static void next() { SelfTest.next2(); }
 
     /** ElytraSchutz-Test: Schutz an/aus, volle Leben, in die Luft vor die Wand. */
@@ -1512,6 +1512,7 @@ final class Round13Tests {
             // ------------------------------------------------ UltimateXRayPack: Texturpaket an/aus (lädt es, wenn es fehlt)
             case 872 -> {
                 if (!after(10)) return true;
+                get(UltimateXRayPack.class).setting("modus").setText("texturpaket");
                 on(get(UltimateXRayPack.class));
                 next();
             }
@@ -1531,7 +1532,41 @@ final class Round13Tests {
                 String id = dev.teizen.client.util.TexturePacks.find("xray");
                 boolean offNow = id != null && !dev.teizen.client.util.TexturePacks.on(id);
                 result("UltimateXRayPack: Paket \"" + xpName + "\" an=" + yes(xpOn) + ", wieder aus=" + yes(offNow) + " " + ok(xpOn && offNow));
+                get(UltimateXRayPack.class).setting("modus").setText("schnell");
+                SelfTest.jump(879);
+            }
+            // ------------------------------------------------ UltimateXRayPack schnell: sofort, ohne Texturen neu zu laden
+            case 879 -> {
+                if (!after(10)) return true;
+                UltimateXRayPack u = get(UltimateXRayPack.class);
+                u.setting("modus").setText("schnell");
+                cmd("tp @s ~ ~-12 ~"); // in den Stein, damit man Erze sieht
                 next();
+            }
+            case 880 -> {
+                if (!after(20)) return true;
+                UltimateXRayPack u = get(UltimateXRayPack.class);
+                long t0 = System.nanoTime();
+                on(u);
+                xfMs = (System.nanoTime() - t0) / 1_000_000.0;
+                var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+                var ore = net.minecraft.world.level.block.Blocks.DIAMOND_ORE.defaultBlockState();
+                xfStoneHidden = stone.getRenderShape() == net.minecraft.world.level.block.RenderShape.INVISIBLE;
+                xfOreShown = ore.getRenderShape() == net.minecraft.world.level.block.RenderShape.MODEL;
+                next();
+            }
+            case 881 -> {
+                if (!after(40)) return true;
+                SelfTest.shot2("116-xray-schnell");
+                UltimateXRayPack u = get(UltimateXRayPack.class);
+                off(u);
+                boolean stoneBack = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState().getRenderShape() == net.minecraft.world.level.block.RenderShape.MODEL;
+                result("UltimateXRayPack schnell: Stein unsichtbar=" + yes(xfStoneHidden) + ", Diamant-Erz sichtbar=" + yes(xfOreShown) + ", Umschalten "
+                        + String.format(java.util.Locale.ROOT, "%.0f", xfMs) + " ms (ohne Texturen-Neuladen), aus = Stein wieder da=" + yes(stoneBack) + " "
+                        + ok(xfStoneHidden && xfOreShown && stoneBack && xfMs < 500));
+                cmd("tp @s ~ ~12 ~");
+                SelfTest.jump(875);
+                return true;
             }
             // ------------------------------------------------ GodPvP Anti-Cheat-Schutz: auto (Vanilla-Server) normal, "immer" vorsichtig, zurück = alte Werte
             case 875 -> {
