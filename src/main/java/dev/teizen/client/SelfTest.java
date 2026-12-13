@@ -111,7 +111,7 @@ public final class SelfTest {
         if (ticks % 200 == 0) log("tick " + ticks + " step " + step + " screen=" + (mc.gui.screen() == null ? "-" : mc.gui.screen().getClass().getSimpleName()));
         if (ticks > 20 * 60 * 28) { log("ZEITÜBERSCHREITUNG – beende"); finish(); return; } // 28 Min (viele Tests)
         if (step == RECONNECT_STEP) { reconnectTick(); return; }
-        if (stopAfter > 0 && step > stopAfter && step != COMBATLOG_STEP) { log("Bereich bis " + stopAfter + " fertig"); stopAfter = -1; finish(); return; }
+        if (stopAfter > 0 && (step > stopAfter || step < rangeFrom) && step != COMBATLOG_STEP) { log("Bereich bis " + stopAfter + " fertig"); stopAfter = -1; finish(); return; }
         if (step == COMBATLOG_STEP) { combatLogTick(); return; }
         // Fly-AntiKick-Test: wurde man rausgeworfen, gleich melden und beenden (sonst hängt der Test ohne Welt)
         if ((step == 532 || step == 533) && (mc.player == null || mc.gui.screen() instanceof net.minecraft.client.gui.screens.DisconnectedScreen)) {
@@ -164,7 +164,7 @@ public final class SelfTest {
                 if (from != null && !from.isBlank()) {
                     // "252" = ab da bis zum Ende, "252-256" = nur dieser Bereich
                     String[] ft = from.trim().split("-");
-                    if (ft.length == 2) stopAfter = Integer.parseInt(ft[1].trim());
+                    if (ft.length == 2) { stopAfter = Integer.parseInt(ft[1].trim()); rangeFrom = Integer.parseInt(ft[0].trim()); }
                     log("starte bei Schritt " + ft[0].trim() + (stopAfter > 0 ? " bis " + stopAfter : ""));
                     jump(Integer.parseInt(ft[0].trim()));
                     return;
@@ -556,7 +556,7 @@ public final class SelfTest {
     static void next2() { next(); }
     static int local() { return ticks - stepStart; }
     /** Kurztest "von-bis": nach diesem Schritt aufhören. */
-    private static int stopAfter = -1;
+    private static int stopAfter = -1, rangeFrom;
     static int currentStep() { return step; }
     static void result(String r) { results.add(r); }
     static BlockPos origin() { return origin; }
