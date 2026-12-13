@@ -1460,6 +1460,7 @@ final class Round13Tests {
             // ------------------------------------------------ ElytraSchutz: gegen die Wand fliegen, erst ohne, dann mit
             case 868 -> {
                 if (!after(10)) return true;
+                if (groundBase == null) groundBase = mc.player.blockPosition();
                 BlockPos b = groundBase;
                 elBase = b;
                 int y = b.getY() + 40;
