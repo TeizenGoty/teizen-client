@@ -196,11 +196,13 @@ final class Round13Tests {
     private static void simCompare(String what) {
         var mc = net.minecraft.client.Minecraft.getInstance();
         int cx = mc.player.getBlockX() >> 4, cz = mc.player.getBlockZ() >> 4;
-        int pred = 0, hit = 0, actual = 0, found = 0, veins = 0;
+        int pred = 0, hit = 0, actual = 0, found = 0, veins = 0, coalP = 0, coalH = 0;
         java.util.Map<String, int[]> per = new java.util.TreeMap<>();
         for (var e : dev.teizen.client.util.OreSimEngine.all()) {
             BlockPos p = e.getKey();
             if ((p.getX() >> 4) != cx || (p.getZ() >> 4) != cz) continue; // nur der mittlere Chunk (alle Nachbarn gerechnet)
+            // Kohle liegt an der Oberfläche, wo der Selbsttest vorher viel umgebaut hat (Luft/Stein) -> extra zählen
+            if (e.getValue() == net.minecraft.world.level.block.Blocks.COAL_ORE) { coalP++; if (mc.level.getBlockState(p).is(e.getValue())) coalH++; continue; }
             pred++;
             boolean ok = mc.level.getBlockState(p).is(e.getValue());
             if (ok) hit++;
@@ -212,12 +214,13 @@ final class Round13Tests {
             if (!dev.teizen.client.util.Ids.isOre(st)) continue;
             // große Erzadern aus dem Rauschen (Eisen+Tuff unten, Kupfer+Granit) macht OreSim nicht – nicht mitzählen
             if (dev.teizen.client.util.OreSimEngine.at(p) == null && inVein(mc.level, p, st)) { veins++; continue; }
+            if (st.is(net.minecraft.world.level.block.Blocks.COAL_ORE)) continue;
             actual++;
             if (dev.teizen.client.util.OreSimEngine.at(p) == st.getBlock()) found++;
             else per.computeIfAbsent(dev.teizen.client.util.Ids.path(st.getBlock()), k -> new int[3])[2]++;
         }
         double prec = pred == 0 ? 0 : hit * 100.0 / pred, rec = actual == 0 ? 0 : found * 100.0 / actual;
-        result("OreSim (" + what + "): " + pred + " berechnet, davon richtig " + Math.round(prec) + " %; echte Erze gefunden " + found + "/" + actual + " = " + Math.round(rec) + " % (+" + veins + " in Rausch-Adern) "
+        result("OreSim (" + what + "): " + pred + " berechnet, davon richtig " + Math.round(prec) + " %; echte Erze gefunden " + found + "/" + actual + " = " + Math.round(rec) + " % (+" + veins + " in Rausch-Adern; Kohle extra: " + coalH + "/" + coalP + " richtig, Testgelände umgebaut) "
                 + ok(pred > 10 && prec >= 85 && rec >= 85));
         SelfTest.log2("OreSim " + what + ": status=" + dev.teizen.client.util.OreSimEngine.status + " pro Erz [richtig,falsch,verpasst]=" + per.entrySet().stream().map(x -> x.getKey() + java.util.Arrays.toString(x.getValue())).toList());
     }
