@@ -1685,6 +1685,7 @@ final class Round13Tests {
             // ------------------------------------------------ Chat-Filter + Markierung, Logout-Spot, Verlust-Liste
             case 840 -> {
                 if (!after(5)) return true;
+                { var dd = dev.teizen.client.compat.Ui.commands(mc.getConnection()); SelfTest.log2("Befehlsliste: " + (dd == null ? "nicht gefunden" : dd.getRoot().getChildren().size() + " Befehle, seed=" + (dd.getRoot().getChild("seed") != null))); }
                 ChatTools ct = get(ChatTools.class);
                 ct.setting("filter").setText("discord.gg");
                 ct.setting("markieren").setText("diamant");

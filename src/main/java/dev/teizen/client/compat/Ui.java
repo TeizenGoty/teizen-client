@@ -131,7 +131,7 @@ public final class Ui {
             for (Field f : c.getDeclaredFields()) {
                 if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) continue;
                 Object v;
-                try { v = f.get(o); } catch (Throwable t) { continue; }
+                try { f.setAccessible(true); v = f.get(o); } catch (Throwable t) { continue; }
                 if (v == null || !v.getClass().getName().startsWith("net.minecraft")) continue;
                 Object r = search(v, depth + 1, seen);
                 if (r != null) return r;
