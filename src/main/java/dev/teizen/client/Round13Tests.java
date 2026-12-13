@@ -1348,7 +1348,7 @@ final class Round13Tests {
             }
             // ------------------------------------------------ AntiBlind: Blindheit + Dunkelheit -> weg
             case 857 -> {
-                if (local() == 0) groundBase = mc.player.blockPosition();
+                if (groundBase == null || local() == 0) groundBase = mc.player.blockPosition();
                 if (!after(10)) return true;
                 cmd("effect give @s minecraft:blindness 60 0");
                 cmd("effect give @s minecraft:darkness 60 0");
@@ -1411,6 +1411,7 @@ final class Round13Tests {
             }
             // ------------------------------------------------ KistenKnöpfe: "Alles nehmen" direkt an der Kiste
             case 864 -> {
+                if (groundBase == null) groundBase = mc.player.blockPosition();
                 if (local() == 0) cmd(String.format(java.util.Locale.ROOT, "tp @s %.1f %d %.1f 0 0", groundBase.getX() + 0.5, groundBase.getY(), groundBase.getZ() + 0.5));
                 if (!after(20)) return true;
                 BlockPos b = groundBase;
