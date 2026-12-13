@@ -171,7 +171,7 @@ final class Round13Tests {
     private static void cmd(String c) { SelfTest.cmd2(c); }
     private static boolean after(int t) { return SelfTest.after2(t); }
     private static int local() { return SelfTest.local(); }
-    private static int vlFirst; private static boolean vlStarted, abHad, tdNoRain, tdUsing; private static double tdY0;
+    private static int vlFirst; private static boolean vlStarted, abHad, tdNoRain, tdUsing, kkButton, elCrashOff; private static BlockPos kkChest, elBase; private static int elRun, elCrash; private static float elHp0, elDmgOff; private static double tdY0;
     private static void next() { SelfTest.next2(); }
     private static void result(String r) { SelfTest.result(r); }
     private static void log(String s) { SelfTest.log2(s); }
@@ -1406,6 +1406,90 @@ final class Round13Tests {
                         + get(TridentImmer.class).faked + "x, geladen=" + yes(tdUsing) + ") " + ok(tdNoRain && up > 3));
                 off(get(TridentImmer.class));
                 cmd("item replace entity @s weapon.mainhand with minecraft:air");
+                next();
+            }
+            // ------------------------------------------------ KistenKnöpfe: "Alles nehmen" direkt an der Kiste
+            case 864 -> {
+                if (!after(10)) return true;
+                BlockPos b = mc.player.blockPosition();
+                kkChest = b.offset(2, 0, 0);
+                cmd("clear @s");
+                cmd("setblock " + kkChest.getX() + " " + kkChest.getY() + " " + kkChest.getZ() + " minecraft:chest{Items:[{Slot:0b,id:\"minecraft:diamond\",count:5},{Slot:5b,id:\"minecraft:iron_ingot\",count:20},{Slot:13b,id:\"minecraft:gold_ingot\",count:7}]}");
+                next();
+            }
+            case 865 -> {
+                if (!after(10)) return true;
+                mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                        new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(kkChest), net.minecraft.core.Direction.UP, kkChest, false));
+                next();
+            }
+            case 866 -> {
+                if (!after(15)) return true;
+                net.minecraft.client.gui.components.Button take = null;
+                if (mc.gui.screen() != null) for (var c : mc.gui.screen().children())
+                    if (c instanceof net.minecraft.client.gui.components.Button bt && bt.getMessage().getString().contains("Alles nehmen")) take = bt;
+                kkButton = take != null;
+                SelfTest.shot2("114-kisten-knoepfe");
+                if (take != null) mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent(take.getX() + take.getWidth() / 2.0, take.getY() + take.getHeight() / 2.0,
+                        new net.minecraft.client.input.MouseButtonInfo(dev.teizen.client.compat.V.rawMouse(0), 0)), false);
+                next();
+            }
+            case 867 -> {
+                if (!after(10)) return true;
+                int d = mc.player.getInventory().countItem(net.minecraft.world.item.Items.DIAMOND), ir = mc.player.getInventory().countItem(net.minecraft.world.item.Items.IRON_INGOT),
+                        go = mc.player.getInventory().countItem(net.minecraft.world.item.Items.GOLD_INGOT);
+                result("KistenKnöpfe: Knopf an der Kiste=" + yes(kkButton) + ", alles genommen: Diamant " + d + "/5, Eisen " + ir + "/20, Gold " + go + "/7 "
+                        + ok(kkButton && d == 5 && ir == 20 && go == 7));
+                if (mc.player != null) mc.player.closeContainer();
+                mc.gui.setScreen(null);
+                cmd("setblock " + kkChest.getX() + " " + kkChest.getY() + " " + kkChest.getZ() + " minecraft:air");
+                cmd("clear @s");
+                next();
+            }
+            // ------------------------------------------------ ElytraSchutz: gegen die Wand fliegen, erst ohne, dann mit
+            case 868 -> {
+                if (!after(10)) return true;
+                BlockPos b = mc.player.blockPosition();
+                elBase = b;
+                int y = b.getY() + 40;
+                cmd("fill " + (b.getX() - 3) + " " + (y - 3) + " " + (b.getZ() - 4) + " " + (b.getX() + 14) + " " + (y + 4) + " " + (b.getZ() + 4) + " air");
+                cmd("fill " + (b.getX() + 12) + " " + (y - 3) + " " + (b.getZ() - 4) + " " + (b.getX() + 12) + " " + (y + 4) + " " + (b.getZ() + 4) + " stone");
+                cmd("fill " + (b.getX() - 3) + " " + (y - 4) + " " + (b.getZ() - 4) + " " + (b.getX() + 11) + " " + (y - 4) + " " + (b.getZ() + 4) + " stone");
+                cmd("item replace entity @s armor.chest with minecraft:elytra");
+                cmd("effect clear @s");
+                elRun = 0;
+                next();
+            }
+            case 869 -> { // Start eines Flugs (elRun 0 = ohne Schutz, 1 = mit)
+                if (local() == 0) {
+                    if (elRun == 0) off(get(ElytraSchutz.class)); else on(get(ElytraSchutz.class));
+                    off(get(NoFall.class));
+                    cmd("effect give @s minecraft:instant_health 1 10 true");
+                    cmd(String.format(java.util.Locale.ROOT, "tp @s %.1f %d %.1f -90 0", elBase.getX() + 0.5, elBase.getY() + 40, elBase.getZ() + 0.5));
+                }
+                if (!after(20)) return true;
+                elHp0 = mc.player.getHealth();
+                mc.player.connection.send(new net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket(mc.player, net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
+                mc.player.startFallFlying();
+                elCrash = -1;
+                next();
+            }
+            case 870 -> {
+                if (elCrash < 0) {
+                    if (mc.player.isFallFlying()) mc.player.setDeltaMovement(1.2, 0, 0);
+                    if (mc.player.horizontalCollision && local() > 2) elCrash = local();
+                    if (local() < 80) return true;
+                }
+                if (elCrash >= 0 && local() - elCrash < 6) return true;
+                float dmg = elHp0 - mc.player.getHealth();
+                if (elRun == 0) { elDmgOff = dmg; elCrashOff = elCrash >= 0; elRun = 1; SelfTest.jump(869); return true; }
+                result("ElytraSchutz: gegen die Wand ohne Schutz Schaden=" + String.format(java.util.Locale.ROOT, "%.1f", elDmgOff) + " (Wand getroffen=" + yes(elCrashOff) + "), mit Schutz Schaden="
+                        + String.format(java.util.Locale.ROOT, "%.1f", dmg) + " (Wand getroffen=" + yes(elCrash >= 0) + ", verschwiegen " + get(ElytraSchutz.class).hidden + "x) "
+                        + ok(elCrashOff && elDmgOff > 1 && elCrash >= 0 && dmg < 0.5f));
+                off(get(ElytraSchutz.class));
+                cmd("item replace entity @s armor.chest with minecraft:air");
+                cmd("effect give @s minecraft:instant_health 1 10 true");
+                cmd(String.format(java.util.Locale.ROOT, "tp @s %.1f %d %.1f", elBase.getX() + 0.5, elBase.getY(), elBase.getZ() + 0.5));
                 SelfTest.jump(819);
             }
             // ------------------------------------------------ Tastenkombi, Schnellmenü, Alle Bots stoppen, Zuletzt benutzt

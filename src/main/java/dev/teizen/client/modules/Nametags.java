@@ -24,6 +24,8 @@ public final class Nametags extends Module {
     private final Setting mobs = add(Setting.bool("mobs", "Auch Mobs mit Namensschild", false));
 
     public int drawn;
+    /** Alles über dem Kopf etwas kleiner als früher (Einstellung bleibt gleich). */
+    static final float SHRINK = 0.8f;
 
     public Nametags() {
         super("Nametags", Category.SICHT, "Große Namen über Spielern, auch weit weg und durch Wände.");
@@ -32,7 +34,7 @@ public final class Nametags extends Module {
     /** Wie hoch das Schild über dem Kopf ist (für ArmorESP, damit nichts übereinander liegt). */
     public int tagHeight(LivingEntity e) {
         boolean hasItem = item.on() && !e.getMainHandItem().isEmpty();
-        return (int) Math.ceil((hasItem ? 21 : 11) * size.num());
+        return (int) Math.ceil((hasItem ? 21 : 11) * size.num() * SHRINK);
     }
 
     public List<LivingEntity> targets() {
@@ -54,7 +56,7 @@ public final class Nametags extends Module {
     public void onHud(GuiGraphicsExtractor g, float partial) {
         if (!inGame()) return;
         int n = 0;
-        float sc = size.flt();
+        float sc = size.flt() * SHRINK;
         for (LivingEntity e : targets()) {
             Vec3 pos = e.getPosition(partial).add(0, e.getBbHeight() + 0.5, 0);
             double[] s = Projector.project(pos.x, pos.y, pos.z);

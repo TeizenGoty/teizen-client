@@ -29,6 +29,28 @@ public final class ArmorESP extends Module {
 
     public int drawn;
 
+    private List<ItemStack> items(LivingEntity e) {
+        List<ItemStack> items = new ArrayList<>();
+        for (EquipmentSlot slot : ORDER) {
+            if (!hands.on() && (slot == EquipmentSlot.MAINHAND || slot == EquipmentSlot.OFFHAND)) continue;
+            ItemStack s = e.getItemBySlot(slot);
+            if (!s.isEmpty()) items.add(s);
+        }
+        return items;
+    }
+
+    private boolean shows(LivingEntity e) {
+        if (!isEnabled() || e == mc.player || mc.player.distanceTo(e) > range.num()) return false;
+        if (!(e instanceof Player) && !(others.on() && (e instanceof ArmorStand || e instanceof net.minecraft.world.entity.Mob))) return false;
+        return !items(e).isEmpty();
+    }
+
+    /** Wie viel Platz die Rüstung über dem Kopf braucht (für PotionHUD darüber). */
+    public int stackHeight(LivingEntity e) {
+        if (!shows(e)) return 0;
+        return (int) Math.ceil(((durability.on() ? 27 : 18) + 4) * size.flt() * Nametags.SHRINK);
+    }
+
     public ArmorESP() {
         super("ArmorESP", Category.SICHT, "Zeigt die Rüstung anderer Spieler über ihrem Kopf.");
     }
@@ -47,14 +69,9 @@ public final class ArmorESP extends Module {
             }
         }
         int n = 0;
-        float sc = size.flt();
+        float sc = size.flt() * Nametags.SHRINK;
         for (LivingEntity e : list) {
-            List<ItemStack> items = new ArrayList<>();
-            for (EquipmentSlot slot : ORDER) {
-                if (!hands.on() && (slot == EquipmentSlot.MAINHAND || slot == EquipmentSlot.OFFHAND)) continue;
-                ItemStack s = e.getItemBySlot(slot);
-                if (!s.isEmpty()) items.add(s);
-            }
+            List<ItemStack> items = items(e);
             if (items.isEmpty()) continue;
             Vec3 pos = e.getPosition(partial).add(0, e.getBbHeight() + 0.5, 0);
             double[] s = Projector.project(pos.x, pos.y, pos.z);

@@ -156,6 +156,8 @@ public final class ModuleManager {
         add(new VillagerListe());
         add(new AntiBlind());
         add(new TridentImmer());
+        add(new ElytraSchutz());
+        add(new KistenKnoepfe());
         add(new AmbossPlaner());
         add(new ElytraReichweite());
         add(new RaidHelfer());

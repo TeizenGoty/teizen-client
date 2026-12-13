@@ -33,6 +33,8 @@ import java.util.regex.Pattern;
  */
 public final class PotionHUD extends Module {
     private final Setting overHead = add(Setting.bool("kopf", "Effekte über dem Kopf anzeigen", true));
+    private final Setting headSize = add(Setting.number("kopfgroesse", "Größe der Effekte über dem Kopf", 0.7, 0.4, 2));
+    private final Setting perRow = add(Setting.number("proreihe", "Effekte nebeneinander pro Reihe (über dem Kopf)", 3, 1, 6));
     private final Setting list = add(Setting.bool("liste", "Liste am Bildschirmrand", true));
     private final Setting range = add(Setting.number("reichweite", "Spieler in dieser Entfernung (Blöcke)", 64, 8, 256));
     private final Setting self = add(Setting.bool("selbst", "Auch deine eigenen Effekte in der Liste", false));
@@ -232,18 +234,10 @@ public final class PotionHUD extends Module {
             List<Eff> l = effects.get(p.getUUID());
             if (l == null) continue;
             if (overHead.on() && p != mc.player) {
-                Vec3 pos = p.getPosition(partial).add(0, p.getBbHeight() + 0.9, 0);
+                // gleicher Punkt wie Nametags/ArmorESP, aber darüber gestapelt (nichts liegt mehr ineinander)
+                Vec3 pos = p.getPosition(partial).add(0, p.getBbHeight() + 0.5, 0);
                 double[] s = Projector.project(pos.x, pos.y, pos.z);
-                if (s != null) {
-                    int ly = (int) s[1] - l.size() * 9;
-                    for (Eff e : l) {
-                        String t = text(e);
-                        int w = mc.font.width(t);
-                        g.fill((int) s[0] - w / 2 - 2, ly - 1, (int) s[0] + w / 2 + 2, ly + 8, 0x90000000);
-                        g.text(mc.font, t, (int) s[0] - w / 2, ly, e.color(), true);
-                        ly += 9;
-                    }
-                }
+                if (s != null) drawOverHead(g, p, l, s);
             }
             if (list.on()) {
                 dev.teizen.client.gui.HudLayout.push(g, "effekte");
@@ -263,6 +257,40 @@ public final class PotionHUD extends Module {
         }
         if (y > y0) dev.teizen.client.gui.HudLayout.report("effekte", minX, y0, g.guiWidth() - 2, y - 3);
     }
+
+    /** Effekte als kleine Kästchen nebeneinander, Reihe für Reihe nach oben. */
+    private void drawOverHead(GuiGraphicsExtractor g, Player p, List<Eff> l, double[] s) {
+        var mods = dev.teizen.client.TeizenClient.modules();
+        Nametags tags = mods.get(Nametags.class);
+        ArmorESP armor = mods.get(ArmorESP.class);
+        int lift = 0;
+        if (tags != null && tags.isEnabled() && tags.targets().contains(p)) lift += tags.tagHeight(p) + 2;
+        if (armor != null) lift += armor.stackHeight(p);
+        float sc = headSize.flt();
+        int per = Math.max(1, perRow.integer()), rows = (l.size() + per - 1) / per;
+        g.pose().pushMatrix();
+        g.pose().translate((float) s[0], (float) s[1] - lift);
+        g.pose().scale(sc, sc);
+        for (int r = 0; r < rows; r++) {
+            List<Eff> row = l.subList(r * per, Math.min(l.size(), (r + 1) * per));
+            int total = 0;
+            for (Eff e : row) total += mc.font.width(text(e)) + 6;
+            total -= 2;
+            int x = -total / 2, y = -(rows - r) * 11;
+            for (Eff e : row) {
+                String t = text(e);
+                int w = mc.font.width(t);
+                g.fill(x, y, x + w + 4, y + 10, 0x90000000);
+                g.text(mc.font, t, x + 2, y + 1, e.color(), true);
+                x += w + 6;
+            }
+        }
+        g.pose().popMatrix();
+        overHeadDrawn++;
+    }
+
+    /** Selbsttest: so oft Effekte über einem Kopf gezeichnet. */
+    public int overHeadDrawn;
 
     @Override
     public String info() {
