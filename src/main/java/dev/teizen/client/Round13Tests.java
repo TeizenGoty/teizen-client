@@ -1500,7 +1500,7 @@ final class Round13Tests {
                     return true;
                 }
                 result("ElytraSchutz: gegen die Wand ohne Schutz Schaden=" + String.format(java.util.Locale.ROOT, "%.1f", elDmgOff) + " (Wand getroffen=" + yes(elCrashOff) + "), mit Schutz Schaden="
-                        + String.format(java.util.Locale.ROOT, "%.1f", dmg) + " (Wand getroffen=" + yes(elCrash >= 0) + ", verschwiegen " + get(ElytraSchutz.class).hidden + "x) "
+                        + String.format(java.util.Locale.ROOT, "%.1f", dmg) + " (Wand getroffen=" + yes(elCrash >= 0) + ", abgebremst " + get(ElytraSchutz.class).braked + "x, verschwiegen " + get(ElytraSchutz.class).hidden + "x) "
                         + ok(elCrashOff && elDmgOff > 1 && elCrash >= 0 && dmg < 0.5f));
                 off(get(ElytraSchutz.class));
                 cmd("item replace entity @s armor.chest with minecraft:air");
