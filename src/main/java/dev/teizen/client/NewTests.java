@@ -1863,6 +1863,12 @@ final class NewTests {
                 next();
             }
             case 255 -> {
+                if (SelfTest.local() % 10 == 0) {
+                    AutoCrystal a = mod(AutoCrystal.class);
+                    var cs = mc.level.getEntitiesOfClass(net.minecraft.world.entity.boss.enderdragon.EndCrystal.class, mc.player.getBoundingBox().inflate(8));
+                    SelfTest.log2("AutoCrystal-Diag t=" + SelfTest.local() + " pos=" + mc.player.blockPosition() + " hand=" + mc.player.getMainHandItem() + " an=" + a.isEnabled()
+                            + " gesetzt=" + a.placed + " zerschlagen=" + a.broken + " kristalle=" + cs.size() + (cs.isEmpty() ? "" : " erster=" + cs.get(0).blockPosition()) + " leben=" + mc.player.getHealth());
+                }
                 if (!after(80)) return;
                 AutoCrystal ac = mod(AutoCrystal.class);
                 int key = ac.key;
