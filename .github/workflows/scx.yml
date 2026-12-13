@@ -41,7 +41,11 @@ jobs:
             printf '%s\n' 'package kaptainwutax.seedcrackerX;' 'public final class Biome264 {' '    private Biome264() {}' '    public static net.minecraft.world.level.biome.Biome at(net.minecraft.world.level.Level w, int qx, int qy, int qz) {' '        return w.getChunk(qx >> 2, qz >> 2).getBiome(qx, qy, qz).value();' '    }' '}' > $S/Biome264.java
             grep -rl "getNoiseBiome" $S | xargs perl -0pi -e 's/this\.world\.getNoiseBiome\((.+?), (.+?), (.+?)\)\.value\(\)/kaptainwutax.seedcrackerX.Biome264.at(this.world, $1, $2, $3)/g'
             printf '%s\n' 'package kaptainwutax.seedcrackerX.render;' 'public final class NoDepthLayer {' '    private NoDepthLayer() {}' '    public static final net.minecraft.client.renderer.rendertype.RenderType LINES_NO_DEPTH_LAYER = null;' '}' > $S/render/NoDepthLayer.java
-            perl -pi -e 's#^(\s*)LevelRenderEvents\.END_MAIN\.register#$1if (false) LevelRenderEvents.END_MAIN.register#' $S/finder/FinderQueue.java
+            perl -ni -e 'print unless /LevelRenderEvents\.END_(MAIN|EXTRACTION)\.register/' $S/finder/FinderQueue.java
+            # 26.4 schickt keinen gehashten Seed mehr: ohne ihn weiter (Rest über Biome)
+            perl -pi -e 's/new HashedSeedData\(packet\.commonPlayerSpawnInfo\(\)\.seed\(\)\)/null/g; s/^\s*tryDatabase\(\);\s*$//; s/if \(SeedCracker\.get\(\)\.getDataStorage\(\)\.addHashedSeedData\(hashedSeedData/if (hashedSeedData != null \&\& SeedCracker.get().getDataStorage().addHashedSeedData(hashedSeedData/' $S/mixin/ClientPacketListenerMixin.java
+            perl -0pi -e 's/boolean isClient, boolean debugWorld, long biomeAccess, int maxChainedNeighborUpdates\)/boolean isClient, int maxChainedNeighborUpdates)/; s/isClient, debugWorld, biomeAccess, maxChainedNeighborUpdates\)/isClient, maxChainedNeighborUpdates)/; s/"getUncachedNoiseBiome"/"getUncachedBiome"/' $S/mixin/ClientLevelMixin.java
+            grep -n "HashedSeedData\|tryDatabase\|super(\|getUncached" $S/mixin/ClientPacketListenerMixin.java $S/mixin/ClientLevelMixin.java | head
             grep -rn "getNoiseBiome\|Biome264.at" $S | head -12
           fi
           ./gradlew build --no-daemon > ../build-${{ matrix.mc }}.txt 2>&1 || true; echo "EXIT=$?" >> ../build-${{ matrix.mc }}.txt
