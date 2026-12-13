@@ -173,6 +173,14 @@ final class Round13Tests {
     private static int local() { return SelfTest.local(); }
     private static int vlFirst; private static boolean vlStarted, abHad, tdNoRain, tdUsing, kkButton, elCrashOff; private static BlockPos kkChest, elBase, groundBase; private static int elRun, elCrash; private static float elHp0, elDmgOff; private static double tdY0;
     private static void next() { SelfTest.next2(); }
+
+    /** ElytraSchutz-Test: Schutz an/aus, volle Leben, in die Luft vor die Wand. */
+    private static void elStart() {
+        if (elRun == 0) off(get(ElytraSchutz.class)); else on(get(ElytraSchutz.class));
+        off(get(NoFall.class));
+        cmd("effect give @s minecraft:instant_health 1 10 true");
+        cmd(String.format(java.util.Locale.ROOT, "tp @s %.1f %d %.1f -90 0", elBase.getX() + 0.5, elBase.getY() + 40, elBase.getZ() + 0.5));
+    }
     private static void result(String r) { SelfTest.result(r); }
     private static void log(String s) { SelfTest.log2(s); }
     private static boolean flagBuy, flag1, flag2, flag3;
@@ -1407,13 +1415,13 @@ final class Round13Tests {
                         + get(TridentImmer.class).faked + "x, geladen=" + yes(tdUsing) + ") " + ok(tdNoRain && up > 3));
                 off(get(TridentImmer.class));
                 cmd("item replace entity @s weapon.mainhand with minecraft:air");
+                cmd(String.format(java.util.Locale.ROOT, "tp @s %.1f %d %.1f 0 0", groundBase.getX() + 0.5, groundBase.getY(), groundBase.getZ() + 0.5));
                 next();
             }
             // ------------------------------------------------ KistenKnöpfe: "Alles nehmen" direkt an der Kiste
             case 864 -> {
                 if (groundBase == null) groundBase = mc.player.blockPosition();
-                if (local() == 0) cmd(String.format(java.util.Locale.ROOT, "tp @s %.1f %d %.1f 0 0", groundBase.getX() + 0.5, groundBase.getY(), groundBase.getZ() + 0.5));
-                if (!after(20)) return true;
+                if (!after(30)) return true;
                 BlockPos b = groundBase;
                 kkChest = b.offset(2, 0, 0);
                 cmd("clear @s");
@@ -1460,16 +1468,11 @@ final class Round13Tests {
                 cmd("item replace entity @s armor.chest with minecraft:elytra");
                 cmd("effect clear @s");
                 elRun = 0;
+                elStart();
                 next();
             }
             case 869 -> { // Start eines Flugs (elRun 0 = ohne Schutz, 1 = mit)
-                if (local() == 0) {
-                    if (elRun == 0) off(get(ElytraSchutz.class)); else on(get(ElytraSchutz.class));
-                    off(get(NoFall.class));
-                    cmd("effect give @s minecraft:instant_health 1 10 true");
-                    cmd(String.format(java.util.Locale.ROOT, "tp @s %.1f %d %.1f -90 0", elBase.getX() + 0.5, elBase.getY() + 40, elBase.getZ() + 0.5));
-                }
-                if (!after(4)) return true; // noch in der Luft (kein Boden darunter)
+                if (!after(10)) return true; // nach dem Teleport, noch in der Luft (kein Boden darunter)
                 elHp0 = mc.player.getHealth();
                 mc.player.connection.send(new net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket(mc.player, net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
                 mc.player.startFallFlying();
@@ -1484,7 +1487,7 @@ final class Round13Tests {
                 }
                 if (elCrash >= 0 && local() - elCrash < 6) return true;
                 float dmg = elHp0 - mc.player.getHealth();
-                if (elRun == 0) { elDmgOff = dmg; elCrashOff = elCrash >= 0; elRun = 1; SelfTest.jump(869); return true; }
+                if (elRun == 0) { elDmgOff = dmg; elCrashOff = elCrash >= 0; elRun = 1; elStart(); SelfTest.jump(869); return true; }
                 result("ElytraSchutz: gegen die Wand ohne Schutz Schaden=" + String.format(java.util.Locale.ROOT, "%.1f", elDmgOff) + " (Wand getroffen=" + yes(elCrashOff) + "), mit Schutz Schaden="
                         + String.format(java.util.Locale.ROOT, "%.1f", dmg) + " (Wand getroffen=" + yes(elCrash >= 0) + ", verschwiegen " + get(ElytraSchutz.class).hidden + "x) "
                         + ok(elCrashOff && elDmgOff > 1 && elCrash >= 0 && dmg < 0.5f));
