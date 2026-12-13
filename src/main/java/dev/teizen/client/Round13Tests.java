@@ -171,7 +171,7 @@ final class Round13Tests {
     private static void cmd(String c) { SelfTest.cmd2(c); }
     private static boolean after(int t) { return SelfTest.after2(t); }
     private static int local() { return SelfTest.local(); }
-    private static int vlFirst; private static boolean vlStarted, abHad, tdNoRain, tdUsing, kkButton, elCrashOff; private static BlockPos kkChest, elBase, groundBase; private static int elRun, elCrash; private static float elHp0, elDmgOff; private static boolean xpOn; private static String xpName = "-"; private static double tdY0;
+    private static int vlFirst; private static boolean vlStarted, abHad, tdNoRain, tdUsing, kkButton, elCrashOff; private static BlockPos kkChest, elBase, groundBase; private static int elRun, elCrash; private static float elHp0, elDmgOff; private static boolean xpOn, gpAutoCareful, gpCareful, gpCritsOff; private static double gpReach0, gpReachSafe, gpKaSafe; private static String xpName = "-"; private static double tdY0;
     private static void next() { SelfTest.next2(); }
 
     /** ElytraSchutz-Test: Schutz an/aus, volle Leben, in die Luft vor die Wand. */
@@ -1531,6 +1531,46 @@ final class Round13Tests {
                 String id = dev.teizen.client.util.TexturePacks.find("xray");
                 boolean offNow = id != null && !dev.teizen.client.util.TexturePacks.on(id);
                 result("UltimateXRayPack: Paket \"" + xpName + "\" an=" + yes(xpOn) + ", wieder aus=" + yes(offNow) + " " + ok(xpOn && offNow));
+                next();
+            }
+            // ------------------------------------------------ GodPvP Anti-Cheat-Schutz: auto (Vanilla-Server) normal, "immer" vorsichtig, zurück = alte Werte
+            case 875 -> {
+                if (!after(5)) return true;
+                GodPvP gp = get(GodPvP.class);
+                gp.setting("anticheat").setText("auto");
+                on(gp);
+                gp.checkNow();
+                next();
+            }
+            case 876 -> {
+                if (!after(10)) return true;
+                GodPvP gp = get(GodPvP.class);
+                gpAutoCareful = gp.careful;
+                gpReach0 = get(Reach.class).setting("kampf").num();
+                gp.setting("anticheat").setText("immer");
+                gp.checkNow();
+                next();
+            }
+            case 877 -> {
+                if (!after(10)) return true;
+                GodPvP gp = get(GodPvP.class);
+                gpCareful = gp.careful;
+                gpReachSafe = get(Reach.class).setting("kampf").num();
+                gpKaSafe = get(KillAura.class).setting("reichweite").num();
+                gpCritsOff = !get(Criticals.class).isEnabled();
+                gp.setting("anticheat").setText("aus");
+                gp.checkNow();
+                next();
+            }
+            case 878 -> {
+                if (!after(10)) return true;
+                GodPvP gp = get(GodPvP.class);
+                double back = get(Reach.class).setting("kampf").num();
+                result("GodPvP Anti-Cheat-Schutz: Vanilla-Server (" + GodPvP.brand() + ") vorsichtig=" + yes(gpAutoCareful) + ", \"immer\" vorsichtig=" + yes(gpCareful)
+                        + " (Reach " + gpReach0 + " -> " + gpReachSafe + ", KillAura " + gpKaSafe + ", Crits aus=" + yes(gpCritsOff) + "), danach Reach zurück=" + back + " "
+                        + ok(!gpAutoCareful && gpCareful && gpReachSafe <= 3.0 && gpKaSafe <= 3.0 && gpCritsOff && !gp.careful && back == gpReach0));
+                gp.setting("anticheat").setText("auto");
+                off(gp);
                 SelfTest.jump(819);
             }
             case 871 -> {

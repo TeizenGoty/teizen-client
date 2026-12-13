@@ -27,6 +27,11 @@ public final class KillAura extends Module {
     @Override
     protected void onDisable() { target = null; }
 
+    /** Letzter Schlag (für GodPvPs Anti-Cheat-Erkennung). */
+    public net.minecraft.world.entity.LivingEntity lastHit;
+    public int lastHitTick;
+    public double lastHitDist;
+
     @Override
     public void onTick() {
         if (!inGame() || mc.gui.screen() != null) { target = null; return; }
@@ -44,6 +49,9 @@ public final class KillAura extends Module {
         if (rotate.is("unsichtbar")) Rot.sendSilent(r[0], r[1]);
         else if (rotate.is("sichtbar")) Rot.look(r[0], r[1]);
 
+        lastHit = target;
+        lastHitTick = mc.player.tickCount;
+        lastHitDist = mc.player.getEyePosition().distanceTo(target.getBoundingBox().getCenter()) - target.getBbWidth() / 2;
         mc.gameMode.attack(mc.player, target);
         dev.teizen.client.compat.V.swing(InteractionHand.MAIN_HAND);
     }
