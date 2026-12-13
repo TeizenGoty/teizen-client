@@ -179,7 +179,7 @@ final class Round13Tests {
         if (elRun == 0) off(get(ElytraSchutz.class)); else on(get(ElytraSchutz.class));
         off(get(NoFall.class));
         cmd("effect give @s minecraft:instant_health 1 10 true");
-        cmd(String.format(java.util.Locale.ROOT, "tp @s %.1f %d %.1f -90 0", elBase.getX() + 0.5, elBase.getY() + 40, elBase.getZ() + 0.5));
+        cmd(String.format(java.util.Locale.ROOT, "tp @s %.1f %d %.1f -90 35", elBase.getX() + 0.5, elBase.getY() + 66, elBase.getZ() + 0.5));
     }
     private static void result(String r) { SelfTest.result(r); }
     private static void log(String s) { SelfTest.log2(s); }
@@ -1463,9 +1463,10 @@ final class Round13Tests {
                 if (groundBase == null) groundBase = mc.player.blockPosition();
                 BlockPos b = groundBase;
                 elBase = b;
-                int y = b.getY() + 40;
-                cmd("fill " + (b.getX() - 3) + " " + (y - 3) + " " + (b.getZ() - 4) + " " + (b.getX() + 14) + " " + (y + 4) + " " + (b.getZ() + 4) + " air");
-                cmd("fill " + (b.getX() + 12) + " " + (y - 3) + " " + (b.getZ() - 4) + " " + (b.getX() + 12) + " " + (y + 4) + " " + (b.getZ() + 4) + " stone");
+                // echter Gleitflug: oben starten, schräg runter, gegen eine große Wand
+                int y = b.getY() + 20;
+                cmd("fill " + (b.getX() - 3) + " " + y + " " + (b.getZ() - 6) + " " + (b.getX() + 31) + " " + (y + 50) + " " + (b.getZ() + 6) + " air");
+                cmd("fill " + (b.getX() + 32) + " " + y + " " + (b.getZ() - 6) + " " + (b.getX() + 32) + " " + (y + 50) + " " + (b.getZ() + 6) + " stone");
                 cmd("item replace entity @s armor.chest with minecraft:elytra");
                 cmd("effect clear @s");
                 elRun = 0;
@@ -1482,11 +1483,12 @@ final class Round13Tests {
             }
             case 870 -> {
                 if (local() % 5 == 1) SelfTest.log2("Elytra-Diag t=" + local() + " pos=" + String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f", mc.player.getX(), mc.player.getY(), mc.player.getZ())
-                        + " fliegt=" + mc.player.isFallFlying() + " boden=" + mc.player.onGround() + " brust=" + mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST) + " wand@" + (elBase.getX() + 12));
+                        + " fliegt=" + mc.player.isFallFlying() + " tempo=" + String.format(java.util.Locale.ROOT, "%.2f", mc.player.getDeltaMovement().horizontalDistance()) + " leben=" + mc.player.getHealth() + " boden=" + mc.player.onGround() + " brust=" + mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST) + " wand@" + (elBase.getX() + 32));
                 if (elCrash < 0) {
-                    if (mc.player.isFallFlying()) mc.player.setDeltaMovement(1.2, 0, 0);
-                    if (mc.player.horizontalCollision && local() > 2) elCrash = local();
-                    if (local() < 80) return true;
+                    mc.player.setXRot(35f); // schräg nach unten gleiten -> wird schnell
+                    mc.player.setYRot(-90f);
+                    if (local() > 2 && (mc.player.horizontalCollision || mc.player.getX() > elBase.getX() + 31.4)) elCrash = local();
+                    if (local() < 120) return true;
                 }
                 if (elCrash >= 0 && local() - elCrash < 6) return true;
                 float dmg = elHp0 - mc.player.getHealth();
