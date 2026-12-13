@@ -1480,6 +1480,8 @@ final class Round13Tests {
                 next();
             }
             case 870 -> {
+                if (local() % 5 == 1) SelfTest.log2("Elytra-Diag t=" + local() + " pos=" + String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f", mc.player.getX(), mc.player.getY(), mc.player.getZ())
+                        + " fliegt=" + mc.player.isFallFlying() + " boden=" + mc.player.onGround() + " brust=" + mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST) + " wand@" + (elBase.getX() + 12));
                 if (elCrash < 0) {
                     if (mc.player.isFallFlying()) mc.player.setDeltaMovement(1.2, 0, 0);
                     if (mc.player.horizontalCollision && local() > 2) elCrash = local();
