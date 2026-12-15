@@ -16,7 +16,8 @@ public final class TexturePacks {
     /** Eigene Pakete (aus dem resourcepacks-Ordner). */
     public static List<String> list() {
         PackRepository repo = mc.getResourcePackRepository();
-        repo.reload();
+        // Ordner nur neu einlesen, wenn man nicht auf einem Server ist (sonst kann das Server-Pack rausfliegen)
+        if (mc.level == null) repo.reload();
         List<String> out = new ArrayList<>();
         for (String id : repo.getAvailableIds()) if (id.startsWith("file/")) out.add(id);
         out.sort((x, y) -> {
