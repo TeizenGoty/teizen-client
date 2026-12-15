@@ -127,9 +127,9 @@ public final class GodPvP extends Module {
         carefulWhy = why;
         if (on) {
             saved.clear();
-            safe(Reach.class, "kampf", 3.0);
+            safe(Reach.class, "kampf", 2.9);
             safe(Reach.class, "bauen", 4.5);
-            safe(KillAura.class, "reichweite", 3.0);
+            safe(KillAura.class, "reichweite", 2.9);
             safe(KillAura.class, "drehen", "sichtbar");
             safe(KillAura.class, "cooldown", true);
             safe(TriggerBot.class, "cooldown", true);

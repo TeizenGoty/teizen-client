@@ -171,7 +171,7 @@ final class Round13Tests {
     private static void cmd(String c) { SelfTest.cmd2(c); }
     private static boolean after(int t) { return SelfTest.after2(t); }
     private static int local() { return SelfTest.local(); }
-    private static int vlFirst; private static boolean vlStarted, abHad, tdNoRain, tdUsing, kkButton, elCrashOff; private static BlockPos kkChest, elBase, groundBase; private static int elRun, elCrash; private static float elHp0, elDmgOff; private static double xfMs; private static boolean acOff, acBlocked, acDetected; private static boolean xfStoneHidden, xfOreShown, xpOn, gpAutoCareful, gpCareful, gpCritsOff; private static double gpReach0, gpReachSafe, gpKaSafe; private static String xpName = "-"; private static double tdY0;
+    private static int vlFirst; private static boolean vlStarted, abHad, tdNoRain, tdUsing, kkButton, elCrashOff; private static BlockPos kkChest, elBase, groundBase; private static int elRun, elCrash; private static float elHp0, elDmgOff; private static double xfMs; private static float gpHp0; private static boolean acOff, acBlocked, acDetected; private static boolean xfStoneHidden, xfOreShown, xpOn, gpAutoCareful, gpCareful, gpCritsOff; private static double gpReach0, gpReachSafe, gpKaSafe; private static String xpName = "-"; private static double tdY0;
     private static void next() { SelfTest.next2(); }
 
     /** ElytraSchutz-Test: Schutz an/aus, volle Leben, in die Luft vor die Wand. */
@@ -1638,6 +1638,32 @@ final class Round13Tests {
                         + ok(!gpAutoCareful && gpCareful && gpReachSafe <= 3.0 && gpKaSafe <= 3.0 && gpCritsOff && !gp.careful && back == gpReach0));
                 gp.setting("anticheat").setText("auto");
                 off(gp);
+                SelfTest.jump(885);
+                return true;
+            }
+            // ------------------------------------------------ GodPvP vorsichtig: trifft trotzdem (Drehung vor dem Schlag beim Server)
+            case 885 -> {
+                if (!after(10)) return true;
+                BlockPos b = mc.player.blockPosition();
+                cmd("give @s minecraft:diamond_sword");
+                cmd("summon minecraft:zombie " + (b.getX() + 0.5) + " " + b.getY() + " " + (b.getZ() + 2.7) + " {NoAI:1b,PersistenceRequired:1b,Health:500f,attributes:[{id:\"minecraft:max_health\",base:500}],Tags:[\"gpt\"]}");
+                GodPvP gp = get(GodPvP.class);
+                gp.setting("anticheat").setText("immer");
+                on(gp);
+                gp.checkNow();
+                next();
+            }
+            case 886 -> {
+                if (local() == 1) gpHp0 = -1;
+                var zs = mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Zombie.class, mc.player.getBoundingBox().inflate(6));
+                if (!zs.isEmpty() && gpHp0 < 0 && local() > 15) gpHp0 = zs.get(0).getHealth();
+                if (!after(140)) return true;
+                float hp = zs.isEmpty() ? -1 : zs.get(0).getHealth();
+                GodPvP gp = get(GodPvP.class);
+                result("GodPvP vorsichtig trifft: vorsichtig=" + yes(gp.careful) + ", Zombie-Leben " + gpHp0 + " -> " + hp + " " + ok(gp.careful && gpHp0 > 0 && hp >= 0 && hp < gpHp0 - 10));
+                gp.setting("anticheat").setText("auto");
+                off(gp);
+                cmd("kill @e[tag=gpt]");
                 SelfTest.jump(819);
             }
             case 871 -> {

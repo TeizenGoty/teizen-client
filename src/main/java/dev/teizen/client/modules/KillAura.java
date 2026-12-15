@@ -47,7 +47,7 @@ public final class KillAura extends Module {
 
         float[] r = Rot.to(target.getBoundingBox().getCenter());
         if (rotate.is("unsichtbar")) Rot.sendSilent(r[0], r[1]);
-        else if (rotate.is("sichtbar")) Rot.look(r[0], r[1]);
+        else if (rotate.is("sichtbar")) { Rot.look(r[0], r[1]); Rot.sendSilent(r[0], r[1]); } // Server muss die Drehung VOR dem Schlag kennen, sonst zählt er nicht
 
         lastHit = target;
         lastHitTick = mc.player.tickCount;
