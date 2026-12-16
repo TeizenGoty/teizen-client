@@ -55,9 +55,14 @@ public final class Hud {
         if (dev.teizen.client.core.Seed.showProgress && sp != null) {
             int ly = dev.teizen.client.compat.XaeroCompat.minimapInstalled() ? 2 : 14;
             String t = "§b\uD83D\uDD11 Seed: §f" + sp;
-            HudLayout.report("seed", 2, ly, 4 + mc.font.width(t), ly + 10);
+            final float ss = 0.6f; // klein halten
+            HudLayout.report("seed", 2, ly, 4 + (int) (mc.font.width(t) * ss), ly + (int) (10 * ss));
             HudLayout.push(g, "seed");
-            g.text(mc.font, t, 3, ly, 0xFFFFFFFF, true);
+            g.pose().pushMatrix();
+            g.pose().translate(3, ly);
+            g.pose().scale(ss, ss);
+            g.text(mc.font, t, 0, 0, 0xFFFFFFFF, true);
+            g.pose().popMatrix();
             HudLayout.pop(g);
         }
 

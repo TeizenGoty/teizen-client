@@ -1122,6 +1122,14 @@ final class Round13Tests {
                 on(get(ItemESP.class));
                 boolean shown = !PanicButton.hideHud() && !PanicButton.active();
                 off(get(ItemESP.class));
+                t("///seed aus");
+                boolean seedOff = !dev.teizen.client.core.Seed.showProgress;
+                t("///seed hud an");
+                boolean seedOn = dev.teizen.client.core.Seed.showProgress;
+                t("///seed hud aus");
+                boolean seedOff2 = !dev.teizen.client.core.Seed.showProgress;
+                t("///seed an");
+                result("Seed-Anzeige: ///seed aus=" + yes(seedOff) + ", ///seed hud an=" + yes(seedOn) + ", ///seed hud aus=" + yes(seedOff2) + " " + ok(seedOff && seedOn && seedOff2 && dev.teizen.client.core.Seed.showProgress));
                 result("Panik: aktiv -> Anzeigen weg=" + yes(hidden) + ", ItemESP selbst an -> Panik vorbei + Anzeigen da=" + yes(shown) + " " + ok(hidden && shown));
                 next();
             }

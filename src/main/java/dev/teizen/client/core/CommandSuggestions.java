@@ -113,6 +113,7 @@ public final class CommandSuggestions {
         });
         withArgs(d, "opcheats", t -> t.isEmpty() ? List.of("an", "aus") : List.of());
         withArgs(d, "hud", t -> t.isEmpty() ? List.of("0.5", "0.6", "0.8", "1", "aus") : List.of());
+        withArgs(d, "seed", t -> t.isEmpty() ? List.of("aus", "an", "hud") : List.of());
         withArgs(d, "logo", t -> t.isEmpty() ? List.of("an", "aus") : List.of());
         withArgs(d, "seedmap", t -> t.isEmpty() ? List.of("auto", "seedmapper", "seedatlas", "chunkbase") : List.of());
         withArgs(d, "schematics", t -> List.of());

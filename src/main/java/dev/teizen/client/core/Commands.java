@@ -315,10 +315,14 @@ public final class Commands {
             }
             case "save", "speichern" -> { Config.save(); Chat.ok("Gespeichert."); }
             case "seed" -> {
-                if (a.length >= 2 && (a[1].equalsIgnoreCase("hud") || a[1].equalsIgnoreCase("anzeige"))) {
-                    dev.teizen.client.core.Seed.showProgress = !dev.teizen.client.core.Seed.showProgress;
+                boolean seedOffWord = a.length >= 2 && (a[1].equalsIgnoreCase("aus") || a[1].equalsIgnoreCase("an") || a[1].equalsIgnoreCase("weg") || a[1].equalsIgnoreCase("off") || a[1].equalsIgnoreCase("on"));
+                if (a.length >= 2 && (seedOffWord || a[1].equalsIgnoreCase("hud") || a[1].equalsIgnoreCase("anzeige"))) {
+                    String w = seedOffWord ? a[1] : (a.length >= 3 ? a[2] : "");
+                    boolean wantOff = w.equalsIgnoreCase("aus") || w.equalsIgnoreCase("weg") || w.equalsIgnoreCase("off");
+                    boolean wantOn = w.equalsIgnoreCase("an") || w.equalsIgnoreCase("on");
+                    dev.teizen.client.core.Seed.showProgress = wantOff ? false : wantOn ? true : !dev.teizen.client.core.Seed.showProgress;
                     Config.save();
-                    Chat.ok("Seed-Fortschritt im Bild: " + (dev.teizen.client.core.Seed.showProgress ? "§aan" : "§caus"));
+                    Chat.ok("Seed-Anzeige oben links: " + (dev.teizen.client.core.Seed.showProgress ? "§aan§a (aus: ///seed aus)" : "§caus§a (wieder an: ///seed an)"));
                     return;
                 }
                 if (a.length >= 2) {
