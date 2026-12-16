@@ -1583,7 +1583,6 @@ final class Round13Tests {
                 acOff = get(Fly.class).isEnabled() && get(Speed.class).isEnabled(); // bleiben an
                 get(Fly.class).setEnabled(true); // darf NICHT gesperrt sein – du entscheidest
                 acBlocked = get(Fly.class).isEnabled();
-                get(Fly.class).setEnabled(false);
                 acDetected = AntiCheatSchutz.detected;
                 AntiCheatSchutz a = get(AntiCheatSchutz.class);
                 a.setting("erkennung").setText("aus");
