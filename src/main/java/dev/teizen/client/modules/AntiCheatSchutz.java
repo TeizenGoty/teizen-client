@@ -12,9 +12,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * AntiCheatSchutz: bemerkt Anti-Cheat nur an echten Zeichen – der Server setzt dich mehrmals zurück, oder Treffer aus
- * großer Reichweite zählen nicht (Paper/Spigot allein zählt nicht). Dann gehen riskante Funktionen (Fly, Speed …)
- * einmal aus. Nichts wird gesperrt: du kannst alles sofort selbst wieder anmachen. Neuer Server = alles wie vorher.
+ * AntiCheatSchutz: bemerkt Anti-Cheat nur an echten Zeichen – der Server setzt dich ständig zurück, oder Treffer aus
+ * großer Reichweite zählen nicht (Paper/Spigot allein zählt nicht). Dann gibt es nur einen Hinweis im Chat –
+ * es wird nichts ausgeschaltet und nichts gesperrt. Du entscheidest.
  */
 public final class AntiCheatSchutz extends Module {
     private final Setting mode = add(Setting.choice("erkennung", "auto = erkennt Anti-Cheat selbst · immer = immer vorsichtig · aus", "auto", "auto", "immer", "aus"));
@@ -84,11 +84,11 @@ public final class AntiCheatSchutz extends Module {
         detected = true;
         reason = why;
         switchedOff.clear();
-        for (Module m : TeizenClient.modules().all())
-            if (m.isEnabled() && risky.isOn(m.name) && !(m instanceof AntiCheatSchutz)) { m.setEnabled(false); switchedOff.add(m.name); }
         warned.clear();
-        Chat.info("§eAnti-Cheat bemerkt (" + why + ")" + (switchedOff.isEmpty() ? "." : " – zur Sicherheit aus: §f" + String.join(", ", switchedOff)
-                + "§e. Du kannst sie jederzeit selbst wieder anmachen."));
+        // nichts ausschalten – was du anmachst, bleibt an. Nur Bescheid geben.
+        List<String> on = new ArrayList<>();
+        for (Module m : TeizenClient.modules().all()) if (m.isEnabled() && risky.isOn(m.name) && !(m instanceof AntiCheatSchutz)) on.add(m.name);
+        Chat.info("§eHinweis: Anti-Cheat möglich (" + why + ")." + (on.isEmpty() ? "" : " An sind: §f" + String.join(", ", on) + "§e – bleibt alles an."));
     }
 
     /** Neuer Server oder Schutz aus: gesperrte Funktionen wieder so wie vorher. */

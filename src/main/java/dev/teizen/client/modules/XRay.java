@@ -125,9 +125,24 @@ public final class XRay extends Module {
         if (bright.on() && fb != null && !fb.isEnabled() && inGame()) mc.player.removeEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION);
     }
 
+    /** Welt/Dimension von gerade eben – beim Wechsel alles vergessen (sonst Nether-Funde in der Overworld). */
+    private Object lastLevel;
+
+    /** Selbsttest: wie viele Funde gerade angezeigt würden. */
+    public int foundCount() { return scanner.results().size(); }
+    public java.util.List<net.minecraft.core.BlockPos> results() { return scanner.results(); }
+
     @Override
     public void onTick() {
         if (!inGame()) return;
+        if (mc.level != lastLevel) {
+            lastLevel = mc.level;
+            scanner.clear();
+            fluids.clear();
+            caveScanner.clear();
+            schemCheck.clear();
+            simShown = java.util.List.of();
+        }
         if (!ores.str().equals(lastOres) || brush.on() != lastBrush) rebuild();
         int r = radius.integer();
         scanner.setRadius(r);

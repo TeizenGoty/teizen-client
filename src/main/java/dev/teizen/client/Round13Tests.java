@@ -171,7 +171,7 @@ final class Round13Tests {
     private static void cmd(String c) { SelfTest.cmd2(c); }
     private static boolean after(int t) { return SelfTest.after2(t); }
     private static int local() { return SelfTest.local(); }
-    private static int vlFirst; private static boolean vlStarted, abHad, tdNoRain, tdUsing, kkButton, elCrashOff; private static BlockPos kkChest, elBase, groundBase; private static int elRun, elCrash; private static float elHp0, elDmgOff; private static double xfMs; private static float gpHp0; private static boolean acOff, acBlocked, acDetected; private static boolean xfStoneHidden, xfOreShown, xpOn, gpAutoCareful, gpCareful, gpCritsOff; private static double gpReach0, gpReachSafe, gpKaSafe; private static String xpName = "-"; private static double tdY0;
+    private static int vlFirst; private static boolean vlStarted, abHad, tdNoRain, tdUsing, kkButton, elCrashOff; private static BlockPos kkChest, elBase, groundBase; private static int elRun, elCrash; private static float elHp0, elDmgOff; private static double xfMs; private static BlockPos xrBack; private static int xrNether; private static float gpHp0; private static boolean acOff, acBlocked, acDetected; private static boolean xfStoneHidden, xfOreShown, xpOn, gpAutoCareful, gpCareful, gpCritsOff; private static double gpReach0, gpReachSafe, gpKaSafe; private static String xpName = "-"; private static double tdY0;
     private static void next() { SelfTest.next2(); }
 
     /** ElytraSchutz-Test: Schutz an/aus, volle Leben, in die Luft vor die Wand. */
@@ -1580,7 +1580,7 @@ final class Round13Tests {
             }
             case 883 -> {
                 if (!after(10)) return true;
-                acOff = !get(Fly.class).isEnabled() && !get(Speed.class).isEnabled();
+                acOff = get(Fly.class).isEnabled() && get(Speed.class).isEnabled(); // bleiben an
                 get(Fly.class).setEnabled(true); // darf NICHT gesperrt sein – du entscheidest
                 acBlocked = get(Fly.class).isEnabled();
                 get(Fly.class).setEnabled(false);
@@ -1593,11 +1593,44 @@ final class Round13Tests {
             case 884 -> {
                 if (!after(10)) return true;
                 boolean back = get(Fly.class).isEnabled() && get(Speed.class).isEnabled();
-                result("AntiCheatSchutz: erkannt=" + yes(acDetected) + ", Fly+Speed ausgeschaltet=" + yes(acOff) + ", Fly selbst wieder anschaltbar=" + yes(acBlocked)
+                result("AntiCheatSchutz: erkannt=" + yes(acDetected) + ", Fly+Speed bleiben an=" + yes(acOff) + ", Fly selbst wieder anschaltbar=" + yes(acBlocked)
                         + ", danach wieder an=" + yes(back) + " " + ok(acDetected && acOff && acBlocked && back));
                 off(get(Fly.class));
                 off(get(Speed.class));
                 get(AntiCheatSchutz.class).setting("erkennung").setText("auto");
+                SelfTest.jump(887);
+                return true;
+            }
+            // ------------------------------------------------ XRay: Nether-Funde (Ancient Debris) dürfen nicht in der Overworld auftauchen
+            case 887 -> {
+                if (!after(5)) return true;
+                xrBack = mc.player.blockPosition();
+                cmd("execute in minecraft:the_nether run forceload add 992 992 1008 1008");
+                cmd("execute in minecraft:the_nether run fill 996 60 996 1004 66 1004 air");
+                cmd("execute in minecraft:the_nether run fill 996 59 996 1004 59 1004 netherrack");
+                cmd("execute in minecraft:the_nether run setblock 1002 60 1002 minecraft:ancient_debris");
+                cmd("execute in minecraft:the_nether run tp @s 999.5 60 999.5");
+                XRay x = get(XRay.class);
+                x.setting("erze").setText("ancient_debris,diamond");
+                on(x);
+                next();
+            }
+            case 888 -> {
+                if (!after(80)) return true;
+                xrNether = get(XRay.class).foundCount();
+                cmd(String.format(java.util.Locale.ROOT, "execute in minecraft:overworld run tp @s %.1f %d %.1f", xrBack.getX() + 0.5, xrBack.getY(), xrBack.getZ() + 0.5));
+                next();
+            }
+            case 889 -> {
+                if (!after(80)) return true;
+                int stale = 0;
+                // Funde, die zu Nether-Koordinaten gehören (kein Chunk dort geladen) = alte Nether-Funde
+                if (mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD) for (var p : get(XRay.class).results())
+                    if (Math.abs(p.getX() - 1002) < 20 && Math.abs(p.getZ() - 1002) < 20) stale++;
+                result("XRay Dimensionswechsel: im Nether gefunden=" + xrNether + ", in der Overworld alte Nether-Funde=" + stale + " "
+                        + ok(xrNether > 0 && stale == 0 && mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD));
+                off(get(XRay.class));
+                cmd("execute in minecraft:the_nether run forceload remove 992 992 1008 1008");
                 SelfTest.jump(875);
                 return true;
             }
