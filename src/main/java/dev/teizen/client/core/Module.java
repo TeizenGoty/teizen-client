@@ -89,6 +89,7 @@ public abstract class Module {
             return;
         }
         enabled = on;
+        if (on) dev.teizen.client.modules.PanicButton.userEnabled(this);
         try {
             if (on) onEnable(); else onDisable();
         } catch (Throwable t) {

@@ -85,6 +85,7 @@ public final class Config {
             root.addProperty("hudGroesse", dev.teizen.client.gui.Hud.scale);
             root.addProperty("hudLetzte", dev.teizen.client.gui.Hud.lastScale);
             root.addProperty("seedProgressHud", dev.teizen.client.core.Seed.showProgress);
+            root.addProperty("logoHud", dev.teizen.client.gui.Hud.showLogo);
             root.addProperty("menuFont", dev.teizen.client.gui.MenuFont.enabled);
             root.addProperty("toggleSound", Module.sound);
             root.addProperty("toggleSoundName", Module.soundName);
@@ -170,6 +171,7 @@ public final class Config {
             });
             part(() -> {
                 if (root.has("seedProgressHud")) dev.teizen.client.core.Seed.showProgress = root.get("seedProgressHud").getAsBoolean();
+                if (root.has("logoHud")) dev.teizen.client.gui.Hud.showLogo = root.get("logoHud").getAsBoolean();
             });
             part(() -> {
                 if (root.has("menuFont")) dev.teizen.client.gui.MenuFont.enabled = root.get("menuFont").getAsBoolean();

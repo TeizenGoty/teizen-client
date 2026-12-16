@@ -26,6 +26,18 @@ public final class PanicButton extends Module {
     /** Was vor der Panik an war (zum Wiederherstellen). */
     private static final Set<String> wasOn = new LinkedHashSet<>();
     private static boolean active;
+    private static boolean restoring;
+
+    /**
+     * Du schaltest selbst etwas ein, während Panik aktiv ist -> Panik ist vorbei (sonst bleiben die Anzeigen
+     * unsichtbar und ESPs zeigen scheinbar nichts).
+     */
+    public static void userEnabled(Module m) {
+        if (!active || restoring || m instanceof PanicButton) return;
+        active = false;
+        wasOn.clear();
+        Config.save();
+    }
 
     public PanicButton() {
         super("PanicButton", Category.SONSTIGES, "Ein Klick: Cheats sofort aus. Nochmal = wieder an (einstellbar).");
@@ -95,10 +107,13 @@ public final class PanicButton extends Module {
     /** Alles wieder an, was vor der Panik an war. */
     public static int restore() {
         int n = 0;
-        for (String name : wasOn) {
+        restoring = true;
+        try {
+        for (String name : new ArrayList<>(wasOn)) {
             Module m = TeizenClient.modules().byName(name);
             if (m != null && !m.isEnabled()) { m.setEnabled(true); if (m.isEnabled()) n++; }
         }
+        } finally { restoring = false; }
         wasOn.clear();
         active = false;
         Config.save();

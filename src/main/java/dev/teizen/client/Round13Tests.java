@@ -1116,6 +1116,13 @@ final class Round13Tests {
                 get(PanicButton.class).setting("bleibenan").setText("");
                 off(get(Fullbright.class));
                 off(get(AutoSprint.class));
+                // Panik aktiv, dann selbst etwas einschalten -> Panik vorbei, Anzeigen wieder da
+                PanicButton.panic();
+                boolean hidden = PanicButton.hideHud();
+                on(get(ItemESP.class));
+                boolean shown = !PanicButton.hideHud() && !PanicButton.active();
+                off(get(ItemESP.class));
+                result("Panik: aktiv -> Anzeigen weg=" + yes(hidden) + ", ItemESP selbst an -> Panik vorbei + Anzeigen da=" + yes(shown) + " " + ok(hidden && shown));
                 next();
             }
             // ------------------------------------------------ Anzeigen auf dem Bildschirm: Liste oben rechts aus / größer

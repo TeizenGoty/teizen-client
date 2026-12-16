@@ -66,7 +66,7 @@ public final class Hud {
         for (Module m : TeizenClient.modules().all()) if (m.isEnabled()) on.add(m);
         on.sort(Comparator.comparingInt((Module m) -> -mc.font.width(label(m))));
         // mit Xaero's Minimap ist oben links die Karte -> Schriftzug weglassen
-        if (!dev.teizen.client.compat.XaeroCompat.minimapInstalled()) {
+        if (showLogo && !dev.teizen.client.compat.XaeroCompat.minimapInstalled()) {
             String logo = "§5§lTeizen §7Client";
             HudLayout.report("logo", 2, 2, 4 + mc.font.width(logo), 12);
             HudLayout.push(g, "logo");
@@ -98,6 +98,8 @@ public final class Hud {
 
     /** Größe der Liste oben rechts (1 = normal, 0 = ausblenden). */
     public static float scale = 0.45f;
+    /** Teizen-Logo oben links zeigen (///logo). */
+    public static boolean showLogo = true;
     /** Zuletzt sichtbare Größe – für den An/Aus-Schalter (///hud). */
     public static float lastScale = 0.45f;
 

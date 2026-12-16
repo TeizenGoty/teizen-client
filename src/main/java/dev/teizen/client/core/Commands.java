@@ -397,6 +397,12 @@ public final class Commands {
                     default -> Profiles.toggle(a[1]);
                 }
             }
+            case "logo" -> {
+                boolean v = a.length >= 2 ? !(a[1].equalsIgnoreCase("aus") || a[1].equalsIgnoreCase("off")) : !dev.teizen.client.gui.Hud.showLogo;
+                dev.teizen.client.gui.Hud.showLogo = v;
+                Config.save();
+                Chat.ok("Teizen-Logo oben links: " + (v ? "§aan" : "§caus"));
+            }
             case "hudedit", "hudeditor" -> mc.execute(() -> mc.gui.setScreen(new dev.teizen.client.gui.HudEditorScreen(null)));
             case "textur", "texturen", "texturpaket", "texturpakete", "pack", "packs", "resourcepack" -> {
                 if (a.length >= 2) {
