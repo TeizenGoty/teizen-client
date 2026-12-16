@@ -27,7 +27,12 @@ public abstract class LevelExtractorMixin {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || TeizenClient.modules() == null) return;
         Freecam f = TeizenClient.modules().get(Freecam.class);
-        if (f == null || !f.active() || !f.showPlayer.on() || camera.entity() == mc.player) return;
+        if (f == null || !f.active() || !f.showPlayer.on()) return;
+        if (camera.entity() == mc.player) {
+            // neue Freecam: Kamera "losgelöst" -> Minecraft zeichnet dich selbst schon
+            if (camera.isDetached()) f.playerDrawn++;
+            return;
+        }
         float pt = delta.getGameTimeDeltaPartialTick(!mc.level.tickRateManager().isEntityFrozen(mc.player));
         state.entityRenderStates.add(extractEntity(mc.player, pt));
         f.playerDrawn++;

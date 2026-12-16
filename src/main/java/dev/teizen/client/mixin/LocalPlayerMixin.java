@@ -48,4 +48,12 @@ public abstract class LocalPlayerMixin {
     private void teizen$portals(boolean active, CallbackInfo ci) {
         if (dev.teizen.client.modules.Portals.keep()) ci.cancel();
     }
+
+    /** Freecam: worauf man zeigt, wird von der Kamera aus berechnet (wie bei Wurst). */
+    @Inject(method = "pick(Lnet/minecraft/world/entity/Entity;DDF)Lnet/minecraft/world/phys/HitResult;", at = @At("HEAD"), cancellable = true, require = 0)
+    private static void teizen$freecamPick(net.minecraft.world.entity.Entity e, double blockRange, double entityRange, float pt,
+                                           CallbackInfoReturnable<net.minecraft.world.phys.HitResult> cir) {
+        net.minecraft.world.phys.HitResult r = dev.teizen.client.modules.Freecam.pickFromCamera(e, blockRange, entityRange, pt);
+        if (r != null) cir.setReturnValue(r);
+    }
 }

@@ -533,7 +533,8 @@ final class NewTests {
                 Freecam fc = mod(Freecam.class);
                 double camD = fc.distance();
                 double moved = p0.distanceTo(mc.player.position());
-                boolean isCam = fc.cam != null && mc.getCameraEntity() == fc.cam;
+                boolean isCam = fc.cam != null && mc.getCameraEntity() == mc.player && mc.gameRenderer.mainCamera().isDetached()
+                        && mc.gameRenderer.mainCamera().position().distanceTo(fc.camEye(1f)) < 1.5;
                 shot("14-freecam");
                 result("Freecam: Kamera " + f(camD) + " Blöcke weg (Grenze 6), Spieler bewegt " + f(moved) + " (soll 0), Kamera aktiv=" + yes(isCam) + " "
                         + ok(isCam && camD > 3 && camD <= 6.2 && moved < 0.3));
@@ -1897,7 +1898,9 @@ final class NewTests {
                 if (!after(30)) return;
                 keys(false, false);
                 double dist = mod(Freecam.class).distance();
-                result("Freecam unbegrenzt: Kamera " + f(dist) + " Blöcke weg (Standard ohne Grenze) " + ok(dist > 40));
+                shot("14c-freecam-weit");
+                double camOff = mc.gameRenderer.mainCamera().position().distanceTo(mod(Freecam.class).camEye(1f));
+                result("Freecam unbegrenzt: Kamera " + f(dist) + " Blöcke weg (Standard ohne Grenze), echte Kamera dort=" + yes(camOff < 2.5) + " " + ok(dist > 40 && camOff < 2.5));
                 t("///freecam");
                 next();
             }

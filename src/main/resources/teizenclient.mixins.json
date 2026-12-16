@@ -15,6 +15,7 @@
     "LocalPlayerMixin",
     "FishingHookAccessor",
     "LevelExtractorMixin",
+    "CameraMixin",
     "GameRendererMixin",
     "LivingEntityAccessor",
     "ConnectionMixin",

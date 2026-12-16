@@ -88,7 +88,7 @@ public final class Freecam extends Module {
         cam.setOldPosAndRot();
         savedInput = mc.player.input;
         mc.player.input = new ClientInput();
-        mc.setCameraEntity(cam);
+        // Kamera-Objekt bleibt der Spieler – die echte Kamera wird im Camera-Mixin verschoben (wie bei Wurst)
         vel = Vec3.ZERO;
         // in Wänden nicht alles schwarz/unsichtbar: Sicht-Verdeckung (Culling) aus, solange die Kamera frei ist
         cullPending = true;
@@ -125,6 +125,37 @@ public final class Freecam extends Module {
         return true;
     }
 
+    /** Augen-Position der Kamera (weich zwischen zwei Ticks). */
+    public Vec3 camEye(float pt) {
+        return cam.getPosition(pt).add(0, cam.getEyeHeight(), 0);
+    }
+
+    /** Blickrichtung der Kamera als Vektor. */
+    public Vec3 camLook() {
+        double yaw = Math.toRadians(cam.getYRot()), pitch = Math.toRadians(cam.getXRot());
+        return new Vec3(-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+    }
+
+    /**
+     * Worauf die Kamera zeigt (Block/Wesen) – von der Kamera aus, nicht vom Spieler. Für LocalPlayer.pick.
+     * @return null wenn Freecam aus
+     */
+    public static net.minecraft.world.phys.HitResult pickFromCamera(net.minecraft.world.entity.Entity e, double blockRange, double entityRange, float pt) {
+        if (dev.teizen.client.TeizenClient.modules() == null) return null;
+        Freecam f = dev.teizen.client.TeizenClient.modules().get(Freecam.class);
+        if (f == null || !f.active() || e != mc.player) return null;
+        Vec3 start = f.camEye(pt), dir = f.camLook();
+        Vec3 bEnd = start.add(dir.scale(blockRange));
+        net.minecraft.world.phys.BlockHitResult bh = e.level().clip(new net.minecraft.world.level.ClipContext(start, bEnd,
+                net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, e));
+        double bd = bh.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? Double.MAX_VALUE : bh.getLocation().distanceToSqr(start);
+        Vec3 eEnd = start.add(dir.scale(entityRange));
+        net.minecraft.world.phys.EntityHitResult eh = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(e, start, eEnd,
+                new net.minecraft.world.phys.AABB(start, eEnd).inflate(1), en -> en != mc.player && !en.isSpectator() && en.isPickable(), entityRange * entityRange);
+        if (eh != null && eh.getLocation().distanceToSqr(start) < bd) return eh;
+        return bh;
+    }
+
     /** Blickrichtung der Kamera (Selbsttest). */
     public float camYaw() { return cam == null ? 0 : cam.getYRot(); }
 
@@ -138,7 +169,7 @@ public final class Freecam extends Module {
     public void onTick() {
         if (!inGame()) return;
         if (cam == null) { start(); return; }
-        if (cam.level() != mc.level || mc.getCameraEntity() != cam) { setEnabled(false); return; }
+        if (cam.level() != mc.level) { setEnabled(false); return; }
         if (!(mc.player.input.getClass() == ClientInput.class)) { savedInput = mc.player.input; mc.player.input = new ClientInput(); }
         // Sicht-Verdeckung aus/an (folgt der Einstellung auch während die Kamera fliegt)
         if (cullPending || smartCullTouched != seeWalls.on()) {
