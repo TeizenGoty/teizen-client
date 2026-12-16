@@ -249,6 +249,11 @@ final class Round13Tests {
 
     /** @return true wenn der Schritt hier behandelt wurde */
     static boolean step(int step, BlockPos o) {
+        if (b == null && step > 700 && step < 1000) {
+            // Kurztest mitten drin gestartet: Fläche wie in Schritt 700 festlegen
+            b = new BlockPos(((o.getX() + 160) & ~15) + 4, o.getY() + 40, ((o.getZ() + 160) & ~15) + 4);
+            cmd("forceload add " + (b.getX() - 40) + " " + (b.getZ() - 40) + " " + (b.getX() + 120) + " " + (b.getZ() + 40));
+        }
         switch (step) {
             // ------------------------------------------------ Vorbereitung: frische Fläche (Chunk-genau)
             case 700 -> {
