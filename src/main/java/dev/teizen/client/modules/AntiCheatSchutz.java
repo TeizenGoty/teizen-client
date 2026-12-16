@@ -12,10 +12,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * AntiCheatSchutz: erkennt (wie GodPvP) ob der Server Anti-Cheat hat – Server-Software wie Paper/Spigot/Purpur,
- * der Server setzt dich zurück, oder Treffer aus großer Reichweite zählen nicht. Dann werden riskante Funktionen
- * (Fly, Speed, Timer …) ausgeschaltet und gesperrt, solange du auf diesem Server bist. Auf einem neuen Server
- * kommen sie wieder, wie sie waren. Welche Funktionen: einstellbar.
+ * AntiCheatSchutz: bemerkt Anti-Cheat nur an echten Zeichen – der Server setzt dich mehrmals zurück, oder Treffer aus
+ * großer Reichweite zählen nicht (Paper/Spigot allein zählt nicht). Dann gehen riskante Funktionen (Fly, Speed …)
+ * einmal aus. Nichts wird gesperrt: du kannst alles sofort selbst wieder anmachen. Neuer Server = alles wie vorher.
  */
 public final class AntiCheatSchutz extends Module {
     private final Setting mode = add(Setting.choice("erkennung", "auto = erkennt Anti-Cheat selbst · immer = immer vorsichtig · aus", "auto", "auto", "immer", "aus"));
@@ -45,22 +44,24 @@ public final class AntiCheatSchutz extends Module {
         return l;
     }
 
-    /** Vom Module.setEnabled: darf das gerade angeschaltet werden? */
+    /** Vom Module.setEnabled: nie sperren – du entscheidest. Nur einmal kurz Bescheid geben. */
     public static boolean blocks(Module m) {
         if (!detected || m instanceof AntiCheatSchutz) return false;
         AntiCheatSchutz a = TeizenClient.modules() == null ? null : TeizenClient.modules().get(AntiCheatSchutz.class);
-        return a != null && a.isEnabled() && a.risky.isOn(m.name);
+        if (a != null && a.isEnabled() && a.risky.isOn(m.name) && a.warned.add(m.name))
+            Chat.info("§eHinweis: " + m.name + " ist an – der Server hat dich vorhin zurückgesetzt (" + reason + "). Vorsicht.");
+        return false;
     }
+
+    private final Set<String> warned = new LinkedHashSet<>();
 
     /** Erkennung (auch von GodPvP benutzt). null = kein Anti-Cheat. */
     public static String detect(String setting) {
         if ("aus".equals(setting)) return null;
         if ("immer".equals(setting)) return "immer an";
         if (mc.getSingleplayerServer() != null) return null; // eigene Welt
-        String b = GodPvP.brand().toLowerCase(java.util.Locale.ROOT);
-        for (String k : new String[]{"paper", "spigot", "bukkit", "purpur", "folia", "pufferfish", "velocity", "bungee", "waterfall", "leaf", "canvas"})
-            if (b.contains(k)) return "Server läuft auf " + GodPvP.brand() + " (Plugins/Anti-Cheat üblich)";
-        if (GodPvP.recentSetbacks() >= 2) return "Server setzt dich zurück";
+        // Server-Software (Paper, Spigot …) allein heißt NICHT Anti-Cheat – nur echte Zeichen zählen
+        if (GodPvP.recentSetbacks() >= 5) return "Server setzt dich ständig zurück";
         if (GodPvP.ghostHits >= 3) return "Treffer aus großer Reichweite zählen nicht";
         return null;
     }
@@ -85,8 +86,9 @@ public final class AntiCheatSchutz extends Module {
         switchedOff.clear();
         for (Module m : TeizenClient.modules().all())
             if (m.isEnabled() && risky.isOn(m.name) && !(m instanceof AntiCheatSchutz)) { m.setEnabled(false); switchedOff.add(m.name); }
-        Chat.info("§eAnti-Cheat erkannt (" + why + ")" + (switchedOff.isEmpty() ? " – riskante Funktionen bleiben hier gesperrt."
-                : " – aus: §f" + String.join(", ", switchedOff) + "§e (bleiben hier gesperrt)."));
+        warned.clear();
+        Chat.info("§eAnti-Cheat bemerkt (" + why + ")" + (switchedOff.isEmpty() ? "." : " – zur Sicherheit aus: §f" + String.join(", ", switchedOff)
+                + "§e. Du kannst sie jederzeit selbst wieder anmachen."));
     }
 
     /** Neuer Server oder Schutz aus: gesperrte Funktionen wieder so wie vorher. */

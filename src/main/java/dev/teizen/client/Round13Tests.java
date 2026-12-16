@@ -1581,8 +1581,9 @@ final class Round13Tests {
             case 883 -> {
                 if (!after(10)) return true;
                 acOff = !get(Fly.class).isEnabled() && !get(Speed.class).isEnabled();
-                get(Fly.class).setEnabled(true); // muss gesperrt sein
-                acBlocked = !get(Fly.class).isEnabled();
+                get(Fly.class).setEnabled(true); // darf NICHT gesperrt sein – du entscheidest
+                acBlocked = get(Fly.class).isEnabled();
+                get(Fly.class).setEnabled(false);
                 acDetected = AntiCheatSchutz.detected;
                 AntiCheatSchutz a = get(AntiCheatSchutz.class);
                 a.setting("erkennung").setText("aus");
@@ -1592,7 +1593,7 @@ final class Round13Tests {
             case 884 -> {
                 if (!after(10)) return true;
                 boolean back = get(Fly.class).isEnabled() && get(Speed.class).isEnabled();
-                result("AntiCheatSchutz: erkannt=" + yes(acDetected) + ", Fly+Speed ausgeschaltet=" + yes(acOff) + ", Fly gesperrt=" + yes(acBlocked)
+                result("AntiCheatSchutz: erkannt=" + yes(acDetected) + ", Fly+Speed ausgeschaltet=" + yes(acOff) + ", Fly selbst wieder anschaltbar=" + yes(acBlocked)
                         + ", danach wieder an=" + yes(back) + " " + ok(acDetected && acOff && acBlocked && back));
                 off(get(Fly.class));
                 off(get(Speed.class));
