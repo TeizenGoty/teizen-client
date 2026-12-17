@@ -160,4 +160,31 @@ public final class Design extends Module {
         if (on != null && !on.on()) return 0f;
         return sz == null ? 1f : (float) (sz.num() / 100.0);
     }
+
+    /** Ist die Anzeige eingeschaltet (nicht per Editor/Einstellung entfernt)? */
+    public static boolean hudOn(String id) {
+        Design d = get();
+        Setting on = d == null ? null : d.setting("anzeige_" + id);
+        return on == null || on.on();
+    }
+
+    /** Anzeige entfernen / wieder zeigen. */
+    public static void setHudOn(String id, boolean v) {
+        Design d = get();
+        Setting on = d == null ? null : d.setting("anzeige_" + id);
+        if (on != null) on.setBool(v);
+    }
+
+    /** Größe in Prozent (30–250). */
+    public static int hudPercent(String id) {
+        Design d = get();
+        Setting sz = d == null ? null : d.setting("groesse_" + id);
+        return sz == null ? 100 : (int) Math.round(sz.num());
+    }
+
+    public static void setHudPercent(String id, int pct) {
+        Design d = get();
+        Setting sz = d == null ? null : d.setting("groesse_" + id);
+        if (sz != null) sz.setNumber(Math.max(30, Math.min(250, pct)));
+    }
 }

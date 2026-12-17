@@ -2582,6 +2582,26 @@ final class Round13Tests {
                 SelfTest.shot2("96-schematics-knoepfe");
                 mc.gui.setScreen(null);
                 result("Schematic-Fenster mit PhantomMarket-Knopf offen=" + yes(open) + " " + ok(open));
+                SelfTest.jump(6000);
+            }
+            case 6000 -> {
+                if (!after(5)) return true;
+                // HUD-Editor: Größe ändern und Anzeige entfernen / wieder zeigen
+                var ed = new dev.teizen.client.gui.HudEditorScreen(null);
+                mc.gui.setScreen(ed);
+                int p0 = dev.teizen.client.gui.Design.hudPercent("logo");
+                ed.resize("logo", 20);
+                int p1 = dev.teizen.client.gui.Design.hudPercent("logo");
+                boolean sizeOk = p1 == p0 + 20 && Math.abs(dev.teizen.client.gui.Design.hudScale("logo") - p1 / 100f) < 0.01f;
+                ed.toggleRemoved("logo");
+                boolean gone = !dev.teizen.client.gui.Design.hudOn("logo") && dev.teizen.client.gui.Design.hudScale("logo") == 0f;
+                ed.toggleRemoved("logo");
+                boolean back = dev.teizen.client.gui.Design.hudOn("logo") && dev.teizen.client.gui.Design.hudScale("logo") > 0f;
+                ed.resize("logo", -20);
+                boolean reset = dev.teizen.client.gui.Design.hudPercent("logo") == p0;
+                mc.gui.setScreen(null);
+                result("HUD-Editor: Größe " + p0 + "% -> " + p1 + "%=" + yes(sizeOk) + ", entfernt=" + yes(gone) + ", wieder gezeigt=" + yes(back) + ", Größe zurück=" + yes(reset)
+                        + " " + ok(sizeOk && gone && back && reset));
                 SelfTest.jump(709);
             }
             case 709 -> {

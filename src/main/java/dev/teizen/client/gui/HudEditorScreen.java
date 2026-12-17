@@ -20,7 +20,7 @@ public final class HudEditorScreen extends TeizenScreen {
     private int startDx, startDy;
 
     public HudEditorScreen(Screen parent) {
-        super(Component.literal("HUD verschieben"));
+        super(Component.literal("HUD bearbeiten"));
         this.parent = parent;
     }
 
@@ -30,6 +30,34 @@ public final class HudEditorScreen extends TeizenScreen {
 
     private static boolean in(double mx, double my, int x, int y, int w, int h) {
         return mx >= x && mx < x + w && my >= y && my < y + h;
+    }
+
+    private static final int TB = 11; // Knopfgröße
+    private int lastMx, lastMy;
+
+    /** Knöpfe am Teil: 0 = kleiner, 1 = größer, 2 = entfernen/zeigen. Position oben rechts am Rahmen. */
+    private int[] tool(String id, int i) {
+        HudLayout.Box b = HudLayout.screenBox(id);
+        int x = Math.max(0, Math.min(width - 3 * (TB + 1), b.x2() - 3 * (TB + 1) + 1));
+        int y = b.y1() > TB + 12 ? b.y1() - TB - 11 : b.y2() + 12;
+        return new int[]{x + i * (TB + 1), y, TB, TB};
+    }
+
+    private int toolAt(String id, double mx, double my) {
+        for (int i = 0; i < 3; i++) { int[] t = tool(id, i); if (in(mx, my, t[0], t[1], t[2], t[3])) return i; }
+        return -1;
+    }
+
+    /** Größe ändern (Prozent) – auch für den Selbsttest. */
+    public void resize(String id, int deltaPercent) {
+        Design.setHudPercent(id, Design.hudPercent(id) + deltaPercent);
+        Config.save();
+    }
+
+    /** Anzeige entfernen bzw. wieder zeigen – auch für den Selbsttest. */
+    public void toggleRemoved(String id) {
+        Design.setHudOn(id, !Design.hudOn(id));
+        Config.save();
     }
 
     /** Ganz oben liegendes Teil unter der Maus. */
@@ -54,11 +82,13 @@ public final class HudEditorScreen extends TeizenScreen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
         var font = getFont();
+        lastMx = mouseX; lastMy = mouseY;
         g.fill(0, 0, width, height, 0x30000000);
         String hover = dragging != null ? dragging : at(mouseX, mouseY);
         for (Map.Entry<String, String> e : HudLayout.NAMES.entrySet()) {
             String id = e.getKey();
             HudLayout.Box b = HudLayout.screenBox(id);
+            boolean removed = !Design.hudOn(id);
             boolean on = HudLayout.visible(id);
             boolean h = id.equals(hover);
             int col = h ? 0xFFFFE040 : (on ? 0xFFB07CFF : 0xFF6A5A80);
@@ -68,13 +98,22 @@ public final class HudEditorScreen extends TeizenScreen {
             g.fill(b.x1() - 1, b.y2(), b.x2() + 1, b.y2() + 1, col);
             g.fill(b.x1() - 1, b.y1(), b.x1(), b.y2(), col);
             g.fill(b.x2(), b.y1(), b.x2() + 1, b.y2(), col);
-            String label = (on ? "§f" : "§7") + e.getValue() + (on ? "" : " §8(gerade aus)");
+            String label = (on ? "§f" : "§7") + e.getValue() + (removed ? " §c(entfernt)" : on ? " §8" + Design.hudPercent(id) + "%" : " §8(gerade aus)");
             int lw = font.width(label);
             int lx = Math.max(1, Math.min(width - lw - 1, b.x1()));
             int ly = b.y1() > 11 ? b.y1() - 10 : b.y2() + 2;
             g.text(font, label, lx, ly, 0xFFFFFFFF, true);
+            if (h) {
+                String[] sym = {"-", "+", removed ? "↺" : "x"};
+                for (int i = 0; i < 3; i++) {
+                    int[] t = tool(id, i);
+                    boolean th = in(mouseX, mouseY, t[0], t[1], t[2], t[3]);
+                    g.fill(t[0], t[1], t[0] + t[2], t[1] + t[3], th ? (i == 2 ? 0xFFC03030 : 0xFF7A2CF0) : 0xE0281646);
+                    g.centeredText(font, sym[i], t[0] + t[2] / 2, t[1] + 2, 0xFFFFFFFF);
+                }
+            }
         }
-        g.centeredText(font, "§5§lHUD verschieben §7– ziehen = verschieben · Rechtsklick = zurück · Esc = fertig", width / 2, height / 2 - 26, 0xFFFFFFFF);
+        g.centeredText(font, "§5§lHUD bearbeiten §7– ziehen = verschieben · Mausrad = Größe · x = entfernen · Rechtsklick = zurück · Esc = fertig", width / 2, height / 2 - 26, 0xFFFFFFFF);
         boolean hd = in(mouseX, mouseY, doneX(), btnY(), BTN_W, BTN_H);
         boolean hr = in(mouseX, mouseY, resetX(), btnY(), BTN_W, BTN_H);
         g.fill(doneX(), btnY(), doneX() + BTN_W, btnY() + BTN_H, hd ? 0xFF7A2CF0 : 0xE0362060);
@@ -88,10 +127,19 @@ public final class HudEditorScreen extends TeizenScreen {
         double mx = e.x(), my = e.y();
         if (in(mx, my, doneX(), btnY(), BTN_W, BTN_H)) { onClose(); return true; }
         if (in(mx, my, resetX(), btnY(), BTN_W, BTN_H)) { HudLayout.resetAll(); Config.save(); return true; }
-        String id = at(mx, my);
+        String hv = at(mx, my);
+        for (String tid : HudLayout.NAMES.keySet()) {
+            if (!tid.equals(hv) && !tid.equals(dragging)) continue;
+            int ti = toolAt(tid, mx, my);
+            if (ti == 0) { resize(tid, -10); return true; }
+            if (ti == 1) { resize(tid, 10); return true; }
+            if (ti == 2) { toggleRemoved(tid); return true; }
+        }
+        String id = hv;
         if (id == null) return super.mouseClicked(e, doubleClick);
         int button = dev.teizen.client.compat.V.mouse(e.button());
         if (button == 1) { HudLayout.reset(id); Config.save(); return true; }
+        if (button == 2) { toggleRemoved(id); return true; }
         if (button == 0) startDrag(id, mx, my);
         return true;
     }
@@ -132,8 +180,19 @@ public final class HudEditorScreen extends TeizenScreen {
     }
 
     @Override
+    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+        String id = at(mx, my);
+        if (id != null && sy != 0) { resize(id, sy > 0 ? 10 : -10); return true; }
+        return super.mouseScrolled(mx, my, sx, sy);
+    }
+
+    @Override
     public boolean keyPressed(KeyEvent e) {
         if (e.key() == dev.teizen.client.compat.K.ESCAPE) { onClose(); return true; }
+        if (e.key() == dev.teizen.client.compat.K.DELETE) {
+            String id = at(lastMx, lastMy);
+            if (id != null) { toggleRemoved(id); return true; }
+        }
         return super.keyPressed(e);
     }
 
