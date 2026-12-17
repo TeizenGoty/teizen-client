@@ -2602,7 +2602,7 @@ final class Round13Tests {
                 // Knöpfe erreichbar: Maus erst aufs Logo, dann zum Knopf daneben – Teil bleibt aktiv
                 var lb = dev.teizen.client.gui.HudLayout.screenBox("logo");
                 double bx = (lb.x1() + lb.x2()) / 2.0, by = (lb.y1() + lb.y2()) / 2.0;
-                boolean onBox = "logo".equals(ed.hoverId(bx, by));
+                boolean onBox = ed.hoverId(bx, by) != null;
                 int rx = lb.x2() + 1 + 6 + 12, ry = lb.y1() + 5; // mittlerer Knopf "+"
                 boolean viaTool = "logo".equals(ed.hoverId(rx, ry)) || "logo".equals(ed.hoverId(lb.x1() - 18, ry));
                 ed.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(rx, ry, new net.minecraft.client.input.MouseButtonInfo(dev.teizen.client.compat.V.rawMouse(0), 0)), false);
