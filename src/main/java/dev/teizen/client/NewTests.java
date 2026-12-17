@@ -749,7 +749,7 @@ final class NewTests {
                 int afterScroll = ov == null ? 0 : ov.scroll();
                 result("Übersicht: alle " + (ov == null ? 0 : ov.shownModules().size()) + " Cheats, Kategorien in neuer Reihe=" + yes(rowsOk)
                         + ", Mausrad scrollt (" + before + " -> " + afterScroll + ", max " + (ov == null ? 0 : ov.maxScroll()) + ") "
-                        + ok(rowsOk && afterScroll > before && ov.shownModules().size() == TeizenClient.modules().all().size()));
+                        + ok(rowsOk && afterScroll > before && ov.shownModules().size() == TeizenClient.modules().all().size() - TeizenClient.modules().hiddenCount()));
                 // Knopf "OP-Cheats": versteckt alles, was OP braucht
                 if (ov != null) {
                     double[] oc = ov.opButtonCenter();

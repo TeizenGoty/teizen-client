@@ -550,7 +550,7 @@ public final class Overview extends TeizenScreen {
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
         layout();
-        scroll = Math.max(0, Math.min(maxScroll(), scroll - (int) (sy * 24)));
+        scroll = Math.max(0, Math.min(maxScroll(), scroll - (int) (sy * 48)));
         return true;
     }
 
