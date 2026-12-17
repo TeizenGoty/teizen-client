@@ -168,7 +168,7 @@ public final class PortalFinder extends Module {
             }
             if (r != null) {
                 String t = p.label() + " " + Math.round(eye.distanceTo(c)) + "m";
-                g.text(mc.font, t, (int) ((r[0] + r[2]) / 2) - mc.font.width(t) / 2, (int) r[1] - 10, p.color(), true);
+                ESPStil.label(g, mc.font, t, (int) ((r[0] + r[2]) / 2), (int) r[1] - 10, p.color());
             }
         }
         int line = 0;
@@ -181,7 +181,7 @@ public final class PortalFinder extends Module {
             double[] s = Projector.project(x, eye.y, z);
             if (s != null) {
                 String t = "§a" + f.label() + " §f" + dist + "m";
-                g.text(mc.font, t, (int) s[0] - mc.font.width(t) / 2, (int) s[1] - 4, 0xFFFFFFFF, true);
+                ESPStil.label(g, mc.font, t, (int) s[0], (int) s[1] - 4, 0xFFFFFFFF);
             }
             String t = "§a" + f.label() + "§7: §f" + dist + " m §7Richtung §f" + StructureFinder.direction(dx, dz);
             g.text(mc.font, t, g.guiWidth() / 2 - mc.font.width(t) / 2, 46 + line * 10, 0xFFFFFFFF, true);

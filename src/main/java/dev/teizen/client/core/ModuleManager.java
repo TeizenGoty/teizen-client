@@ -83,6 +83,7 @@ public final class ModuleManager {
         add(new StorageESP());
         add(new BlockESP());
         add(new BarrierView());
+        add(new ESPStil());
         add(new PlayerFinder());
         add(new Radar());
         add(new PotionHUD());

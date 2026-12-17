@@ -57,7 +57,7 @@ public final class ItemESP extends Module {
 
     @Override
     public void onTick() {
-        if (!inGame() || mc.player.tickCount % 4 != 0) return;
+        if (!inGame() || mc.player.tickCount % ESPStil.interval() != 0) return;
         entries.clear();
         int sp = 0;
         double r = range.num();
@@ -75,7 +75,6 @@ public final class ItemESP extends Module {
     }
 
     /** Höchstens so viele normale Items gleichzeitig markieren (die besonderen immer). */
-    private static final int MAX_NORMAL = 120;
 
     @Override
     public void onHud(GuiGraphicsExtractor g, float partial) {
@@ -94,11 +93,11 @@ public final class ItemESP extends Module {
                 AABB box = new AABB(p.x - 0.2, p.y, p.z - 0.2, p.x + 0.2, p.y + 0.4, p.z + 0.2);
                 ItemStack st = e.getItem();
                 if (!en.special()) {
-                    if (normalDrawn++ >= MAX_NORMAL) continue;
+                    if (normalDrawn++ >= ESPStil.maxItems()) continue;
                     double[] r = Draw.worldBox(g, box, 0xC0FFFFFF, false);
-                    if (r != null && names.on() && labels++ < 40) {
+                    if (r != null && names.on() && labels++ < ESPStil.maxLabels()) {
                         String t = "§7" + st.getHoverName().getString() + (st.getCount() > 1 ? " x" + st.getCount() : "");
-                        g.text(mc.font, t, (int) ((r[0] + r[2]) / 2) - mc.font.width(t) / 2, (int) r[1] - 9, 0xFFFFFFFF, true);
+                        ESPStil.label(g, mc.font, t, (int) ((r[0] + r[2]) / 2), (int) r[1] - 9, 0xFFFFFFFF);
                     }
                     continue;
                 }
@@ -108,12 +107,17 @@ public final class ItemESP extends Module {
                 if (dd < nd) { nd = dd; nearest = e; }
                 if (r != null) {
                     int cx = (int) ((r[0] + r[2]) / 2), top = (int) r[1];
-                    g.fill(cx - 10, top - 30, cx + 10, top - 10, 0xA0302000);
-                    g.item(st, cx - 8, top - 28);
+                    float is = ESPStil.iconScale();
+                    g.pose().pushMatrix();
+                    g.pose().translate((float) cx, (float) (top - 8));
+                    g.pose().scale(is, is);
+                    g.fill(-10, -22, 10, -2, 0xA0302000);
+                    g.item(st, -8, -20);
+                    g.pose().popMatrix();
                     if (names.on()) {
                         String t = "§6★ §f" + st.getHoverName().getString() + (st.getCount() > 1 ? " §ex" + st.getCount() : "")
                                 + " §7" + Math.round(eye.distanceTo(p)) + "m";
-                        g.text(mc.font, t, cx - mc.font.width(t) / 2, top - 40, 0xFFFFFFFF, true);
+                        ESPStil.label(g, mc.font, t, cx, top - 10 - (int) (24 * is) - 8, 0xFFFFFFFF);
                     }
                 }
             }

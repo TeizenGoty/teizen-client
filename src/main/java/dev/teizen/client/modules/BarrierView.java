@@ -49,7 +49,8 @@ public final class BarrierView extends Module {
         List<BlockPos> list = new ArrayList<>(scanner.results());
         BlockPos me = mc.player.blockPosition();
         list.sort(Comparator.comparingDouble(p -> p.distSqr(me)));
-        if (list.size() > maxShown.integer()) list = list.subList(0, maxShown.integer());
+        int cap = Math.min(maxShown.integer(), ESPStil.maxBoxes());
+        if (list.size() > cap) list = list.subList(0, cap);
         for (int i = list.size() - 1; i >= 0; i--) Draw.worldBox(g, new AABB(list.get(i)), 0xFFFF2020, true);
     }
 

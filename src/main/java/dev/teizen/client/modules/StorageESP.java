@@ -153,7 +153,7 @@ public final class StorageESP extends Module {
             if (tracers.on() && f != nearest) Draw.tracer(g, c.x, c.y, c.z, f.color());
             if (r != null && names.on()) {
                 String t = f.label() + " " + Math.round(eye.distanceTo(c)) + "m";
-                g.text(mc.font, t, (int) ((r[0] + r[2]) / 2) - mc.font.width(t) / 2, (int) r[1] - 10, f.color(), true);
+                ESPStil.label(g, mc.font, t, (int) ((r[0] + r[2]) / 2), (int) r[1] - 10, f.color());
             }
         }
         if (tracers.on() && nearest != null) {
@@ -172,7 +172,7 @@ public final class StorageESP extends Module {
                 if (tracers.on()) Draw.tracer(g, p.x, p.y + 0.25, p.z, c);
                 if (r != null) {
                     String t = st.getHoverName().getString() + " (am Boden) " + Math.round(eye.distanceTo(p)) + "m";
-                    g.text(mc.font, t, (int) ((r[0] + r[2]) / 2) - mc.font.width(t) / 2, (int) r[1] - 10, c, true);
+                    ESPStil.label(g, mc.font, t, (int) ((r[0] + r[2]) / 2), (int) r[1] - 10, c);
                 }
             }
         }
