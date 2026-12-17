@@ -38,9 +38,17 @@ public final class HudEditorScreen extends TeizenScreen {
     /** Knöpfe am Teil: 0 = kleiner, 1 = größer, 2 = entfernen/zeigen. Position oben rechts am Rahmen. */
     private int[] tool(String id, int i) {
         HudLayout.Box b = HudLayout.screenBox(id);
-        int x = Math.max(0, Math.min(width - 3 * (TB + 1), b.x2() - 3 * (TB + 1) + 1));
-        int y = b.y1() > TB + 12 ? b.y1() - TB - 11 : b.y2() + 12;
+        int w = 3 * (TB + 1);
+        // direkt neben dem Teil (ohne Lücke), damit man mit der Maus hinkommt
+        int x = b.x2() + 1 + w <= width ? b.x2() + 1 : b.x1() - w >= 0 ? b.x1() - w : Math.max(0, b.x2() - w);
+        int y = Math.max(0, Math.min(height - TB, b.y1()));
         return new int[]{x + i * (TB + 1), y, TB, TB};
+    }
+
+    /** Teil unter der Maus – zählt auch die Knöpfe daneben, damit sie beim Hinbewegen nicht verschwinden. */
+    public String hoverId(double mx, double my) {
+        for (String tid : HudLayout.NAMES.keySet()) if (toolAt(tid, mx, my) >= 0) return tid;
+        return at(mx, my);
     }
 
     private int toolAt(String id, double mx, double my) {
@@ -84,7 +92,7 @@ public final class HudEditorScreen extends TeizenScreen {
         var font = getFont();
         lastMx = mouseX; lastMy = mouseY;
         g.fill(0, 0, width, height, 0x30000000);
-        String hover = dragging != null ? dragging : at(mouseX, mouseY);
+        String hover = dragging != null ? dragging : hoverId(mouseX, mouseY);
         for (Map.Entry<String, String> e : HudLayout.NAMES.entrySet()) {
             String id = e.getKey();
             HudLayout.Box b = HudLayout.screenBox(id);
@@ -127,9 +135,8 @@ public final class HudEditorScreen extends TeizenScreen {
         double mx = e.x(), my = e.y();
         if (in(mx, my, doneX(), btnY(), BTN_W, BTN_H)) { onClose(); return true; }
         if (in(mx, my, resetX(), btnY(), BTN_W, BTN_H)) { HudLayout.resetAll(); Config.save(); return true; }
-        String hv = at(mx, my);
+        String hv = hoverId(mx, my);
         for (String tid : HudLayout.NAMES.keySet()) {
-            if (!tid.equals(hv) && !tid.equals(dragging)) continue;
             int ti = toolAt(tid, mx, my);
             if (ti == 0) { resize(tid, -10); return true; }
             if (ti == 1) { resize(tid, 10); return true; }
@@ -181,7 +188,7 @@ public final class HudEditorScreen extends TeizenScreen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-        String id = at(mx, my);
+        String id = hoverId(mx, my);
         if (id != null && sy != 0) { resize(id, sy > 0 ? 10 : -10); return true; }
         return super.mouseScrolled(mx, my, sx, sy);
     }
@@ -190,7 +197,7 @@ public final class HudEditorScreen extends TeizenScreen {
     public boolean keyPressed(KeyEvent e) {
         if (e.key() == dev.teizen.client.compat.K.ESCAPE) { onClose(); return true; }
         if (e.key() == dev.teizen.client.compat.K.DELETE) {
-            String id = at(lastMx, lastMy);
+            String id = hoverId(lastMx, lastMy);
             if (id != null) { toggleRemoved(id); return true; }
         }
         return super.keyPressed(e);

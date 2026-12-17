@@ -2599,9 +2599,19 @@ final class Round13Tests {
                 boolean back = dev.teizen.client.gui.Design.hudOn("logo") && dev.teizen.client.gui.Design.hudScale("logo") > 0f;
                 ed.resize("logo", -20);
                 boolean reset = dev.teizen.client.gui.Design.hudPercent("logo") == p0;
+                // Knöpfe erreichbar: Maus erst aufs Logo, dann zum Knopf daneben – Teil bleibt aktiv
+                var lb = dev.teizen.client.gui.HudLayout.screenBox("logo");
+                double bx = (lb.x1() + lb.x2()) / 2.0, by = (lb.y1() + lb.y2()) / 2.0;
+                boolean onBox = "logo".equals(ed.hoverId(bx, by));
+                int rx = lb.x2() + 1 + 6 + 12, ry = lb.y1() + 5; // mittlerer Knopf "+"
+                boolean viaTool = "logo".equals(ed.hoverId(rx, ry)) || "logo".equals(ed.hoverId(lb.x1() - 18, ry));
+                ed.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(rx, ry, new net.minecraft.client.input.MouseButtonInfo(dev.teizen.client.compat.V.rawMouse(0), 0)), false);
+                boolean clicked = dev.teizen.client.gui.Design.hudPercent("logo") != p0;
+                ed.resize("logo", p0 - dev.teizen.client.gui.Design.hudPercent("logo"));
+                reset = reset && onBox && viaTool;
                 mc.gui.setScreen(null);
-                result("HUD-Editor: Größe " + p0 + "% -> " + p1 + "%=" + yes(sizeOk) + ", entfernt=" + yes(gone) + ", wieder gezeigt=" + yes(back) + ", Größe zurück=" + yes(reset)
-                        + " " + ok(sizeOk && gone && back && reset));
+                result("HUD-Editor: Größe " + p0 + "% -> " + p1 + "%=" + yes(sizeOk) + ", entfernt=" + yes(gone) + ", wieder gezeigt=" + yes(back) + ", Größe zurück=" + yes(reset) + ", Knopf per Klick neben dem Teil=" + yes(clicked)
+                        + " " + ok(sizeOk && gone && back && reset && clicked));
                 SelfTest.jump(709);
             }
             case 709 -> {
