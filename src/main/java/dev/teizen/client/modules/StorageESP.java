@@ -74,11 +74,8 @@ public final class StorageESP extends Module {
         return s.getItem() instanceof BlockItem bi && bi.getBlock() instanceof ShulkerBoxBlock;
     }
 
+    /** Alle Shulker-Kisten haben dieselbe Farbe (egal, wie sie gefärbt sind). */
     static int shulkerColor(Block b) {
-        if (b instanceof ShulkerBoxBlock sb) {
-            DyeColor c = sb.getColor();
-            if (c != null) return 0xFF000000 | dev.teizen.client.compat.Ui.dyeColor(c);
-        }
         return 0xFFFF6EC7;
     }
 
