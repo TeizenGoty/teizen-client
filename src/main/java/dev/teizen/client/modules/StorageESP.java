@@ -62,7 +62,7 @@ public final class StorageESP extends Module {
     }
 
     public static int color(BlockEntity be) {
-        if (be instanceof EnderChestBlockEntity) return 0xFF2EE6D6; // Türkis: hebt sich von Shulker (Pink/Farbe) ab
+        if (be instanceof EnderChestBlockEntity) return 0xFF8A4DFF; // Violett: anders als BlockESP (Cyan), Shulker (Pink) und Kisten (Orange)
         if (be instanceof ShulkerBoxBlockEntity) return shulkerColor(be.getBlockState().getBlock());
         if (be instanceof BarrelBlockEntity) return 0xFFC08A4A;
         if (be instanceof SpawnerBlockEntity) return 0xFFFF3030;
