@@ -21,6 +21,7 @@ final class Round13Tests {
     private static BlockPos h;
     private static java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> house;
     private static double walked;
+    private static int nz0;
 
     /** Testhaus 7x5x7: Boden, Wände mit Stamm-Ecken, Tür, Fenster, Fackel, Balken, Dach aus Treppen und oberen Stufen. */
     private static java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> buildHouse(BlockPos o) {
@@ -2612,6 +2613,26 @@ final class Round13Tests {
                 mc.gui.setScreen(null);
                 result("HUD-Editor: Größe " + p0 + "% -> " + p1 + "%=" + yes(sizeOk) + ", entfernt=" + yes(gone) + ", wieder gezeigt=" + yes(back) + ", Größe zurück=" + yes(reset) + ", Knopf per Klick neben dem Teil=" + yes(clicked)
                         + " " + ok(sizeOk && gone && back && reset && clicked));
+                SelfTest.jump(6001);
+            }
+            case 6001 -> {
+                if (!after(3)) return true;
+                // Zoom: Sichtfeld wird kleiner und beim Ausschalten wieder hergestellt
+                Object o0 = mc.options.fov().get();
+                int f0 = o0 instanceof Number nn ? nn.intValue() : -1;
+                get(Zoom.class).setEnabled(true);
+                SelfTest.jump(6002);
+                nz0 = f0;
+            }
+            case 6002 -> {
+                if (!after(3)) return true;
+                Object o1 = mc.options.fov().get();
+                int f1 = o1 instanceof Number nn ? nn.intValue() : -1;
+                get(Zoom.class).setEnabled(false);
+                Object o2 = mc.options.fov().get();
+                int f2 = o2 instanceof Number nn ? nn.intValue() : -1;
+                boolean zoomOk = nz0 > 30 ? (f1 == 30 && f2 == nz0) : (f2 == nz0);
+                result("Zoom: Sichtfeld " + nz0 + " -> " + f1 + " -> " + f2 + "=" + yes(zoomOk) + " " + ok(zoomOk));
                 SelfTest.jump(709);
             }
             case 709 -> {

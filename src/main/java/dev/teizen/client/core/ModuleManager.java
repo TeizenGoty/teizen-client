@@ -90,6 +90,7 @@ public final class ModuleManager {
         add(new PortalFinder());
         add(new StructureFinder());
         add(new Fullbright());
+        add(new Zoom());
         add(new TargetESP());
         add(new Trajectories());
         add(new HoleESP());
