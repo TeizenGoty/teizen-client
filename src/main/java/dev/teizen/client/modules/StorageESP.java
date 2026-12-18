@@ -49,7 +49,9 @@ public final class StorageESP extends Module {
     private final Setting shulkerMobs = add(Setting.bool("shulkermobs", "Shulker-Mobs (Endsiedlungen)", false));
     private final Setting names = add(Setting.bool("namen", "Name und Entfernung über den Kisten", false));
 
-    public record Found(AABB box, int color, String label, boolean doubleChest) {}
+    public record Found(AABB box, int color, String label, boolean doubleChest, boolean star) {
+        public Found(AABB box, int color, String label, boolean doubleChest) { this(box, color, label, doubleChest, false); }
+    }
 
     public final List<Found> found = new ArrayList<>();
     /** Zähler für Anzeige und Selbsttest. */
@@ -60,7 +62,7 @@ public final class StorageESP extends Module {
     }
 
     public static int color(BlockEntity be) {
-        if (be instanceof EnderChestBlockEntity) return 0xFFB44CFF;
+        if (be instanceof EnderChestBlockEntity) return 0xFF2EE6D6; // Türkis: hebt sich von Shulker (Pink/Farbe) ab
         if (be instanceof ShulkerBoxBlockEntity) return shulkerColor(be.getBlockState().getBlock());
         if (be instanceof BarrelBlockEntity) return 0xFFC08A4A;
         if (be instanceof SpawnerBlockEntity) return 0xFFFF3030;
@@ -120,9 +122,10 @@ public final class StorageESP extends Module {
                         dbl++;
                         continue;
                     }
-                    String label = be instanceof ChestBlockEntity ? "Kiste" : st.getBlock().getName().getString();
+                    boolean star = be instanceof ShulkerBoxBlockEntity || be instanceof EnderChestBlockEntity;
+                    String label = be instanceof ChestBlockEntity ? "Kiste" : (star ? "★ " : "") + st.getBlock().getName().getString();
                     if (be instanceof ShulkerBoxBlockEntity) sh++;
-                    out.add(new Found(be instanceof ChestBlockEntity || be instanceof EnderChestBlockEntity ? chestBox(pos) : new AABB(pos), c, label, false));
+                    out.add(new Found(be instanceof ChestBlockEntity || be instanceof EnderChestBlockEntity ? chestBox(pos) : new AABB(pos), c, label, false, star));
                 }
             }
         }
@@ -149,6 +152,8 @@ public final class StorageESP extends Module {
         }
         for (Found f : found) {
             double[] r = Draw.worldBox(g, f.box(), f.color(), true);
+            // Shulker und Endertruhen: zweiter, größerer Rahmen, damit sie sich klar von Kisten abheben
+            if (f.star()) Draw.worldBox(g, f.box().inflate(0.07), f.color(), false);
             Vec3 c = f.box().getCenter();
             if (tracers.on() && f != nearest) Draw.tracer(g, c.x, c.y, c.z, f.color());
             if (r != null && names.on()) {
