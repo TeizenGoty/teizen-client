@@ -27,8 +27,10 @@ public final class Hud {
             if (!dev.teizen.client.modules.PanicButton.hideHud()) renderInner(g, delta);
             if (mc.player != null && !mc.gui.hud.isHidden()) Popup.render(g);
         } finally {
-            renderNanos += System.nanoTime() - t0;
+            long dt = System.nanoTime() - t0;
+            renderNanos += dt;
             renderFrames++;
+            if (dev.teizen.client.util.Perf.on) dev.teizen.client.util.Perf.frameDone(dt);
         }
     }
 
@@ -42,7 +44,8 @@ public final class Hud {
             for (Module m : TeizenClient.modules().all()) {
                 if (!m.isEnabled()) continue;
                 try {
-                    m.onHud(g, partial);
+                    if (dev.teizen.client.util.Perf.on) { long t1 = System.nanoTime(); m.onHud(g, partial); dev.teizen.client.util.Perf.hudModule(m, System.nanoTime() - t1); }
+                    else m.onHud(g, partial);
                 } catch (Throwable t) {
                     TeizenClient.LOG.error("HUD-Fehler in " + m.name, t);
                 }

@@ -531,6 +531,11 @@ public final class Commands {
                 if (a.length >= 2 && a[1].equalsIgnoreCase("scan")) dev.teizen.client.modules.VillagerListe.startScan();
                 else dev.teizen.client.gui.VillagerListScreen.openLater();
             }
+            case "perf", "leistung", "messen" -> {
+                int sec = 10;
+                try { if (a.length >= 2) sec = Math.max(3, Math.min(120, Integer.parseInt(a[1]))); } catch (NumberFormatException ignored) { }
+                dev.teizen.client.util.Perf.start(sec);
+            }
             case "panic", "alleaus", "panik" -> {
                 int n = dev.teizen.client.modules.PanicButton.panic();
                 Chat.raw("§5§lTeizen §8» §a" + dev.teizen.client.modules.PanicButton.message(n));

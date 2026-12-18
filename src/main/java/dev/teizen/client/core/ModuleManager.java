@@ -252,10 +252,13 @@ public final class ModuleManager {
     public final java.util.Set<String> crashed = new java.util.HashSet<>();
 
     public void tick() {
+        boolean perf = dev.teizen.client.util.Perf.on;
+        long tAll = perf ? System.nanoTime() : 0;
         for (Module m : all) {
             if (!m.isEnabled()) continue;
             try {
-                m.onTick();
+                if (perf) { long t0 = System.nanoTime(); m.onTick(); dev.teizen.client.util.Perf.tickModule(m, System.nanoTime() - t0); }
+                else m.onTick();
             } catch (Throwable t) {
                 dev.teizen.client.TeizenClient.LOG.error("Fehler in " + m.name, t);
                 crashed.add(m.name);
@@ -263,5 +266,6 @@ public final class ModuleManager {
                 dev.teizen.client.util.Chat.error(m.name + " wurde wegen eines Fehlers ausgeschaltet: " + t);
             }
         }
+        if (perf) dev.teizen.client.util.Perf.tickDone(System.nanoTime() - tAll);
     }
 }

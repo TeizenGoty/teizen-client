@@ -59,6 +59,7 @@ public final class CommandSuggestions {
         simple(d, "gui");
         simple(d, "save");
         simple(d, "panic");
+        simple(d, "perf");
         withArgs(d, "villager", t -> t.isEmpty() ? List.of("scan") : List.of());
 
         withArgs(d, "toggle", t -> t.size() == 0 ? moduleNames() : List.of());
@@ -174,7 +175,7 @@ public final class CommandSuggestions {
         });
 
         // ///killaura usw. = Modul umschalten; danach optional Einstellung + Wert
-        Set<String> taken = new LinkedHashSet<>(List.of("help", "list", "gui", "save", "panic", "toggle", "info", "set",
+        Set<String> taken = new LinkedHashSet<>(List.of("help", "list", "gui", "save", "panic", "perf", "toggle", "info", "set",
                 "bind", "menutaste", "reach", "mine", "miner", "tree", "farm", "camtp", "phantom", "xray", "autobuild", "find", "friend", "fav", "velocity", "structurefinder", "villagerroller", "moredurability", "opcheats", "hud", "logo", "seed", "seedmap", "schematic", "schematics", "shulker", "cheststealer"));
         for (Module m : TeizenClient.modules().all()) {
             String name = m.name.toLowerCase(Locale.ROOT);

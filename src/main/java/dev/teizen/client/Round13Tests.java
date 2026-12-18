@@ -2633,6 +2633,24 @@ final class Round13Tests {
                 int f2 = o2 instanceof Number nn ? nn.intValue() : -1;
                 boolean zoomOk = nz0 > 30 ? (f1 == 30 && f2 == nz0) : (f2 == nz0);
                 result("Zoom: Sichtfeld " + nz0 + " -> " + f1 + " -> " + f2 + "=" + yes(zoomOk) + " " + ok(zoomOk));
+                SelfTest.jump(6003);
+            }
+            case 6003 -> {
+                // Leistungs-Messer: 3 Sekunden messen mit ItemESP und StorageESP an
+                get(ItemESP.class).setEnabled(true);
+                get(StorageESP.class).setEnabled(true);
+                dev.teizen.client.util.Perf.lastReport = "";
+                dev.teizen.client.util.Perf.start(3);
+                SelfTest.jump(6004);
+            }
+            case 6004 -> {
+                if (!after(6)) return true;
+                boolean done = !dev.teizen.client.util.Perf.on && dev.teizen.client.util.Perf.lastReport.contains("Messung")
+                        && dev.teizen.client.util.Perf.lastReport.contains("ItemESP");
+                get(ItemESP.class).setEnabled(false);
+                get(StorageESP.class).setEnabled(false);
+                result("///perf: fertig=" + yes(!dev.teizen.client.util.Perf.on) + ", Bericht mit ItemESP=" + yes(done) + " ("
+                        + String.format("%.1f FPS, %.2f ms/Bild", dev.teizen.client.util.Perf.lastFps, dev.teizen.client.util.Perf.lastHudMs) + ") " + ok(done));
                 SelfTest.jump(709);
             }
             case 709 -> {
