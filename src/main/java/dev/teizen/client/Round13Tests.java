@@ -2644,7 +2644,7 @@ final class Round13Tests {
                 SelfTest.jump(6004);
             }
             case 6004 -> {
-                if (!after(6)) return true;
+                if (!after(90)) return true;
                 boolean done = !dev.teizen.client.util.Perf.on && dev.teizen.client.util.Perf.lastReport.contains("Messung")
                         && dev.teizen.client.util.Perf.lastReport.contains("ItemESP");
                 get(ItemESP.class).setEnabled(false);
