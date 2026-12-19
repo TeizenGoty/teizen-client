@@ -2675,6 +2675,12 @@ final class Round13Tests {
                 boolean ok = a == 1500 && b == 2500 && c == 1000000 && Math.abs(d - 12345.5) < 0.01;
                 boolean on = get(AuctionSniper.class) != null && get(AuctionSniper.class).category == Module.Category.DONUT;
                 result("AuctionSniper: Preise gelesen " + a + ", " + b + ", " + c + ", " + d + "=" + yes(ok) + ", im Donut-Tab=" + yes(on) + " " + ok(ok && on));
+                SelfTest.jump(6008);
+            }
+            case 6008 -> {
+                ItemFlip f = get(ItemFlip.class);
+                boolean fOk = f != null && f.category == Module.Category.DONUT;
+                result("ItemFlip: im Donut-Tab=" + yes(fOk) + " " + ok(fOk));
                 SelfTest.jump(709);
             }
             case 709 -> {
