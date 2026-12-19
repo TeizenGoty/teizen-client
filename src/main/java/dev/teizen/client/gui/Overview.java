@@ -87,6 +87,7 @@ public final class Overview extends TeizenScreen {
             case SICHT -> 0xFFE8D040;
             case BAUEN -> 0xFFE89040;
             case SONSTIGES -> 0xFFB088F0;
+            case DONUT -> 0xFFF472B6;
         };
     }
 

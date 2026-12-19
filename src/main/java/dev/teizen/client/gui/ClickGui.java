@@ -104,6 +104,7 @@ public final class ClickGui extends TeizenScreen {
             case SICHT -> 0xFFFBBF24;
             case BAUEN -> 0xFFFB923C;
             case SONSTIGES -> 0xFFA1A1AA;
+            case DONUT -> 0xFFF472B6;
         };
     }
 
