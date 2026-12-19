@@ -1,0 +1,11 @@
+Klassen im Ziel: 50286
+Unsere Klassen: 340, fehlende Bezüge: 9
+Feld fehlt: com/mojang/blaze3d/platform/InputConstants$Type.KEYSYM:Lcom/mojang/blaze3d/platform/InputConstants$Type;   <- compat/v262/Impl262
+Methode fehlt: com/mojang/blaze3d/platform/InputConstants.isKeyDown(Lcom/mojang/blaze3d/platform/Window;I)Z   <- compat/v262/Impl262
+Methode fehlt: net/minecraft/client/MouseHandler.xpos()D   <- compat/Ui
+Methode fehlt: net/minecraft/client/MouseHandler.ypos()D   <- compat/Ui
+Methode fehlt: net/minecraft/client/gui/screens/Screen.extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V   <- gui/TeizenScreen
+Methode fehlt: net/minecraft/client/gui/screens/Screen.extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V   <- gui/TeizenScreen
+Methode fehlt: net/minecraft/client/multiplayer/MultiPlayerGameMode.piercingAttack(Lnet/minecraft/world/item/component/PiercingWeapon;)V   <- compat/v262/Impl262
+Methode fehlt: net/minecraft/client/player/LocalPlayer.swing(Lnet/minecraft/world/InteractionHand;)V   <- compat/v262/Impl262
+Methode fehlt: net/minecraft/world/entity/LivingEntity.getAttackAnim(F)F   <- compat/v262/Impl262
