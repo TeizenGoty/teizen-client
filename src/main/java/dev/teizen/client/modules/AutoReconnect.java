@@ -14,7 +14,7 @@ import net.minecraft.client.multiplayer.resolver.ServerAddress;
 
 /** Verbindet sich nach einem Rauswurf / Verbindungsabbruch automatisch wieder mit dem Server. */
 public final class AutoReconnect extends Module {
-    private final Setting delay = add(Setting.number("sekunden", "Wartezeit vor dem Neu-Verbinden (Sekunden)", 5, 1, 120));
+    private final Setting delay = add(Setting.number("sekunden", "Wartezeit vor dem Neu-Verbinden (Sekunden, 0 = sofort)", 1, 0, 120));
     private final Setting attempts = add(Setting.number("versuche", "Wie oft hintereinander versucht wird (0 = immer)", 0, 0, 100));
 
     private static ServerData last;
