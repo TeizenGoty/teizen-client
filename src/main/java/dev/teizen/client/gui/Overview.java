@@ -66,7 +66,7 @@ public final class Overview extends TeizenScreen {
     private int sbh() {
         int rows = Module.Category.values().length + 1 + dev.teizen.client.core.Profiles.all().size() + 1;
         int avail = height - 16 - 2 - (TOP + 12) - 16;
-        return Math.max(11, Math.min(18, avail / rows));
+        return Math.max(9, Math.min(18, avail / rows));
     }
 
     private int textDy() { return Math.max(1, (sbh() - 2 - 8) / 2); }
