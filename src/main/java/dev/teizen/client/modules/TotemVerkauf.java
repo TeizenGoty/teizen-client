@@ -27,7 +27,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * TotemVerkauf: nimmt alle Totems aus deinen markierten Kisten (bis 10) und stellt jedes einzeln mit /ah sell für deinen Preis ein.
+ * TotemVerkauf: nimmt alle Totems aus deinen markierten Kisten (beliebig viele) und stellt jedes einzeln mit /ah sell für deinen Preis ein.
  * Sind deine Verkaufsplätze voll, wartet er und schaut alle 5 Sekunden, ob eine Verkaufs-Meldung im Chat kam. Dann geht es weiter.
  * Sind alle markierten Kisten leer und alle Totems eingestellt, schaltet er sich selbst aus.
  * Kisten markieren: Kiste anschauen und ///totem add. Du musst so stehen, dass alle Kisten in Reichweite sind (etwa 4 Blöcke).
@@ -39,7 +39,6 @@ public final class TotemVerkauf extends Module {
     private final Setting keyword = add(Setting.text("meldung", "Wort im Chat, das einen Verkauf zeigt (z.B. sold)", "sold"));
     private final Setting sellCmd = add(Setting.text("verkaufsbefehl", "Verkaufs-Befehl ohne Schrägstrich (danach kommt der Preis)", "ah sell"));
 
-    public static final int MAX = 10;
     public static final List<BlockPos> chests = new ArrayList<>();
     private final Set<BlockPos> done = new HashSet<>();
     private int wait, sellSent, countBefore, nextCheck, soldSeen, soldAtBlock;
@@ -72,9 +71,8 @@ public final class TotemVerkauf extends Module {
                 BlockEntity be = mc.level.getBlockEntity(p);
                 if (!(be instanceof ChestBlockEntity)) { Chat.error("Das ist keine Kiste."); return; }
                 if (chests.contains(p)) { Chat.info("Diese Kiste ist schon markiert."); return; }
-                if (chests.size() >= MAX) { Chat.error("Schon " + MAX + " Kisten markiert."); return; }
                 chests.add(p.immutable());
-                Chat.ok("Kiste " + chests.size() + "/" + MAX + " markiert (" + p.getX() + " " + p.getY() + " " + p.getZ() + ").");
+                Chat.ok("Kiste " + chests.size() + " markiert (" + p.getX() + " " + p.getY() + " " + p.getZ() + ").");
             }
             case "remove", "weg" -> {
                 if (!(mc.hitResult instanceof BlockHitResult bhr) || bhr.getType() != HitResult.Type.BLOCK) { Chat.error("Schau die Kiste an."); return; }
@@ -82,7 +80,7 @@ public final class TotemVerkauf extends Module {
             }
             case "clear", "leeren" -> { chests.clear(); Chat.ok("Alle Kisten-Markierungen gelöscht."); }
             default -> {
-                Chat.info("Markierte Kisten: " + chests.size() + "/" + MAX);
+                Chat.info("Markierte Kisten: " + chests.size());
                 for (BlockPos p : chests) Chat.raw("§7  " + p.getX() + " " + p.getY() + " " + p.getZ());
             }
         }
