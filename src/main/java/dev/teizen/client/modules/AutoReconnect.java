@@ -41,7 +41,7 @@ public final class AutoReconnect extends Module {
     }
 
     private String statusText() {
-        if (CombatLog.loggedOut) return "§eAutoReconnect wartet: CombatLog hat dich rausgenommen";
+        if (CombatLog.loggedOut) return "§eAutoReconnect wartet: CombatLog oder TotemVerkauf hat dich rausgenommen (neu beitreten von Hand hebt das auf)";
         if (disconnectedAt < 0) return null;
         if (attempts.integer() > 0 && tries >= attempts.integer()) return "§cAutoReconnect: keine Versuche mehr übrig";
         long left = Math.max(0, delay.integer() * 1000L - (System.currentTimeMillis() - disconnectedAt));
