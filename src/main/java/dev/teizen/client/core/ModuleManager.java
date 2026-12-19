@@ -91,7 +91,15 @@ public final class ModuleManager {
         add(new StructureFinder());
         add(new Fullbright());
         add(new Zoom());
+<<<<<<< HEAD
         add(new AutoWalk());
+=======
+        add(new SkeletonESP());
+        // Donut
+        add(new DonutRtp());
+        add(new AutoSell());
+        add(new WetterMelder());
+>>>>>>> 9a93699 (Donut-Tab: DonutRtp, AutoSell, WetterMelder; SkeletonESP (16.12-O))
         add(new TargetESP());
         add(new Trajectories());
         add(new HoleESP());

@@ -11,7 +11,7 @@ import java.util.Map;
 /** Basisklasse aller Funktionen. */
 public abstract class Module {
     public enum Category {
-        KAMPF("Kampf"), ABBAU("Abbau"), BEWEGUNG("Bewegung"), SICHT("Sicht"), BAUEN("Bauen"), SONSTIGES("Sonstiges");
+        KAMPF("Kampf"), ABBAU("Abbau"), BEWEGUNG("Bewegung"), SICHT("Sicht"), BAUEN("Bauen"), SONSTIGES("Sonstiges"), DONUT("Donut");
         public final String title;
         Category(String title) { this.title = title; }
     }
