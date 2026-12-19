@@ -29,7 +29,7 @@ import java.util.Set;
 /**
  * TotemVerkauf: nimmt alle Totems aus deinen markierten Kisten (beliebig viele) und stellt jedes einzeln mit /ah sell für deinen Preis ein.
  * Sind deine Verkaufsplätze voll, wartet er und schaut alle 5 Sekunden, ob eine Verkaufs-Meldung im Chat kam. Dann geht es weiter.
- * Sind alle markierten Kisten leer und alle Totems eingestellt, schaltet er sich selbst aus.
+ * Sind alle markierten Kisten leer und alle Totems eingestellt, schaltet er sich selbst aus und verlässt den Server (einstellbar).
  * Kisten markieren: Kiste anschauen und ///totem add. Du musst so stehen, dass alle Kisten in Reichweite sind (etwa 4 Blöcke).
  */
 public final class TotemVerkauf extends Module {
@@ -37,6 +37,7 @@ public final class TotemVerkauf extends Module {
     private final Setting pause = add(Setting.number("pause", "Ticks zwischen zwei Klicks", 5, 2, 40));
     private final Setting check = add(Setting.number("pruefen", "Alle wie viele Sekunden er bei vollen Verkaufsplätzen im Chat nachschaut", 5, 1, 60));
     private final Setting keyword = add(Setting.text("meldung", "Wort im Chat, das einen Verkauf zeigt (z.B. sold)", "sold"));
+    private final Setting leave = add(Setting.bool("verlassen", "Am Ende den Server verlassen", true));
     private final Setting sellCmd = add(Setting.text("verkaufsbefehl", "Verkaufs-Befehl ohne Schrägstrich (danach kommt der Preis)", "ah sell"));
 
     public static final List<BlockPos> chests = new ArrayList<>();
@@ -188,6 +189,10 @@ public final class TotemVerkauf extends Module {
         }
         Chat.ok("TotemVerkauf: fertig – " + listed + " Totems eingestellt, alle Kisten leer.");
         setEnabled(false);
+        if (leave.on()) {
+            CombatLog.loggedOut = true; // damit AutoReconnect nicht gleich wieder verbindet
+            mc.player.connection.getConnection().disconnect(net.minecraft.network.chat.Component.literal("TotemVerkauf: fertig, Server verlassen"));
+        }
     }
 
     @Override
