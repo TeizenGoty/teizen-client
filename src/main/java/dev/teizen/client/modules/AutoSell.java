@@ -27,6 +27,7 @@ public final class AutoSell extends Module {
     @Override
     public void onTick() {
         if (!inGame()) return;
+        if (mc.gui.screen() != null) return; // Menü offen: nichts schicken
         int t = mc.player.tickCount;
         if (t - last < wait.integer() * 20) return;
         if (full.on() && freeSlots() > 2) return;

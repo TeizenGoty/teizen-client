@@ -29,7 +29,7 @@ public final class TeizenClient implements ClientModInitializer {
     /** Taste fürs Menü (Standard: rechte Shift-Taste). */
     public static int menuKey = K.RIGHT_SHIFT;
     /** Build-Kennung (steht oben links im Menü) – so sieht man, welche Jar läuft. */
-    public static final String BUILD = "16.12-X";
+    public static final String BUILD = "16.12-Y";
 
     private final Map<Integer, Boolean> wasDown = new HashMap<>();
     private boolean greeted;
@@ -116,6 +116,17 @@ public final class TeizenClient implements ClientModInitializer {
         return false;
     }
 
+    /** Schaltet die Donut-Makros aus (Notaus). */
+    private void stopMacros() {
+        boolean any = false;
+        for (Class<? extends Module> c : java.util.List.of(dev.teizen.client.modules.AuctionSniper.class, dev.teizen.client.modules.ItemFlip.class,
+                dev.teizen.client.modules.AutoSell.class, dev.teizen.client.modules.DonutRtp.class)) {
+            Module m = modules.get(c);
+            if (m != null && m.isEnabled()) { m.setEnabled(false); any = true; }
+        }
+        if (any) dev.teizen.client.util.Chat.ok("Notaus: Kauf-/Verkaufs-Makros sind aus.");
+    }
+
     private boolean pressed(Minecraft mc, int key) {
         boolean down = dev.teizen.client.compat.V.isKeyDown(key);
         Boolean before = wasDown.put(key, down);
@@ -126,7 +137,10 @@ public final class TeizenClient implements ClientModInitializer {
         if (mc.getWindow() == null) return;
         dev.teizen.client.core.KeyBinds.tick(mc);
         boolean noScreen = mc.gui.screen() == null;
-        if (pressed(mc, menuKey) && noScreen && mc.player != null) {
+        // Notaus: Esc oder die Menü-Taste stoppt die Kauf-/Verkaufs-Makros (auch im Auktionshaus-Fenster)
+        boolean menuDown = pressed(mc, menuKey), escDown = pressed(mc, dev.teizen.client.compat.K.ESCAPE);
+        if ((escDown || menuDown && !noScreen) && mc.player != null) stopMacros();
+        if (menuDown && noScreen && mc.player != null) {
             mc.gui.setScreen(dev.teizen.client.core.Lock.menu(ClickGui::new));
         }
         // jede Taste nur einmal abfragen (mehrere Funktionen können dieselbe Taste mit anderen Zusatztasten haben)

@@ -108,6 +108,7 @@ public final class ItemFlip extends Module {
     @Override
     public void onTick() {
         if (!inGame()) return;
+        if (mc.gui.screen() != null && !(mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)) return; // Teizen-Menü offen: pausieren
         int now = mc.player.tickCount;
         if (bought >= amount.integer() && invCount() == 0 && !sellPhase) {
             Chat.ok("ItemFlip: fertig – " + bought + " gekauft, " + listed + " eingestellt, " + sold + " verkauft.");

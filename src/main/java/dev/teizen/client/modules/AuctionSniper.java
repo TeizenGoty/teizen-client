@@ -111,6 +111,7 @@ public final class AuctionSniper extends Module {
     @Override
     public void onTick() {
         if (!inGame()) return;
+        if (mc.gui.screen() != null && !(mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)) return; // Teizen-Menü offen: pausieren
         if (bought >= amount.integer()) {
             Chat.ok("AuctionSniper: fertig, " + bought + " Stück gekauft.");
             setEnabled(false);
