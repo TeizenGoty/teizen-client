@@ -10,7 +10,7 @@ public final class AutoWalk extends Module {
 
     @Override
     public void onTick() {
-        if (!inGame() || mc.screen != null) return;
+        if (!inGame() || mc.gui.screen() != null) return;
         mc.options.keyUp.setDown(true);
     }
 
