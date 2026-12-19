@@ -91,6 +91,7 @@ public final class ModuleManager {
         add(new StructureFinder());
         add(new Fullbright());
         add(new Zoom());
+        add(new AutoWalk());
         add(new TargetESP());
         add(new Trajectories());
         add(new HoleESP());

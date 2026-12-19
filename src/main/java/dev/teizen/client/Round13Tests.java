@@ -22,6 +22,7 @@ final class Round13Tests {
     private static java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> house;
     private static double walked;
     private static int nz0;
+    private static double nzX, nzZ;
 
     /** Testhaus 7x5x7: Boden, Wände mit Stamm-Ecken, Tür, Fenster, Fackel, Balken, Dach aus Treppen und oberen Stufen. */
     private static java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> buildHouse(BlockPos o) {
@@ -2651,6 +2652,22 @@ final class Round13Tests {
                 get(StorageESP.class).setEnabled(false);
                 result("///perf: fertig=" + yes(!dev.teizen.client.util.Perf.on) + ", Bericht mit ItemESP=" + yes(done) + " ("
                         + String.format("%.1f FPS, %.2f ms/Bild", dev.teizen.client.util.Perf.lastFps, dev.teizen.client.util.Perf.lastHudMs) + ") " + ok(done));
+                SelfTest.jump(6005);
+            }
+            case 6005 -> {
+                // AutoWalk: Vorwärts-Taste wird gehalten, Spieler bewegt sich, beim Ausschalten wird losgelassen
+                nzX = mc.player.getX(); nzZ = mc.player.getZ();
+                get(AutoWalk.class).setEnabled(true);
+                SelfTest.jump(6006);
+            }
+            case 6006 -> {
+                if (!after(30)) return true;
+                boolean held = mc.options.keyUp.isDown();
+                double moved = Math.hypot(mc.player.getX() - nzX, mc.player.getZ() - nzZ);
+                get(AutoWalk.class).setEnabled(false);
+                boolean released = !mc.options.keyUp.isDown();
+                boolean awOk = held && released && moved > 0.5;
+                result("AutoWalk: Taste gehalten=" + yes(held) + ", gelaufen=" + String.format("%.1f", moved) + " Blöcke, losgelassen=" + yes(released) + " " + ok(awOk));
                 SelfTest.jump(709);
             }
             case 709 -> {
