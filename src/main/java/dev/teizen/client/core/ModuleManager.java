@@ -97,6 +97,7 @@ public final class ModuleManager {
         add(new DonutRtp());
         add(new AutoSell());
         add(new WetterMelder());
+        add(new AuctionSniper());
         add(new TargetESP());
         add(new Trajectories());
         add(new HoleESP());

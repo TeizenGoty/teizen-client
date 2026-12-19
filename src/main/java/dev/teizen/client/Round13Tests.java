@@ -2668,6 +2668,13 @@ final class Round13Tests {
                 boolean released = !mc.options.keyUp.isDown();
                 boolean awOk = held && released && moved > 0.5;
                 result("AutoWalk: Taste gehalten=" + yes(held) + ", gelaufen=" + String.format("%.1f", moved) + " Blöcke, losgelassen=" + yes(released) + " " + ok(awOk));
+                SelfTest.jump(6007);
+            }
+            case 6007 -> {
+                double a = AuctionSniper.parsePrice("Price: $1,500"), b = AuctionSniper.parsePrice("2.5k"), c = AuctionSniper.parsePrice("1m"), d = AuctionSniper.parsePrice("$12,345.5");
+                boolean ok = a == 1500 && b == 2500 && c == 1000000 && Math.abs(d - 12345.5) < 0.01;
+                boolean on = get(AuctionSniper.class) != null && get(AuctionSniper.class).category == Module.Category.DONUT;
+                result("AuctionSniper: Preise gelesen " + a + ", " + b + ", " + c + ", " + d + "=" + yes(ok) + ", im Donut-Tab=" + yes(on) + " " + ok(ok && on));
                 SelfTest.jump(709);
             }
             case 709 -> {
