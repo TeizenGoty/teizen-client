@@ -26,7 +26,7 @@ import java.util.regex.Pattern;
  * Es klickt nur normale Menü-Felder an (Item anklicken, im Fenster bestätigen) – so, wie du es von Hand tun würdest.
  */
 public final class AuctionSniper extends Module {
-    private final Setting items = add(Setting.text("items", "Was kaufen? Komma-Liste, optional mit Preis: elytra:500k, spawner:2m", "elytra:500k"));
+    private final Setting items = add(Setting.text("items", "Was kaufen? Komma-Liste, optional mit Preis: elytra:500k, spawner:2m", "elytra:500k").suggest(dev.teizen.client.gui.Suggest.Source.ITEMS));
     private final Setting price = add(Setting.text("preis", "Höchstpreis pro Stück, wenn keiner dabei steht (z.B. 1500, 2.5k, 1m)", "1000"));
     private final Setting tax = add(Setting.number("steuer", "Steuer in Prozent, die zum Preis dazukommt", 0, 0, 50));
     private final Setting amount = add(Setting.number("menge", "Wie viele Stück insgesamt kaufen, dann hört er auf", 64, 1, 10000));
