@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
 
 /**
  * AuctionSniper: kauft im Auktionshaus (/ah) die Items aus deiner Liste, aber nur unter deinem Preis (inklusive Steuer),
- * und zwar so lange, bis die gewünschte Menge erreicht ist.
+ * und zwar immer nur ein Kauf auf einmal, so lange, bis die gewünschte Menge erreicht ist.
  * Liste: "elytra:500k, spawner:2m, netherite_ingot" (Name oder Teil davon, nach dem Doppelpunkt der Höchstpreis pro Stück).
  * Es klickt nur normale Menü-Felder an (Item anklicken, im Fenster bestätigen) – so, wie du es von Hand tun würdest.
  */
@@ -147,7 +147,11 @@ public final class AuctionSniper extends Module {
                         click(menu, i);
                         bought += pendingCount;
                         Chat.info("AuctionSniper: gekauft " + bought + "/" + amount.integer());
-                        pendingCount = 0; clickedItem = false; wait = pause.integer() * 3;
+                        pendingCount = 0; clickedItem = false;
+                        // immer nur eins auf einmal: Menü zu, kurz warten, dann neu suchen
+                        mc.player.closeContainer();
+                        lastSearch = mc.player.tickCount - refresh.integer();
+                        wait = Math.max(20, pause.integer() * 3);
                         return;
                     }
                 }
