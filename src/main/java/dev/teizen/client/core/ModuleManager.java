@@ -99,6 +99,7 @@ public final class ModuleManager {
         add(new WetterMelder());
         add(new AuctionSniper());
         add(new ItemFlip());
+        add(new TotemVerkauf());
         add(new TargetESP());
         add(new Trajectories());
         add(new HoleESP());

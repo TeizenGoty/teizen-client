@@ -2681,6 +2681,15 @@ final class Round13Tests {
                 ItemFlip f = get(ItemFlip.class);
                 boolean fOk = f != null && f.category == Module.Category.DONUT;
                 result("ItemFlip: im Donut-Tab=" + yes(fOk) + " " + ok(fOk));
+                SelfTest.jump(6009);
+            }
+            case 6009 -> {
+                TotemVerkauf t = get(TotemVerkauf.class);
+                boolean tOk = t != null && t.category == Module.Category.DONUT;
+                TotemVerkauf.chests.clear();
+                t.setEnabled(true); // ohne Kisten muss er sich sofort wieder ausschalten
+                boolean off = !t.isEnabled();
+                result("TotemVerkauf: im Donut-Tab=" + yes(tOk) + ", ohne Kisten gleich aus=" + yes(off) + " " + ok(tOk && off));
                 SelfTest.jump(709);
             }
             case 709 -> {
