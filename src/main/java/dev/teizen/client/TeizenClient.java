@@ -29,7 +29,7 @@ public final class TeizenClient implements ClientModInitializer {
     /** Taste fürs Menü (Standard: rechte Shift-Taste). */
     public static int menuKey = K.RIGHT_SHIFT;
     /** Build-Kennung (steht oben links im Menü) – so sieht man, welche Jar läuft. */
-    public static final String BUILD = "16.12-AJ";
+    public static final String BUILD = "16.12-AK";
 
     private final Map<Integer, Boolean> wasDown = new HashMap<>();
     private boolean greeted;
@@ -139,7 +139,9 @@ public final class TeizenClient implements ClientModInitializer {
         boolean noScreen = mc.gui.screen() == null;
         // Notaus: Esc oder die Menü-Taste stoppt die Kauf-/Verkaufs-Makros (auch im Auktionshaus-Fenster)
         boolean menuDown = pressed(mc, menuKey), escDown = pressed(mc, dev.teizen.client.compat.K.ESCAPE);
-        if ((escDown || menuDown && !noScreen) && mc.player != null) stopMacros();
+        // Notaus nur in der Welt oder in Kisten-/Menü-Fenstern des Spiels – NICHT beim Schließen des Teizen-Menüs (sonst geht jedes Makro sofort wieder aus)
+        if ((escDown || menuDown && !noScreen) && mc.player != null
+                && (noScreen || mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen)) stopMacros();
         if (menuDown && noScreen && mc.player != null) {
             mc.gui.setScreen(dev.teizen.client.core.Lock.menu(ClickGui::new));
         }
