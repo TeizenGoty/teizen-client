@@ -2,7 +2,9 @@ package dev.teizen.client.modules;
 
 import dev.teizen.client.core.Module;
 import dev.teizen.client.core.Setting;
-import dev.teizen.client.util.Breaker;
+import dev.teizen.client.util.Inv;
+import dev.teizen.client.util.Rot;
+import net.minecraft.world.phys.Vec3;
 import dev.teizen.client.util.Chat;
 import dev.teizen.client.util.MinePath;
 import net.minecraft.core.BlockPos;
@@ -11,7 +13,7 @@ import net.minecraft.core.Direction;
 /**
  * Tunnel: gräbt einen geraden Gang (1 Block breit) in die Richtung, in die du beim Einschalten schaust –
  * läuft von allein vorwärts und baut alles vor dir ab. Stoppt bei Lava/Wasser, Loch im Boden, unzerstörbaren Blöcken
- * oder wenig Leben.
+ * oder wenig Leben. Abbauen wie ein Spieler (Maustaste halten, echter Blick) – kein Schnellabbau, keine versteckten Pakete.
  */
 public final class Tunnel extends Module {
     private final Setting height = add(Setting.number("hoehe", "Wie hoch der Gang ist (2 = man kann gerade durchlaufen)", 2, 2, 3));
@@ -39,7 +41,8 @@ public final class Tunnel extends Module {
     @Override
     protected void onDisable() {
         release();
-        Breaker.stop();
+        if (mc.options != null) mc.options.keyAttack.setDown(false);
+        target = null;
     }
 
     private static String dirName(Direction d) {
@@ -66,7 +69,6 @@ public final class Tunnel extends Module {
             int dist = Math.abs(me.getX() - start.getX()) + Math.abs(me.getZ() - start.getZ());
             if (dist >= length.integer()) { Chat.ok("Tunnel: fertig (" + dist + " Blöcke)."); setEnabled(false); return; }
         }
-        mc.player.setYRot(dir.toYRot());
         BlockPos feet = mc.player.blockPosition();
         BlockPos front = feet.relative(dir);
         // Gefahren: Flüssigkeit im Gang oder direkt dahinter, Loch im Boden
@@ -81,16 +83,36 @@ public final class Tunnel extends Module {
         // erster Block im Gang, der noch weg muss
         for (int i = 0; i < height.integer(); i++) {
             BlockPos p = front.above(i);
-            if (mc.level.getBlockState(p).isAir()) continue;
-            if (!Breaker.canBreak(p) || !MinePath.canClear(mc.level, p)) { fail("Block vor dir lässt sich nicht abbauen – gestoppt."); return; }
-            release();
-            if (Breaker.tick(p, true, true)) mined++;
+            var st = mc.level.getBlockState(p);
+            if (st.isAir()) continue;
+            if (st.getDestroySpeed(mc.level, p) < 0 || !MinePath.canClear(mc.level, p)) { fail("Block vor dir lässt sich nicht abbauen – gestoppt."); return; }
+            // wie ein Spieler: gehen stoppen, normal hinschauen, linke Maustaste halten (ganz normales Abbauen, kein Schnellabbau)
+            mc.options.keyUp.setDown(false);
+            walking = false;
+            if (!p.equals(target)) {
+                target = p.immutable();
+                int t = Inv.bestToolAnywhere(st);
+                if (t >= 0) Inv.select(t);
+            }
+            if (WerkzeugSchutz.unsafe(mc.player.getMainHandItem()) && mc.player.getMainHandItem().getDestroySpeed(st) > 1.5f) {
+                fail("Werkzeug fast kaputt – gestoppt."); return;
+            }
+            float[] r = Rot.to(Vec3.atCenterOf(p));
+            mc.player.setYRot(r[0]);
+            mc.player.setXRot(r[1]);
+            mc.options.keyAttack.setDown(true);
             return;
         }
-        Breaker.stop();
+        // Weg frei: geradeaus gehen
+        if (target != null) { target = null; mined++; }
+        mc.options.keyAttack.setDown(false);
+        mc.player.setYRot(dir.toYRot());
+        mc.player.setXRot(0);
         mc.options.keyUp.setDown(true);
         walking = true;
     }
+
+    private BlockPos target;
 
     @Override
     public String info() { return mined + " Blöcke"; }
