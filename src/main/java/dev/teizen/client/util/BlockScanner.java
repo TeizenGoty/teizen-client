@@ -124,6 +124,9 @@ public final class BlockScanner {
                 }
             }
         }
+        // beim ersten Durchlauf schon Zwischenstände zeigen (nicht erst, wenn alles durch ist)
+        if (!finishedOnce && queueIndex < queue.size() && mc.player.tickCount % 5 == 0 && !building.isEmpty())
+            results = new ArrayList<>(building);
         if (queueIndex >= queue.size()) {
             results = new ArrayList<>(building);
             building = new HashSet<>();

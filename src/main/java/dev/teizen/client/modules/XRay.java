@@ -32,8 +32,8 @@ public final class XRay extends Module {
 
     public static final String[] ALL_ORES = {"diamond", "emerald", "gold", "iron", "redstone", "lapis", "copper", "coal", "quartz", "ancient_debris"};
     public final Setting ores = add(Setting.multi("erze", "Welche Erze: \"alle\" = alle an/aus, dann einzeln wählen", DEFAULT_ORES, ALL_ORES));
-    private final Setting radius = add(Setting.number("radius", "Suchradius in Chunks", 4, 1, 12));
-    private final Setting maxShown = add(Setting.number("anzahl", "Maximal angezeigte Markierungen je Art", 300, 20, 2000));
+    private final Setting radius = add(Setting.number("radius", "Suchradius in Chunks (mehr als deine Sichtweite geht nicht – weiter weg ist nichts geladen)", 6, 1, 24));
+    private final Setting maxShown = add(Setting.number("anzahl", "Maximal angezeigte Markierungen je Erz-Sorte (jede Sorte bekommt ihre eigenen – seltene werden nie von Eisen verdrängt)", 300, 20, 2000));
     private final Setting tracers = add(Setting.bool("linien", "Linien zu den nächsten Erzen (das nächste dick)", false));
     private final Setting arrows = add(Setting.bool("pfeile", "Pfeile um das Fadenkreuz zum nächsten Erz jeder Sorte", true));
     private final Setting fade = add(Setting.bool("verblassen", "Weit entfernte Erze schwächer zeigen", true));
@@ -58,7 +58,7 @@ public final class XRay extends Module {
     private java.util.List<BlockPos> simShown = java.util.List.of();
     private String lastOres = "";
     private boolean lastBrush;
-    public final BlockScanner scanner = new BlockScanner(this::matches, 4, 48);
+    public final BlockScanner scanner = new BlockScanner(this::matches, 6, 96);
     /** Lava / Wasser (nur die Oberfläche einer Lache, Wasser nur unter der Erde). */
     public final BlockScanner fluids = new BlockScanner(this::fluidMatches, 4, 32)
             .posFilter(XRay::fluidSurface).maxResults(6000);
@@ -175,6 +175,19 @@ public final class XRay extends Module {
         }
     }
 
+    /** Die nächsten Erze – aber je Sorte höchstens max (sonst verdrängen 300 Eisenerze den Diamanten). Nah → weit sortiert. */
+    private List<BlockPos> perType(int max) {
+        List<BlockPos> all = nearest(scanner.results(), Integer.MAX_VALUE);
+        java.util.Map<Block, Integer> cnt = new java.util.HashMap<>();
+        List<BlockPos> out = new ArrayList<>();
+        for (BlockPos p : all) {
+            Block b = mc.level.getBlockState(p).getBlock();
+            int n = cnt.merge(b, 1, Integer::sum);
+            if (n <= max) out.add(p);
+        }
+        return out;
+    }
+
     public List<BlockPos> nearest(int max) {
         return nearest(scanner.results(), max);
     }
@@ -234,12 +247,20 @@ public final class XRay extends Module {
             Block sb = dev.teizen.client.util.OreSimEngine.at(p);
             if (sb != null) Draw.worldBox(g, new AABB(p), Draw.alpha(Ids.oreColor(sb), fadeFor(p, maxDist)), false);
         }
-        List<BlockPos> list = nearest(max);
+        List<BlockPos> list = perType(max);
         // weit weg zuerst zeichnen, nah zuletzt (liegt dann oben)
         for (int i = list.size() - 1; i >= 0; i--) {
             BlockPos p = list.get(i);
             Block b = mc.level.getBlockState(p).getBlock();
-            Draw.worldBox(g, new AABB(p), Draw.alpha(Ids.oreColor(b), fadeFor(p, maxDist)), true);
+            int col = Draw.alpha(Ids.oreColor(b), fadeFor(p, maxDist));
+            if (Draw.worldBox(g, new AABB(p), col, true) == null) {
+                // Erz ganz nah / seitlich: Kasten ragt hinter die Kamera -> stattdessen ein Punkt in der Mitte
+                double[] c = Projector.project(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5);
+                if (c != null) {
+                    g.fill((int) c[0] - 5, (int) c[1] - 5, (int) c[0] + 5, (int) c[1] + 5, 0xC0000000);
+                    g.fill((int) c[0] - 4, (int) c[1] - 4, (int) c[0] + 4, (int) c[1] + 4, col);
+                }
+            }
         }
         Vec3 eye = mc.player.getEyePosition();
         if (tracers.on() && !list.isEmpty()) {
