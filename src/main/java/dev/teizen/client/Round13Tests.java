@@ -2690,6 +2690,22 @@ final class Round13Tests {
                 t.setEnabled(true); // ohne Kisten muss er sich sofort wieder ausschalten
                 boolean off = !t.isEnabled();
                 result("TotemVerkauf: im Donut-Tab=" + yes(tOk) + ", ohne Kisten gleich aus=" + yes(off) + " " + ok(tOk && off));
+                SelfTest.jump(6010);
+            }
+            case 6010 -> {
+                // Blink: Bewegungs-Pakete werden gehalten, beim Ausschalten alle geschickt
+                get(AutoWalk.class).setEnabled(true);
+                get(Blink.class).setEnabled(true);
+                SelfTest.jump(6011);
+            }
+            case 6011 -> {
+                if (!after(30)) return true;
+                int h = Blink.heldCount, rBefore = Blink.releasedCount;
+                get(AutoWalk.class).setEnabled(false);
+                get(Blink.class).setEnabled(false);
+                int rAfter = Blink.releasedCount;
+                boolean bOk = h > 5 && rBefore == 0 && rAfter == h && !get(Blink.class).isEnabled();
+                result("Blink: " + h + " Pakete gehalten, vor Ausschalten geschickt=" + rBefore + ", danach geschickt=" + rAfter + " " + ok(bOk));
                 SelfTest.jump(709);
             }
             case 709 -> {

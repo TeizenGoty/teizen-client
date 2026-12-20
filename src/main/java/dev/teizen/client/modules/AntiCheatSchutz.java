@@ -21,7 +21,7 @@ public final class AntiCheatSchutz extends Module {
     private final Setting risky = add(Setting.dynamicMulti("abschalten", "Diese Funktionen gehen bei Anti-Cheat aus (und lassen sich dort nicht anschalten)", AntiCheatSchutz::names));
 
     static final String DEFAULT_RISKY = "Fly,Speed,Timer,BoatFly,BoatNoclip,Jesus,Spider,Step,HighJump,AirJump,NoClip,ClickTP,ElytraFly,FastBreak,Nuker,"
-            + "FakeLag,NoSlowdown,FastPlace,AirPlace,FastClimb,TridentImmer,AntiHunger,Criticals,DolphinMode,ReverseStep,FastUse,GhostHand";
+            + "FakeLag,Blink,NoSlowdown,FastPlace,AirPlace,FastClimb,TridentImmer,AntiHunger,Criticals,DolphinMode,ReverseStep,FastUse,GhostHand";
 
     /** Gerade Anti-Cheat erkannt? */
     public static volatile boolean detected;
