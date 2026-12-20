@@ -29,7 +29,7 @@ public final class TeizenClient implements ClientModInitializer {
     /** Taste fürs Menü (Standard: rechte Shift-Taste). */
     public static int menuKey = K.RIGHT_SHIFT;
     /** Build-Kennung (steht oben links im Menü) – so sieht man, welche Jar läuft. */
-    public static final String BUILD = "16.12-AH";
+    public static final String BUILD = "16.12-AI";
 
     private final Map<Integer, Boolean> wasDown = new HashMap<>();
     private boolean greeted;
@@ -120,7 +120,7 @@ public final class TeizenClient implements ClientModInitializer {
     private void stopMacros() {
         boolean any = false;
         for (Class<? extends Module> c : java.util.List.of(dev.teizen.client.modules.AuctionSniper.class, dev.teizen.client.modules.ItemFlip.class,
-                dev.teizen.client.modules.AutoSell.class, dev.teizen.client.modules.TotemVerkauf.class, dev.teizen.client.modules.DonutRtp.class)) {
+                dev.teizen.client.modules.AutoSell.class, dev.teizen.client.modules.TotemVerkauf.class, dev.teizen.client.modules.DonutRtp.class, dev.teizen.client.modules.Tunnel.class)) {
             Module m = modules.get(c);
             if (m != null && m.isEnabled()) { m.setEnabled(false); any = true; }
         }

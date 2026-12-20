@@ -93,6 +93,7 @@ public final class ModuleManager {
         add(new Zoom());
         add(new AutoWalk());
         add(new Blink());
+        add(new Tunnel());
         add(new SkeletonESP());
         // Donut
         add(new DonutRtp());

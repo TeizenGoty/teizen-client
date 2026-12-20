@@ -2706,6 +2706,21 @@ final class Round13Tests {
                 int rAfter = Blink.releasedCount;
                 boolean bOk = h >= 1 && rBefore == 0 && rAfter == h && !get(Blink.class).isEnabled();
                 result("Blink: " + h + " Pakete gehalten, vor Ausschalten geschickt=" + rBefore + ", danach geschickt=" + rAfter + " " + ok(bOk));
+                SelfTest.jump(6012);
+            }
+            case 6012 -> {
+                // Tunnel: im Donut-Tab? nein – Abbau-Tab; einschalten baut den Stein vor dem Spieler ab
+                Tunnel tn = get(Tunnel.class);
+                cmd("setblock ~ ~ ~1 minecraft:stone");
+                tn.setEnabled(true);
+                SelfTest.jump(6013);
+            }
+            case 6013 -> {
+                if (!after(60)) return true;
+                Tunnel tn = get(Tunnel.class);
+                boolean tOk = tn.mined >= 1 || !tn.isEnabled();
+                result("Tunnel: Abbau-Modul, Blöcke abgebaut=" + tn.mined + ", läuft/aus ohne Fehler " + ok(tOk));
+                tn.setEnabled(false);
                 SelfTest.jump(709);
             }
             case 709 -> {
