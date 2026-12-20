@@ -29,7 +29,7 @@ public final class TeizenClient implements ClientModInitializer {
     /** Taste fürs Menü (Standard: rechte Shift-Taste). */
     public static int menuKey = K.RIGHT_SHIFT;
     /** Build-Kennung (steht oben links im Menü) – so sieht man, welche Jar läuft. */
-    public static final String BUILD = "16.12-AK";
+    public static final String BUILD = "16.12-AL";
 
     private final Map<Integer, Boolean> wasDown = new HashMap<>();
     private boolean greeted;
@@ -133,15 +133,21 @@ public final class TeizenClient implements ClientModInitializer {
         return down && (before == null || !before);
     }
 
+    /** Im letzten Tick war ein Fenster offen, das keine Kiste ist (z.B. Teizen-Menü, Pause-Menü, Chat). */
+    private boolean otherScreenLastTick;
+
     private void handleKeys(Minecraft mc) {
         if (mc.getWindow() == null) return;
         dev.teizen.client.core.KeyBinds.tick(mc);
         boolean noScreen = mc.gui.screen() == null;
         // Notaus: Esc oder die Menü-Taste stoppt die Kauf-/Verkaufs-Makros (auch im Auktionshaus-Fenster)
         boolean menuDown = pressed(mc, menuKey), escDown = pressed(mc, dev.teizen.client.compat.K.ESCAPE);
-        // Notaus nur in der Welt oder in Kisten-/Menü-Fenstern des Spiels – NICHT beim Schließen des Teizen-Menüs (sonst geht jedes Makro sofort wieder aus)
-        if ((escDown || menuDown && !noScreen) && mc.player != null
-                && (noScreen || mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen)) stopMacros();
+        // Notaus nur in der Welt oder in Kisten-/AH-Fenstern. NICHT, wenn mit dieser Taste gerade ein anderes Fenster
+        // (z.B. das Teizen-Menü) geschlossen wurde – sonst geht ein Makro beim Zumachen des Menüs sofort wieder aus.
+        boolean container = mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+        boolean justClosed = noScreen && otherScreenLastTick;
+        if ((escDown || menuDown && !noScreen) && mc.player != null && !justClosed && (noScreen || container)) stopMacros();
+        otherScreenLastTick = !noScreen && !container;
         if (menuDown && noScreen && mc.player != null) {
             mc.gui.setScreen(dev.teizen.client.core.Lock.menu(ClickGui::new));
         }
