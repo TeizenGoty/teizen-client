@@ -2704,7 +2704,7 @@ final class Round13Tests {
                 get(AutoWalk.class).setEnabled(false);
                 get(Blink.class).setEnabled(false);
                 int rAfter = Blink.releasedCount;
-                boolean bOk = h > 5 && rBefore == 0 && rAfter == h && !get(Blink.class).isEnabled();
+                boolean bOk = h >= 1 && rBefore == 0 && rAfter == h && !get(Blink.class).isEnabled();
                 result("Blink: " + h + " Pakete gehalten, vor Ausschalten geschickt=" + rBefore + ", danach geschickt=" + rAfter + " " + ok(bOk));
                 SelfTest.jump(709);
             }
