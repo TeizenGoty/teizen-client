@@ -25,6 +25,7 @@ final class Round13Tests {
     private static double nzX, nzZ;
     private static net.minecraft.client.CameraType nzType;
     private static float nzYaw;
+    private static boolean nzBlink;
 
     /** Testhaus 7x5x7: Boden, Wände mit Stamm-Ecken, Tür, Fenster, Fackel, Balken, Dach aus Treppen und oberen Stufen. */
     private static java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> buildHouse(BlockPos o) {
@@ -2695,7 +2696,7 @@ final class Round13Tests {
                 SelfTest.jump(6010);
             }
             case 6010 -> {
-                // Blink: Bewegungs-Pakete werden gehalten, beim Ausschalten alle geschickt
+                // Blink: ab 26.3 gesperrt (Rauswurf-Schutz), darunter Pakete halten und schicken
                 get(AutoWalk.class).setEnabled(true);
                 get(Blink.class).setEnabled(true);
                 SelfTest.jump(6011);
@@ -2703,11 +2704,21 @@ final class Round13Tests {
             case 6011 -> {
                 if (!after(30)) return true;
                 int h = Blink.heldCount, rBefore = Blink.releasedCount;
+                boolean wasOn = get(Blink.class).isEnabled();
                 get(AutoWalk.class).setEnabled(false);
                 get(Blink.class).setEnabled(false);
                 int rAfter = Blink.releasedCount;
-                boolean bOk = h >= 1 && rBefore == 0 && rAfter == h && !get(Blink.class).isEnabled();
-                result("Blink: " + h + " Pakete gehalten, vor Ausschalten geschickt=" + rBefore + ", danach geschickt=" + rAfter + " " + ok(bOk));
+                boolean bOk = dev.teizen.client.compat.V.MULTI_MOVE_PACKETS
+                        ? h >= 1 && rBefore == 0 && rAfter == h : !wasOn && h == 0;
+                nzBlink = bOk;
+                SelfTest.jump(6016);
+            }
+            case 6016 -> {
+                if (!after(20)) return true;
+                boolean connected = mc.getConnection() != null && mc.player != null
+                        && !(mc.gui.screen() instanceof net.minecraft.client.gui.screens.DisconnectedScreen);
+                result("Blink: " + (dev.teizen.client.compat.V.MULTI_MOVE_PACKETS ? "Pakete gehalten+geschickt" : "ab 26.3 gesperrt")
+                        + "=" + yes(nzBlink) + ", nicht rausgeworfen=" + yes(connected) + " " + ok(nzBlink && connected));
                 SelfTest.jump(6012);
             }
             case 6012 -> {

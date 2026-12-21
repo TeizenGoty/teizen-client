@@ -1,6 +1,8 @@
 package dev.teizen.client.modules;
 
 import dev.teizen.client.TeizenClient;
+import dev.teizen.client.compat.V;
+import dev.teizen.client.util.Chat;
 import dev.teizen.client.core.Module;
 import dev.teizen.client.core.Setting;
 import io.netty.channel.ChannelFutureListener;
@@ -15,6 +17,7 @@ import java.util.Deque;
 /**
  * Blink: hält deine Bewegungs-Pakete zurück, solange das Modul an ist. Für den Server stehst du still.
  * Beim Ausschalten werden alle Pakete der Reihe nach auf einmal geschickt (du "springst" dann zu deiner echten Stelle).
+ * Nur 26.2: ab 26.3 bleibt Blink aus (Server erlaubt nur 1 Positions-Paket pro Tick).
  * Aus Sicherheit schaltet sich Blink nach der eingestellten Zeit selbst aus. Andere Pakete (Keep-Alive, Chat) gehen normal durch.
  */
 public final class Blink extends Module {
@@ -29,11 +32,17 @@ public final class Blink extends Module {
     public static int heldCount, releasedCount;
 
     public Blink() {
-        super("Blink", Category.BEWEGUNG, "Hält deine Bewegung zurück. Beim Ausschalten kommt alles auf einmal beim Server an.");
+        super("Blink", Category.BEWEGUNG, "Hält deine Bewegung zurück (nur 26.2 – ab 26.3 würde der Server dich rauswerfen).");
     }
 
     @Override
     protected void onEnable() {
+        // Ab 26.3 erlaubt der Server nur 1 Positions-Paket pro Tick: alles auf einmal nachschicken = Rauswurf
+        if (!V.MULTI_MOVE_PACKETS) {
+            Chat.error("Blink geht ab 26.3 nicht: der Server würde dich beim Ausschalten rauswerfen (Invalid move player packet).");
+            setEnabled(false);
+            return;
+        }
         startMs = System.currentTimeMillis();
         heldCount = 0;
         releasedCount = 0;

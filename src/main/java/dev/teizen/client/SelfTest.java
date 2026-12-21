@@ -118,6 +118,13 @@ public final class SelfTest {
             Round11Tests.flyKicked();
             return;
         }
+        // Rauswurf beim Durchschalten der Module: sofort melden (sonst hängt der Test bis zur Zeitgrenze)
+        if (step == 13 && mc.gui.screen() instanceof net.minecraft.client.gui.screens.DisconnectedScreen) {
+            List<Module> all = TeizenClient.modules().all();
+            results.add("FEHLER: vom Server rausgeworfen bei " + all.get(Math.min(moduleIndex, all.size() - 1)).name);
+            finish();
+            return;
+        }
         if (mc.player == null || mc.level == null) return;
         // Sicherheitsnetz: stirbt der Testspieler (z.B. Monster in der Testwelt), sofort wiederbeleben und weitermachen
         if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.DeathScreen || (mc.player.isDeadOrDying() && mc.player.deathTime > 10)) {
@@ -542,15 +549,6 @@ public final class SelfTest {
 
     static void jump(int s) { step = s; stepStart = ticks; }
 
-    private static int badPackets;
-    /** Diagnose: der Server wirft bei NaN/unendlich mit "Invalid move player packet" raus – hier steht dann, wer es war. */
-    public static void checkPacket(net.minecraft.network.protocol.Packet<?> p) {
-        if (!(p instanceof net.minecraft.network.protocol.game.ServerboundMovePlayerPacket m)) return;
-        double x = m.getX(0), y = m.getY(0), z = m.getZ(0);
-        float yr = m.getYRot(0), xr = m.getXRot(0);
-        if (Double.isFinite(x) && Double.isFinite(y) && Double.isFinite(z) && Float.isFinite(yr) && Float.isFinite(xr)) return;
-        if (badPackets++ < 5) TeizenClient.LOG.warn("SELFTEST: KAPUTTES Bewegungs-Paket x=" + x + " y=" + y + " z=" + z + " yaw=" + yr + " pitch=" + xr, new Throwable());
-    }
 
     static void startReconnect() {
         reconnectStart = ticks;
