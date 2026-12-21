@@ -47,6 +47,7 @@ public final class Tunnel extends Module {
     public int mined;
     private final java.util.Set<BlockPos> warned = new java.util.HashSet<>();
     private int toneStep = -1;
+    private boolean firstScan;
     /** Wie oft eine Warnung ausgelöst wurde (Selbsttest). */
     public int warnings;
 
@@ -56,7 +57,7 @@ public final class Tunnel extends Module {
 
     @Override
     protected void onEnable() {
-        mined = 0; target = null; sideTarget = null; stuck = 0; lastPos = null; warned.clear(); toneStep = -1; warnings = 0;
+        mined = 0; target = null; sideTarget = null; stuck = 0; lastPos = null; warned.clear(); toneStep = -1; warnings = 0; firstScan = true;
         if (!inGame()) return;
         dir = Direction.fromYRot(mc.player.getYRot());
         start = mc.player.blockPosition();
@@ -150,7 +151,7 @@ public final class Tunnel extends Module {
     public void onTick() {
         if (!inGame()) return;
         playTones();
-        if (warn.on() && mc.player.tickCount % 10 == 0) scanStorage();
+        if (warn.on() && (firstScan || mc.player.tickCount % 10 == 0)) { firstScan = false; scanStorage(); }
         if (mc.gui.screen() != null) { release(); return; }
         if (mc.player.getHealth() <= minHealth.integer()) { fail("Leben zu niedrig – gestoppt."); return; }
         if (length.integer() > 0 && start != null) {

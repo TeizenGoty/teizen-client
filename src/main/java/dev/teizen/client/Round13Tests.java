@@ -2726,6 +2726,7 @@ final class Round13Tests {
                 Tunnel tn = get(Tunnel.class);
                 cmd("setblock ~ ~ ~1 minecraft:stone");
                 cmd("setblock ~2 ~ ~-2 minecraft:hopper");
+                cmd("give @s minecraft:cobblestone 16");
                 tn.setEnabled(true);
                 SelfTest.jump(6013);
             }
