@@ -28,6 +28,8 @@ import java.util.Set;
 public final class Tunnel extends Module {
     private final Setting height = add(Setting.number("hoehe", "Wie hoch der Gang ist (1 = zum Kriechen/Schwimmen, 2 = man kann durchlaufen)", 2, 1, 3));
     private final Setting length = add(Setting.number("laenge", "Wie viele Blöcke weit (0 = bis du ausschaltest)", 0, 0, 5000));
+    private final Setting warn = add(Setting.bool("warnton", "Mehrere Töne, wenn Kiste, Trichter oder Shulker in der Nähe ist", true));
+    private final Setting warnRadius = add(Setting.number("warnradius", "Ab wie vielen Blöcken Entfernung gewarnt wird", 32, 8, 96));
     private final Setting minHealth = add(Setting.number("minleben", "Stoppt bei so wenig Leben", 8, 1, 19));
 
     /** Blöcke, die zum Bauen (Boden/Decke) benutzt werden – nur Standard-Vollblöcke ohne Schwerkraft. */
@@ -43,6 +45,10 @@ public final class Tunnel extends Module {
     private BlockPos lastPos;
     private boolean walking;
     public int mined;
+    private final java.util.Set<BlockPos> warned = new java.util.HashSet<>();
+    private int toneStep = -1;
+    /** Wie oft eine Warnung ausgelöst wurde (Selbsttest). */
+    public int warnings;
 
     public Tunnel() {
         super("Tunnel", Category.ABBAU, "Gräbt einen geraden 1-breiten Gang: läuft vorwärts, baut ab, weicht Lava aus, baut Boden/Decke.");
@@ -50,7 +56,7 @@ public final class Tunnel extends Module {
 
     @Override
     protected void onEnable() {
-        mined = 0; target = null; sideTarget = null; stuck = 0; lastPos = null;
+        mined = 0; target = null; sideTarget = null; stuck = 0; lastPos = null; warned.clear(); toneStep = -1; warnings = 0;
         if (!inGame()) return;
         dir = Direction.fromYRot(mc.player.getYRot());
         start = mc.player.blockPosition();
@@ -90,6 +96,50 @@ public final class Tunnel extends Module {
         return !s.isAir() && s.getFluidState().isEmpty() && s.isCollisionShapeFullBlock(mc.level, p);
     }
 
+
+    /** Sucht Kisten, Trichter und Shulker-Kisten in der Nähe; bei einem neuen Fund kommen mehrere Töne + Chat-Meldung. */
+    private void scanStorage() {
+        double r = warnRadius.num();
+        int rc = (int) Math.ceil(r / 16.0);
+        int pcx = mc.player.blockPosition().getX() >> 4, pcz = mc.player.blockPosition().getZ() >> 4;
+        Vec3 me = mc.player.position();
+        String first = null;
+        int fresh = 0;
+        for (int dx = -rc; dx <= rc; dx++) {
+            for (int dz = -rc; dz <= rc; dz++) {
+                if (!mc.level.hasChunk(pcx + dx, pcz + dz)) continue;
+                for (var be : mc.level.getChunk(pcx + dx, pcz + dz).getBlockEntities().values()) {
+                    String kind = be instanceof net.minecraft.world.level.block.entity.HopperBlockEntity ? "Trichter"
+                            : be instanceof net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity ? "Shulker-Kiste"
+                            : be instanceof net.minecraft.world.level.block.entity.ChestBlockEntity ? "Kiste" : null;
+                    if (kind == null) continue;
+                    BlockPos p = be.getBlockPos();
+                    if (Vec3.atCenterOf(p).distanceTo(me) > r) continue;
+                    if (!warned.add(p.immutable())) continue;
+                    fresh++;
+                    if (first == null) first = kind + " bei " + p.getX() + " " + p.getY() + " " + p.getZ() + " (" + (int) Vec3.atCenterOf(p).distanceTo(me) + " Blöcke)";
+                }
+            }
+        }
+        if (fresh > 0) {
+            warnings++;
+            toneStep = 0;
+            Chat.info("Tunnel: " + first + (fresh > 1 ? " (+" + (fresh - 1) + " weitere)" : ""));
+        }
+    }
+
+    /** Drei aufsteigende Töne hintereinander. */
+    private void playTones() {
+        if (toneStep < 0 || mc.player == null) return;
+        if (toneStep % 4 == 0) {
+            int n = toneStep / 4;
+            float[] pitch = {0.9f, 1.2f, 1.6f};
+            if (n >= pitch.length) { toneStep = -1; return; }
+            mc.player.playSound(dev.teizen.client.compat.Ui.sound("NOTE_BLOCK_PLING"), 1f, pitch[n]);
+        }
+        toneStep++;
+    }
+
     /** Ist die Zelle (Boden + Gang) sicher zum Reingehen/Graben? */
     private boolean cellSafe(BlockPos cell) {
         for (int i = 0; i < height.integer(); i++) if (fluidAt(cell.above(i))) return false;
@@ -99,6 +149,8 @@ public final class Tunnel extends Module {
     @Override
     public void onTick() {
         if (!inGame()) return;
+        playTones();
+        if (warn.on() && mc.player.tickCount % 10 == 0) scanStorage();
         if (mc.gui.screen() != null) { release(); return; }
         if (mc.player.getHealth() <= minHealth.integer()) { fail("Leben zu niedrig – gestoppt."); return; }
         if (length.integer() > 0 && start != null) {

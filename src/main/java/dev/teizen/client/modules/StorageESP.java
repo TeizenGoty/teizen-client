@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -33,7 +34,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Kisten-ESP: Kisten (Doppelkisten als EINE Box), Fässer, Endertruhen, Spawner und Shulker-Kisten durch Wände.
+ * Kisten-ESP: Kisten (Doppelkisten als EINE Box), Fässer, Trichter, Endertruhen, Spawner und Shulker-Kisten durch Wände.
  * Shulker auch am Boden und wenn andere Spieler sie halten. Linien zu allem, die nächste Kiste dick hervorgehoben.
  */
 public final class StorageESP extends Module {
@@ -43,6 +44,7 @@ public final class StorageESP extends Module {
     private final Setting barrels = add(Setting.bool("faesser", "Fässer", true));
     private final Setting ender = add(Setting.bool("ender", "Endertruhen", true));
     private final Setting shulker = add(Setting.bool("shulker", "Shulker-Kisten (aufgestellt)", true));
+    private final Setting hoppers = add(Setting.bool("trichter", "Trichter", true));
     private final Setting spawner = add(Setting.bool("spawner", "Spawner", true));
     private final Setting shulkerItems = add(Setting.bool("shulkerboden", "Shulker-Kisten, die am Boden liegen", true));
     private final Setting shulkerHeld = add(Setting.bool("shulkerspieler", "Zeigen, wenn Spieler eine Shulker-Kiste halten", true));
@@ -58,13 +60,14 @@ public final class StorageESP extends Module {
     public int doubleChests, shulkerBlocks, shulkerItemCount;
 
     public StorageESP() {
-        super("StorageESP", Category.SICHT, "Kisten, Shulker, Fässer und Spawner durch Wände (mit Linien).");
+        super("StorageESP", Category.SICHT, "Kisten, Shulker, Fässer, Trichter und Spawner durch Wände (mit Linien).");
     }
 
     public static int color(BlockEntity be) {
         if (be instanceof EnderChestBlockEntity) return 0xFF8A4DFF; // Violett: anders als BlockESP (Cyan), Shulker (Pink) und Kisten (Orange)
         if (be instanceof ShulkerBoxBlockEntity) return shulkerColor(be.getBlockState().getBlock());
         if (be instanceof BarrelBlockEntity) return 0xFFC08A4A;
+        if (be instanceof HopperBlockEntity) return 0xFFB0B8C0; // hellgrau
         if (be instanceof SpawnerBlockEntity) return 0xFFFF3030;
         if (be instanceof ChestBlockEntity) return 0xFFFFB22E;
         return 0;
@@ -83,6 +86,7 @@ public final class StorageESP extends Module {
         if (be instanceof EnderChestBlockEntity) return ender.on();
         if (be instanceof ShulkerBoxBlockEntity) return shulker.on();
         if (be instanceof BarrelBlockEntity) return barrels.on();
+        if (be instanceof HopperBlockEntity) return hoppers.on();
         if (be instanceof SpawnerBlockEntity) return spawner.on();
         if (be instanceof ChestBlockEntity) return chests.on();
         return false;
