@@ -23,6 +23,8 @@ final class Round13Tests {
     private static double walked;
     private static int nz0;
     private static double nzX, nzZ;
+    private static net.minecraft.client.CameraType nzType;
+    private static float nzYaw;
 
     /** Testhaus 7x5x7: Boden, Wände mit Stamm-Ecken, Tür, Fenster, Fackel, Balken, Dach aus Treppen und oberen Stufen. */
     private static java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> buildHouse(BlockPos o) {
@@ -2721,6 +2723,33 @@ final class Round13Tests {
                 boolean tOk = tn.mined >= 1 || !tn.isEnabled();
                 result("Tunnel: Abbau-Modul, Blöcke abgebaut=" + tn.mined + ", läuft/aus ohne Fehler " + ok(tOk));
                 tn.setEnabled(false);
+                SelfTest.jump(6014);
+            }
+            case 6014 -> {
+                if (!after(5)) return true;
+                // FreeLook: Maus dreht die Kamera, die Figur nicht
+                nzType = mc.options.getCameraType();
+                get(FreeLook.class).setEnabled(true);
+                nzYaw = mc.player.getYRot();
+                mc.player.turn(600, 0);
+                SelfTest.jump(6015);
+            }
+            case 6015 -> {
+                if (!after(10)) return true;
+                FreeLook fl = get(FreeLook.class);
+                var cam = mc.gameRenderer.mainCamera();
+                float body = Math.abs(net.minecraft.util.Mth.wrapDegrees(mc.player.getYRot() - nzYaw));
+                float turned = Math.abs(net.minecraft.util.Mth.wrapDegrees(cam.yRot() - nzYaw));
+                double away = cam.position().distanceTo(mc.player.getEyePosition());
+                boolean camOk = cam.isDetached() && turned > 80 && turned < 100 && body < 1;
+                fl.setEnabled(false);
+                boolean restored = mc.options.getCameraType() == nzType;
+                float before = mc.player.getYRot();
+                mc.player.turn(100, 0);
+                boolean normal = Math.abs(net.minecraft.util.Mth.wrapDegrees(mc.player.getYRot() - before)) > 10;
+                mc.player.setYRot(before);
+                result("FreeLook: Kamera gedreht " + Math.round(turned) + "°, Figur " + Math.round(body) + "°, Abstand " + String.format("%.1f", away)
+                        + ", Ansicht zurück=" + yes(restored) + ", Maus danach wieder normal=" + yes(normal) + " " + ok(camOk && restored && normal));
                 SelfTest.jump(709);
             }
             case 709 -> {

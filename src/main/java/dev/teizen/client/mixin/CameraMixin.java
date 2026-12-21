@@ -28,6 +28,13 @@ public abstract class CameraMixin {
     private void teizen$freecam(DeltaTracker delta, CallbackInfo ci) {
         if (TeizenClient.modules() == null) return;
         Freecam f = TeizenClient.modules().get(Freecam.class);
+        var fl = dev.teizen.client.modules.FreeLook.active();
+        if (fl != null && !isPanoramicMode()) {
+            detached = true;
+            setRotation(fl.yaw(), fl.pitch());
+            setPosition(fl.camPos(delta.getGameTimeDeltaPartialTick(true)));
+            return;
+        }
         if (f == null || !f.active()) return;
         float pt = delta.getGameTimeDeltaPartialTick(true);
         detached = true;

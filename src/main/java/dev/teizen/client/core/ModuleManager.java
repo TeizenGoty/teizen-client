@@ -91,6 +91,7 @@ public final class ModuleManager {
         add(new StructureFinder());
         add(new Fullbright());
         add(new Zoom());
+        add(new FreeLook());
         add(new AutoWalk());
         add(new Blink());
         add(new Tunnel());

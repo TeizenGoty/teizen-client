@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Freecam: Mausbewegung dreht die Kamera statt den Spieler. SeeInvisible: Unsichtbare sichtbar machen. */
+/** Freecam/FreeLook: Mausbewegung dreht die Kamera statt den Spieler. SeeInvisible: Unsichtbare sichtbar machen. */
 @Mixin(Entity.class)
 public abstract class EntityMixin {
     @Inject(method = "turn", at = @At("HEAD"), cancellable = true)
@@ -19,6 +19,12 @@ public abstract class EntityMixin {
         Freecam f = TeizenClient.modules().get(Freecam.class);
         if (f != null && f.active()) {
             f.turn(dx, dy);
+            ci.cancel();
+            return;
+        }
+        var fl = dev.teizen.client.modules.FreeLook.active();
+        if (fl != null) {
+            fl.turn(dx, dy);
             ci.cancel();
         }
     }
