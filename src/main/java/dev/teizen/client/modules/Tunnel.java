@@ -70,7 +70,8 @@ public final class Tunnel extends Module {
     protected void onDisable() {
         release();
         if (mc.options != null) mc.options.keyAttack.setDown(false);
-        target = null; sideTarget = null;
+        target = null; sideTarget = null; edgeTicks = 0;
+        if (mc.options != null) mc.options.keyShift.setDown(false);
     }
 
     private static String dirName(Direction d) {
@@ -328,32 +329,69 @@ public final class Tunnel extends Module {
      * Baut (ruhig, alle 4 Ticks ein Versuch). true = noch dabei (warten/versuchen), false = nach 6 Versuchen aufgegeben.
      * Damit er nicht endlos herumdreht, wenn das Bauen nicht klappt (kein Halt, Server lehnt ab).
      */
-    private boolean build(BlockPos tgt, BlockPos neighbor, Direction face) {
-        if (solid(tgt)) { aimTarget = null; return true; }
+    private boolean build(BlockPos tgt, BlockPos neighbor0, Direction face0) {
+        if (solid(tgt)) { aimTarget = null; mc.options.keyShift.setDown(false); mc.options.keyUp.setDown(false); edgeTicks = 0; return true; }
         int n = tries.getOrDefault(tgt, 0);
-        if (n >= 6) return false;
-        mc.options.keyUp.setDown(false);
+        if (n >= 6) { mc.options.keyShift.setDown(false); return false; }
         mc.options.keyAttack.setDown(false);
+        if (!Inv.ensureInHand(Tunnel::buildable)) { mc.options.keyShift.setDown(false); fail("Keine Baublöcke (Bruchstein, Stein, Erde …) im Inventar – gestoppt."); return true; }
+        // Eine Fläche suchen, die man von hier aus wirklich anklicken kann (Strahl vom Auge trifft genau diese Fläche) –
+        // sonst lehnt der Server (Anti-Cheat) das Setzen ab. Von oben/unten und von den Seiten, mehrere Punkte pro Fläche.
+        Vec3 eye = mc.player.getEyePosition();
+        double reach = Math.min(4.5, mc.player.blockInteractionRange());
+        BlockPos bn = null; Direction bf = null; Vec3 bh = null; double bd = 1e9;
+        double[] offs = {0, -0.3, 0.3};
+        for (Direction d : Direction.values()) {
+            BlockPos nb = tgt.relative(d);
+            if (!solid(nb)) continue;
+            Direction face = d.getOpposite();
+            for (double u : offs) for (double v : offs) {
+                double cx = nb.getX() + 0.5 + face.getStepX() * 0.5, cy = nb.getY() + 0.5 + face.getStepY() * 0.5, cz = nb.getZ() + 0.5 + face.getStepZ() * 0.5;
+                if (face.getAxis() == Direction.Axis.X) { cy += u; cz += v; }
+                else if (face.getAxis() == Direction.Axis.Y) { cx += u; cz += v; }
+                else { cx += u; cy += v; }
+                Vec3 p = new Vec3(cx, cy, cz);
+                double dist = p.distanceTo(eye);
+                if (dist > reach) continue;
+                var hr = mc.level.clip(new net.minecraft.world.level.ClipContext(eye, eye.add(p.subtract(eye).normalize().scale(reach)),
+                        net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player));
+                if (hr.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK && hr.getBlockPos().equals(nb) && hr.getDirection() == face && dist < bd) {
+                    bd = dist; bn = nb; bf = face; bh = hr.getLocation();
+                }
+            }
+        }
+        if (bn == null) {
+            // Von hier aus nicht erreichbar (z. B. Boden vor dir): wie beim Brückenbauen vorsichtig (Schleichen) bis zur Kante vorgehen.
+            aimTarget = null; aimTicks = 0;
+            if (tgt.getY() > mc.player.blockPosition().getY()) { tries.put(tgt.immutable(), 6); return true; } // Decke: nicht erreichbar -> weglassen
+            if (++edgeTicks > 40) { mc.options.keyShift.setDown(false); mc.options.keyUp.setDown(false); walking = false; tries.put(tgt.immutable(), 6); return true; }
+            mc.options.keyShift.setDown(true);
+            mc.options.keyUp.setDown(true);
+            walking = false; // Festhänge-Erkennung aus, solange er an die Kante tastet
+            mc.player.setYRot(dir.toYRot());
+            mc.player.setXRot(60);
+            return true;
+        }
+        edgeTicks = 0;
+        mc.options.keyUp.setDown(false);
         walking = false;
-        if (!Inv.ensureInHand(Tunnel::buildable)) { fail("Keine Baublöcke (Bruchstein, Stein, Erde …) im Inventar – gestoppt."); return true; }
         // Phase 1: hinschauen (der Server bekommt die Blickrichtung erst mit dem Bewegungspaket am Tick-Ende).
         // Phase 2: erst einen Tick später setzen – sonst sieht der Server noch die alte Blickrichtung und lehnt ab.
-        Vec3 hit = Vec3.atCenterOf(neighbor).add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
-        float[] r = Rot.to(hit);
+        float[] r = Rot.to(bh);
         mc.player.setYRot(r[0]);
         mc.player.setXRot(r[1]);
         if (!tgt.equals(aimTarget)) { aimTarget = tgt.immutable(); aimTicks = 0; return true; }
         if (++aimTicks < 3) return true;
         if ((aimTicks - 3) % 4 != 0) return true; // zwischen den Versuchen dem Server Zeit geben
         tries.put(tgt.immutable(), n + 1);
-        // wenn das Fadenkreuz schon genau diese Fläche trifft, genau das anklicken (wie ein echter Rechtsklick)
-        BlockHitResult use = new BlockHitResult(hit, face, neighbor, false);
-        if (mc.hitResult instanceof BlockHitResult bhr && bhr.getBlockPos().equals(neighbor) && bhr.getDirection() == face) use = bhr;
+        BlockHitResult use = new BlockHitResult(bh, bf, bn, false);
+        if (mc.hitResult instanceof BlockHitResult bhr && bhr.getBlockPos().equals(bn) && bhr.getDirection() == bf) use = bhr;
         var res = mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, use);
         if (res.consumesAction()) { placed++; dev.teizen.client.compat.V.swing(InteractionHand.MAIN_HAND); }
         return true;
     }
 
+    private int edgeTicks;
     private BlockPos aimTarget;
     private int aimTicks;
     /** Wie oft das Spiel ein Setzen angenommen hat (Selbsttest). */
