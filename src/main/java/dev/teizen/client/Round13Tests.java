@@ -14,6 +14,9 @@ import java.util.Locale;
 
 /** Selbsttest Runde 13: Sus-Chunk (Ambosse, Kisten-Häufung, Bauwerke ignorieren), NoClip fliegen, Bereichs-Miner. */
 final class Round13Tests {
+    private static BlockPos tunnelP;
+    private static boolean tunnelStarted;
+    private static int tunnelT0;
     private static final Minecraft mc = Minecraft.getInstance();
     private static BlockPos b;
     private static net.minecraft.world.phys.Vec3 p0;
@@ -2737,6 +2740,30 @@ final class Round13Tests {
                 Tunnel tn = get(Tunnel.class);
                 boolean tOk = tn.mined >= 1 || !tn.isEnabled();
                 result("Tunnel: Abbau-Modul, Blöcke abgebaut=" + tn.mined + ", Warnung bei Trichter=" + (tn.warnings > 0 ? "ja" : "nein") + ", läuft/aus ohne Fehler " + ok(tOk && tn.warnings > 0));
+                tn.setEnabled(false);
+                SelfTest.jump(6017);
+            }
+            case 6017 -> {
+                // Tunnel-Bauen: Boden und Decke vor ihm fehlen -> er muss beides setzen (echter Platz-Test)
+                Tunnel tn = get(Tunnel.class);
+                tunnelP = mc.player.blockPosition();
+                mc.player.setYRot(0); // Süden (+Z)
+                cmd("give @s minecraft:cobblestone 32");
+                cmd("fill ~-1 ~-1 ~-1 ~1 ~4 ~6 minecraft:air");
+                cmd("setblock ~ ~-1 ~ minecraft:stone");
+                cmd("setblock ~ ~3 ~1 minecraft:stone");
+                cmd("setblock ~ ~-1 ~2 minecraft:stone");
+                SelfTest.jump(6018);
+            }
+            case 6018 -> {
+                if (!after(15)) return true;
+                Tunnel tn = get(Tunnel.class);
+                if (!tunnelStarted) { tunnelStarted = true; mc.player.setYRot(0); tn.setEnabled(true); tunnelT0 = mc.player.tickCount; return true; }
+                if (mc.player.tickCount - tunnelT0 < 100) return true;
+                tunnelStarted = false;
+                BlockPos fl = tunnelP.below().south(), ce = tunnelP.south().above(2);
+                boolean floorOk = !mc.level.getBlockState(fl).isAir(), ceilOk = !mc.level.getBlockState(ce).isAir();
+                result("Tunnel baut: Boden vor ihm=" + yes(floorOk) + ", Decke über dem Gang=" + yes(ceilOk) + ", Setzen angenommen=" + tn.placed + " " + ok(floorOk && ceilOk));
                 tn.setEnabled(false);
                 SelfTest.jump(6014);
             }

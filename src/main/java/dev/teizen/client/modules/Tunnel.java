@@ -30,6 +30,8 @@ public final class Tunnel extends Module {
     private final Setting length = add(Setting.number("laenge", "Wie viele Blöcke weit (0 = bis du ausschaltest)", 0, 0, 5000));
     private final Setting warn = add(Setting.bool("warnton", "Mehrere Töne, wenn Kiste, Trichter oder Shulker in der Nähe ist", true));
     private final Setting warnRadius = add(Setting.number("warnradius", "Ab wie vielen Blöcken Entfernung gewarnt wird", 32, 8, 96));
+    private final Setting pick = add(Setting.choice("spitzhacke", "Welche Spitzhacke du benutzt (für die Zeitschätzung)", "diamant", "holz", "stein", "gold", "eisen", "diamant", "netherit"));
+    private final Setting eff = add(Setting.number("effizienz", "Effizienz-Stufe deiner Spitzhacke (0 bis 5)", 5, 0, 5));
     private final Setting minHealth = add(Setting.number("minleben", "Stoppt bei so wenig Leben", 8, 1, 19));
 
     /** Blöcke, die zum Bauen (Boden/Decke) benutzt werden – nur Standard-Vollblöcke ohne Schwerkraft. */
@@ -57,7 +59,7 @@ public final class Tunnel extends Module {
 
     @Override
     protected void onEnable() {
-        mined = 0; target = null; sideTarget = null; stuck = 0; lastPos = null; warned.clear(); toneStep = -1; warnings = 0; firstScan = true;
+        mined = 0; placed = 0; aimTarget = null; target = null; sideTarget = null; stuck = 0; lastPos = null; warned.clear(); toneStep = -1; warnings = 0; firstScan = true;
         if (!inGame()) return;
         dir = Direction.fromYRot(mc.player.getYRot());
         start = mc.player.blockPosition();
@@ -184,8 +186,13 @@ public final class Tunnel extends Module {
             if (build(front.below(), feet.below(), dir)) return;
             fail("Kann den Boden vor mir nicht bauen – gestoppt."); return;
         }
-        // erst alles im Gang abbauen
-        if (breakColumn(front)) return;
+        // abbauen in Reichweite (wenn der Block noch ein Stück weg ist, läuft er nebenbei weiter)
+        boolean[] walkOn = {false};
+        if (aheadStep(feet, dir, walkOn)) {
+            if (walkOn[0]) { mc.options.keyUp.setDown(true); walking = true; }
+            else { mc.options.keyUp.setDown(false); walking = false; }
+            return;
+        }
         // Weg frei: geradeaus gehen
         if (target != null) { target = null; mined++; }
         tries.clear();
@@ -209,7 +216,8 @@ public final class Tunnel extends Module {
 
     private void sidestep(BlockPos feet) {
         if (!cellSafe(sideTarget)) { sideTarget = null; startSidestep(feet); return; }
-        if (breakColumn(sideTarget)) return;
+        boolean[] wo = {false};
+        if (aheadSide(feet)) return;
         if (!solid(sideTarget.below())) {
             if (!solid(feet.below())) { fail("Kein Boden zum Ausweichen – gestoppt."); return; }
             if (build(sideTarget.below(), feet.below(), sideDir)) return;
@@ -228,24 +236,70 @@ public final class Tunnel extends Module {
         walking = true;
     }
 
-    /** Baut die Zelle (Gang-Höhe) ab. true = noch beschäftigt (oder gestoppt). */
-    private boolean breakColumn(BlockPos cell) {
-        for (int i = 0; i < height.integer(); i++) {
-            BlockPos p = cell.above(i);
+    /** Grobe Abbauzeit in Ticks mit der eingestellten Spitzhacke + Effizienz (Minecraft-Formel). */
+    private int estTicks(BlockState st, BlockPos p) {
+        float hardness = st.getDestroySpeed(mc.level, p);
+        if (hardness <= 0) return 1;
+        float base = switch (pick.str()) { case "holz" -> 2f; case "stein" -> 4f; case "eisen" -> 6f; case "diamant" -> 8f; case "netherit" -> 9f; case "gold" -> 12f; default -> 8f; };
+        int e = eff.integer();
+        float speed = base + (e > 0 ? e * e + 1 : 0);
+        float perTick = speed / hardness / 30f;
+        return Math.max(1, (int) Math.ceil(1f / perTick));
+    }
+
+    private int mineTicks;
+    private int estLast;
+
+    /**
+     * Baut in Reichweite ab (normale Spieler-Reichweite), während er schon weiterläuft: der nächste Block im Gang wird
+     * angeschaut und abgebaut, auch wenn er noch ein paar Blöcke weg ist. Direkt vor der Nase bleibt er stehen.
+     * true = beschäftigt (gestoppt oder fail), false = nichts mehr im Gang bis zur Reichweite.
+     * walkOn wird true, wenn er nebenbei weiterlaufen darf.
+     */
+    private boolean aheadStep(BlockPos feet, Direction d, boolean[] walkOn) {
+        int reach = (int) Math.floor(mc.player.blockInteractionRange());
+        for (int k = 1; k <= reach; k++) {
+            BlockPos cell = feet.relative(d, k);
+            for (int i = height.integer() - 1; i >= 0; i--) {      // oben zuerst, damit der Blick frei ist
+                BlockPos p = cell.above(i);
+                BlockState st = mc.level.getBlockState(p);
+                if (st.isAir()) continue;
+                if (mc.player.getEyePosition().distanceToSqr(Vec3.atCenterOf(p)) > reach * (double) reach) return false;
+                if (st.getDestroySpeed(mc.level, p) < 0 || !MinePath.canClear(mc.level, p)) { fail("Block vor dir lässt sich nicht abbauen – gestoppt."); return true; }
+                if (!p.equals(target)) {
+                    if (target != null && mc.level.getBlockState(target).isAir()) mined++;
+                    target = p.immutable();
+                    mineTicks = 0;
+                    estLast = estTicks(st, p);
+                    int t = Inv.bestToolAnywhere(st);
+                    if (t >= 0) Inv.select(t);
+                }
+                if (++mineTicks > Math.max(240, estLast * 4)) { fail("Abbau dauert viel zu lange – richtige Spitzhacke im Inventar? – gestoppt."); return true; }
+                if (WerkzeugSchutz.unsafe(mc.player.getMainHandItem()) && mc.player.getMainHandItem().getDestroySpeed(st) > 1.5f) {
+                    fail("Werkzeug fast kaputt – gestoppt."); return true;
+                }
+                float[] r = Rot.to(Vec3.atCenterOf(p));
+                mc.player.setYRot(d.toYRot()); // Blickrichtung = Laufrichtung, nur der Winkel nach oben/unten folgt dem Block
+                mc.player.setXRot(r[1]);
+                mc.options.keyAttack.setDown(true);
+                walkOn[0] = k >= 2; // bis auf 1 Block ran laufen, erst dann warten
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Seitlich ausweichen: die Zelle neben mir abbauen (Block für Block). true = beschäftigt. */
+    private boolean aheadSide(BlockPos feet) {
+        for (int i = height.integer() - 1; i >= 0; i--) {
+            BlockPos p = sideTarget.above(i);
             BlockState st = mc.level.getBlockState(p);
             if (st.isAir()) continue;
-            if (st.getDestroySpeed(mc.level, p) < 0 || !MinePath.canClear(mc.level, p)) { fail("Block vor dir lässt sich nicht abbauen – gestoppt."); return true; }
-            // wie ein Spieler: gehen stoppen, normal hinschauen, linke Maustaste halten
+            if (st.getDestroySpeed(mc.level, p) < 0 || !MinePath.canClear(mc.level, p)) { fail("Block zum Ausweichen lässt sich nicht abbauen – gestoppt."); return true; }
             mc.options.keyUp.setDown(false);
             walking = false;
-            if (!p.equals(target)) {
-                target = p.immutable();
-                int t = Inv.bestToolAnywhere(st);
-                if (t >= 0) Inv.select(t);
-            }
-            if (WerkzeugSchutz.unsafe(mc.player.getMainHandItem()) && mc.player.getMainHandItem().getDestroySpeed(st) > 1.5f) {
-                fail("Werkzeug fast kaputt – gestoppt."); return true;
-            }
+            if (!p.equals(target)) { target = p.immutable(); mineTicks = 0; estLast = estTicks(st, p); int t = Inv.bestToolAnywhere(st); if (t >= 0) Inv.select(t); }
+            if (++mineTicks > Math.max(240, estLast * 4)) { fail("Abbau dauert viel zu lange – gestoppt."); return true; }
             float[] r = Rot.to(Vec3.atCenterOf(p));
             mc.player.setYRot(r[0]);
             mc.player.setXRot(r[1]);
@@ -275,32 +329,36 @@ public final class Tunnel extends Module {
      * Damit er nicht endlos herumdreht, wenn das Bauen nicht klappt (kein Halt, Server lehnt ab).
      */
     private boolean build(BlockPos tgt, BlockPos neighbor, Direction face) {
-        if (solid(tgt)) return true;
+        if (solid(tgt)) { aimTarget = null; return true; }
         int n = tries.getOrDefault(tgt, 0);
         if (n >= 6) return false;
         mc.options.keyUp.setDown(false);
         mc.options.keyAttack.setDown(false);
         walking = false;
-        if (mc.player.tickCount % 4 != 0) return true; // dem Server Zeit geben
-        tries.put(tgt.immutable(), n + 1);
-        placeBlock(tgt, neighbor, face);
-        return true;
-    }
-
-    /** Einen Block auf neighbor (Seite face) legen -> entsteht auf target. */
-    private void placeBlock(BlockPos target, BlockPos neighbor, Direction face) {
-        mc.options.keyUp.setDown(false);
-        mc.options.keyAttack.setDown(false);
-        walking = false;
-        if (!Inv.ensureInHand(Tunnel::buildable)) { fail("Keine Baublöcke (Bruchstein, Stein, Erde …) im Inventar – gestoppt."); return; }
+        if (!Inv.ensureInHand(Tunnel::buildable)) { fail("Keine Baublöcke (Bruchstein, Stein, Erde …) im Inventar – gestoppt."); return true; }
+        // Phase 1: hinschauen (der Server bekommt die Blickrichtung erst mit dem Bewegungspaket am Tick-Ende).
+        // Phase 2: erst einen Tick später setzen – sonst sieht der Server noch die alte Blickrichtung und lehnt ab.
         Vec3 hit = Vec3.atCenterOf(neighbor).add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
         float[] r = Rot.to(hit);
         mc.player.setYRot(r[0]);
         mc.player.setXRot(r[1]);
-        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(hit, face, neighbor, false));
-        dev.teizen.client.compat.V.swing(InteractionHand.MAIN_HAND);
+        if (!tgt.equals(aimTarget)) { aimTarget = tgt.immutable(); aimTicks = 0; return true; }
+        if (++aimTicks < 3) return true;
+        if ((aimTicks - 3) % 4 != 0) return true; // zwischen den Versuchen dem Server Zeit geben
+        tries.put(tgt.immutable(), n + 1);
+        // wenn das Fadenkreuz schon genau diese Fläche trifft, genau das anklicken (wie ein echter Rechtsklick)
+        BlockHitResult use = new BlockHitResult(hit, face, neighbor, false);
+        if (mc.hitResult instanceof BlockHitResult bhr && bhr.getBlockPos().equals(neighbor) && bhr.getDirection() == face) use = bhr;
+        var res = mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, use);
+        if (res.consumesAction()) { placed++; dev.teizen.client.compat.V.swing(InteractionHand.MAIN_HAND); }
+        return true;
     }
 
+    private BlockPos aimTarget;
+    private int aimTicks;
+    /** Wie oft das Spiel ein Setzen angenommen hat (Selbsttest). */
+    public int placed;
+
     @Override
-    public String info() { return mined + " Blöcke"; }
+    public String info() { return mined + " Blöcke" + (estLast > 0 ? ", ~" + String.format("%.1f", estLast / 20.0) + " s/Block" : ""); }
 }
