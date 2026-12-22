@@ -173,22 +173,22 @@ public final class Tunnel extends Module {
         for (int i = 0; i < height.integer(); i++) {
             if (fluidAt(front.above(i)) || fluidAt(front.relative(dir).above(i))) { startSidestep(feet); return; }
         }
-        // kein Boden vor mir (Loch oder Flüssigkeit am Boden) -> Block hinlegen
+        // Reihenfolge beim Bauen: ZUERST oben (Decke), DANN unten (Boden), erst danach abbauen/gehen.
+        BlockPos ceil = front.above(height.integer());
+        if (airOrFluid(ceil) && airOrFluid(front)) {
+            Direction face = supportFace(ceil);
+            if (face != null && build(ceil, ceil.relative(face), face.getOpposite())) return; // ohne Halt oder nach 6 Versuchen: Decke weglassen
+        }
         if (!solid(front.below()) && airOrFluid(front.below()) && airOrFluid(front)) {
             if (!solid(feet.below())) { fail("Unter dir ist auch kein Boden – gestoppt."); return; }
-            placeBlock(front.below(), feet.below(), dir);
-            return;
+            if (build(front.below(), feet.below(), dir)) return;
+            fail("Kann den Boden vor mir nicht bauen – gestoppt."); return;
         }
         // erst alles im Gang abbauen
         if (breakColumn(front)) return;
-        // Decke: über dem Gang muss ein Block sein, sonst setzen (offene Höhle)
-        BlockPos ceil = front.above(height.integer());
-        if (airOrFluid(ceil)) {
-            Direction face = supportFace(ceil);
-            if (face != null) { placeBlock(ceil, ceil.relative(face), face.getOpposite()); return; }
-        }
         // Weg frei: geradeaus gehen
         if (target != null) { target = null; mined++; }
+        tries.clear();
         mc.options.keyAttack.setDown(false);
         mc.player.setYRot(dir.toYRot());
         mc.player.setXRot(0);
@@ -212,8 +212,8 @@ public final class Tunnel extends Module {
         if (breakColumn(sideTarget)) return;
         if (!solid(sideTarget.below())) {
             if (!solid(feet.below())) { fail("Kein Boden zum Ausweichen – gestoppt."); return; }
-            placeBlock(sideTarget.below(), feet.below(), sideDir);
-            return;
+            if (build(sideTarget.below(), feet.below(), sideDir)) return;
+            fail("Kann den Boden zum Ausweichen nicht bauen – gestoppt."); return;
         }
         if (feet.getX() == sideTarget.getX() && feet.getZ() == sideTarget.getZ()) {
             // angekommen: wieder geradeaus
@@ -265,6 +265,26 @@ public final class Tunnel extends Module {
 
     private static boolean buildable(ItemStack s) {
         return !s.isEmpty() && s.getItem() instanceof BlockItem bi && BUILD.contains(bi.getBlock());
+    }
+
+
+    private final java.util.Map<BlockPos, Integer> tries = new java.util.HashMap<>();
+
+    /**
+     * Baut (ruhig, alle 4 Ticks ein Versuch). true = noch dabei (warten/versuchen), false = nach 6 Versuchen aufgegeben.
+     * Damit er nicht endlos herumdreht, wenn das Bauen nicht klappt (kein Halt, Server lehnt ab).
+     */
+    private boolean build(BlockPos tgt, BlockPos neighbor, Direction face) {
+        if (solid(tgt)) return true;
+        int n = tries.getOrDefault(tgt, 0);
+        if (n >= 6) return false;
+        mc.options.keyUp.setDown(false);
+        mc.options.keyAttack.setDown(false);
+        walking = false;
+        if (mc.player.tickCount % 4 != 0) return true; // dem Server Zeit geben
+        tries.put(tgt.immutable(), n + 1);
+        placeBlock(tgt, neighbor, face);
+        return true;
     }
 
     /** Einen Block auf neighbor (Seite face) legen -> entsteht auf target. */
