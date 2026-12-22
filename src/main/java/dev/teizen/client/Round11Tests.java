@@ -863,6 +863,22 @@ final class Round11Tests {
             case 551 -> {
                 // war man wirklich in Lava? Dann brennt man (vom Server) oder verliert Leben
                 if (mc.player.isOnFire() || mc.player.getHealth() < h0 - 0.01f || mc.player.isDeadOrDying()) flag1 = true;
+                if (SelfTest.ticksInStep() == 20) {
+                    // Diagnose: welche Blöcke / wie hoch ist die Lava wirklich (Client-Sicht)
+                    var pp = mc.player.blockPosition();
+                    for (int dy = 3; dy >= -4; dy--) {
+                        var q = pp.offset(0, -dy, 0);
+                        var fs = mc.level.getFluidState(q);
+                        TeizenClient.LOG.info(String.format(Locale.ROOT, "Lava-Diag Block y=%d %s Flüssigkeit=%s Höhe=%.3f", q.getY(), mc.level.getBlockState(q).getBlock().getDescriptionId(), fs.isEmpty() ? "-" : "ja", fs.isEmpty() ? 0.0 : fs.getHeight(mc.level, q)));
+                    }
+                    var bb = mc.player.getBoundingBox();
+                    TeizenClient.LOG.info(String.format(Locale.ROOT, "Lava-Diag Spieler minY=%.3f maxY=%.3f area.y=%d", bb.minY, bb.maxY, area.getY()));
+                    cmd("execute at @s if block ~ ~-1 ~ minecraft:lava run say Server: Lava bei y-1");
+                    cmd("execute at @s if block ~ ~-2 ~ minecraft:lava run say Server: Lava bei y-2");
+                    cmd("execute at @s if block ~ ~-3 ~ minecraft:lava run say Server: Lava bei y-3");
+                    cmd("execute at @s if block ~ ~-1 ~ minecraft:stone run say Server: Stein bei y-1");
+                    cmd("data get entity @s Fire");
+                }
                 if (SelfTest.ticksInStep() == 11 || SelfTest.ticksInStep() == 31) {
                     cmd("data get entity @s Pos");
                     cmd("execute at @s if block ~ ~ ~ minecraft:lava run say Server: Füße in Lava");

@@ -615,7 +615,7 @@ final class Round9Tests {
                 var ov = (dev.teizen.client.gui.Overview) mc.gui.screen();
                 double[] c = ov.categoryButtonCenter(null);
                 ov.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(c[0], c[1], new net.minecraft.client.input.MouseButtonInfo(dev.teizen.client.compat.V.rawMouse(0), 0)), false);
-                boolean all = ov.shownModules().size() == TeizenClient.modules().all().size();
+                boolean all = ov.shownModules().size() == TeizenClient.modules().all().size() - TeizenClient.modules().alwaysHiddenCount();
                 mc.gui.setScreen(null);
                 t("///killaura");
                 t("///spider");

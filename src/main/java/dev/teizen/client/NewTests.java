@@ -762,10 +762,11 @@ final class NewTests {
                     boolean searchHidden = ov.shownModules().stream().noneMatch(Module::needsOp);
                     ov.setSearch("");
                     ov.toggleOpHidden(); // wieder zeigen
-                    boolean back = ov.shownModules().size() == TeizenClient.modules().all().size();
-                    result("Knopf OP-Cheats: versteckt " + opCount + " (" + (TeizenClient.modules().all().size() - vis.size()) + " weg), God weg=" + yes(godHidden)
+                    int basis = TeizenClient.modules().all().size() - TeizenClient.modules().alwaysHiddenCount();
+                    boolean back = ov.shownModules().size() == basis;
+                    result("Knopf OP-Cheats: versteckt " + opCount + " (" + (TeizenClient.modules().all().size() - vis.size()) + " weg, davon " + TeizenClient.modules().alwaysHiddenCount() + " immer), God weg=" + yes(godHidden)
                             + ", auch in der Suche weg=" + yes(searchHidden) + ", wieder gezeigt=" + yes(back) + " "
-                            + ok(noOp && godHidden && searchHidden && back && opCount >= 5 && vis.size() == TeizenClient.modules().all().size() - opCount));
+                            + ok(noOp && godHidden && searchHidden && back && opCount >= 5 && vis.size() == basis - opCount));
                 }
                 next();
             }

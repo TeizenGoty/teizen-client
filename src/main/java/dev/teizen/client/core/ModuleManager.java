@@ -233,6 +233,13 @@ public final class ModuleManager {
     /** Wird die Funktion im Menü / in der Übersicht gezeigt? */
     public static boolean shown(Module m) { return !(m instanceof dev.teizen.client.modules.FakePlayer) && !(m instanceof dev.teizen.client.gui.Design) && (!hideOp || !m.needsOp()); }
 
+    /** Immer versteckte Funktionen (FakePlayer, Design), egal ob der OP-Knopf an ist. */
+    public int alwaysHiddenCount() {
+        int n = 0;
+        for (Module m : all) if (m instanceof dev.teizen.client.modules.FakePlayer || m instanceof dev.teizen.client.gui.Design) n++;
+        return n;
+    }
+
     /** Wie viele Funktionen gerade versteckt sind. */
     public int hiddenCount() {
         int n = 0;
