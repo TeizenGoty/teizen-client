@@ -864,7 +864,7 @@ final class Round11Tests {
             }
             case 551 -> {
                 // war man wirklich in Lava? Dann brennt man (vom Server) oder verliert Leben
-                if (mc.player.isOnFire() || mc.player.getHealth() < h0 - 0.01f || mc.player.isDeadOrDying()) flag1 = true;
+                if (mc.player.isOnFire() || (lavaVar != 1 && mc.player.getHealth() < h0 - 0.01f) || mc.player.isDeadOrDying()) flag1 = true; // Fallschutz aus: Fallschaden ist gewollt, zählt nicht
                 if (false && SelfTest.ticksInStep() >= 30 && SelfTest.ticksInStep() % 4 == 0) {
                     // Server-Sicht: Position, Fallhöhe, Feuer
                     cmd("data get entity @s Pos");
@@ -904,7 +904,7 @@ final class Round11Tests {
                 shot("72-fly-lava");
                 int saves = fly.lavaSaves - d0;
                 result(String.format(Locale.ROOT, "Fly über Lava mit Shift runter%s: gebrannt/Schaden=%s, Höhe über Lava %.2f, Leben %.1f -> %.1f, Lavaschutz griff %dx, vorher gestoppt %dx %s",
-                        LAVA_VAR_NAME[lavaVar], yes(flag1), above, h0, hp, saves, fly.lavaStops, ok(!flag1 && hp >= h0 - 0.01f && above > 0)));
+                        LAVA_VAR_NAME[lavaVar], yes(flag1), above, h0, hp, saves, fly.lavaStops, ok(!flag1 && (lavaVar == 1 || hp >= h0 - 0.01f) && above > 0)));
                 if (lavaVar < 3) { lavaVar++; cmd("effect clear @s minecraft:fire_resistance"); SelfTest.jump(549); return; }
                 lavaVar = 0;
                 t("///set fly antikick an");
