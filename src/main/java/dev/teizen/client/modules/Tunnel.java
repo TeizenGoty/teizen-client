@@ -360,10 +360,24 @@ public final class Tunnel extends Module {
                 }
             }
         }
+        if (bn == null && tgt.getY() > mc.player.blockPosition().getY()) {
+            // Decke: keine sicher anklickbare Fläche -> trotzdem versuchen, an der Mitte irgendeiner festen Nachbarfläche
+            for (Direction d : Direction.values()) {
+                BlockPos nb = tgt.relative(d);
+                if (!solid(nb)) continue;
+                Direction fc = d.getOpposite();
+                Vec3 p = Vec3.atCenterOf(nb).add(fc.getStepX() * 0.5, fc.getStepY() * 0.5, fc.getStepZ() * 0.5);
+                if (p.distanceTo(eye) <= reach) { bn = nb; bf = fc; bh = p; break; }
+            }
+            if (bn == null) {
+                tries.put(tgt.immutable(), 6);
+                Chat.info("Tunnel: Decke bei " + tgt.getX() + " " + tgt.getY() + " " + tgt.getZ() + " nicht gebaut – kein Block zum Anlegen in Reichweite.");
+                return true;
+            }
+        }
         if (bn == null) {
             // Von hier aus nicht erreichbar (z. B. Boden vor dir): wie beim Brückenbauen vorsichtig (Schleichen) bis zur Kante vorgehen.
             aimTarget = null; aimTicks = 0;
-            if (tgt.getY() > mc.player.blockPosition().getY()) { tries.put(tgt.immutable(), 6); return true; } // Decke: nicht erreichbar -> weglassen
             if (++edgeTicks > 40) { mc.options.keyShift.setDown(false); mc.options.keyUp.setDown(false); walking = false; tries.put(tgt.immutable(), 6); return true; }
             mc.options.keyShift.setDown(true);
             mc.options.keyUp.setDown(true);
