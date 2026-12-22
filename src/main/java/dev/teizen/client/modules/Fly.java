@@ -279,7 +279,7 @@ public final class Fly extends Module {
     }
 
     /** Abstand über der Lava: der Server brennt einen schon knapp (0.3) über der Lava an -> 1 Block Abstand. */
-    private static final double LAVA_GAP = 1.0;
+    public static double LAVA_GAP = 1.0; // nur der Selbsttest ändert das (Ursachensuche)
     /** Wie oft die Bewegung vor der Lava gestoppt wurde (Selbsttest). */
     public int lavaStops;
 
