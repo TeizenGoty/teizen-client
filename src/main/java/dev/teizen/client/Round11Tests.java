@@ -30,7 +30,7 @@ final class Round11Tests {
     private static String text = "";
     private static int n0;
     private static float maxY;
-    private static int lavaVar; // 0 normal, 1 Fallschutz aus, 2 Anti-Kick aus, 3 ohne Sprint, 4 Abstand 3, 5 Abstand 6
+    private static int lavaVar = 4; // 0 normal, 1 Fallschutz aus, 2 Anti-Kick aus, 3 ohne Sprint, 4 Abstand 3, 5 Abstand 6
     private static final String[] LAVA_VAR_NAME = {"", " (Fallschutz aus)", " (Anti-Kick aus)", " (ohne Sprint)", " (Abstand 3)", " (Abstand 6)"};
     private static boolean flySprintSeen;
     private static BlockPos wrongPos;
@@ -866,6 +866,12 @@ final class Round11Tests {
             case 551 -> {
                 // war man wirklich in Lava? Dann brennt man (vom Server) oder verliert Leben
                 if (mc.player.isOnFire() || mc.player.getHealth() < h0 - 0.01f || mc.player.isDeadOrDying()) flag1 = true;
+                if (lavaVar >= 4 && SelfTest.ticksInStep() >= 30 && SelfTest.ticksInStep() % 4 == 0) {
+                    // Server-Sicht: Position, Fallhöhe, Feuer
+                    cmd("data get entity @s Pos");
+                    cmd("data get entity @s FallDistance");
+                    cmd("data get entity @s Fire");
+                }
                 if (SelfTest.ticksInStep() == 20) {
                     // Diagnose: welche Blöcke / wie hoch ist die Lava wirklich (Client-Sicht)
                     var pp = mc.player.blockPosition();
