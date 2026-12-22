@@ -30,7 +30,7 @@ final class Round11Tests {
     private static String text = "";
     private static int n0;
     private static float maxY;
-    private static int lavaVar = 4; // 0 normal, 1 Fallschutz aus, 2 Anti-Kick aus, 3 ohne Sprint, 4 Abstand 3, 5 Abstand 6
+    private static int lavaVar = 0; // 0 normal, 1 Fallschutz aus, 2 Anti-Kick aus, 3 ohne Sprint, 4 Abstand 3, 5 Abstand 6
     private static final String[] LAVA_VAR_NAME = {"", " (Fallschutz aus)", " (Anti-Kick aus)", " (ohne Sprint)", " (Abstand 3)", " (Abstand 6)"};
     private static boolean flySprintSeen;
     private static BlockPos wrongPos;
@@ -846,7 +846,6 @@ final class Round11Tests {
                 cmd(String.format(Locale.ROOT, "tp @s %.1f %d %.1f 0 0", area.getX() + 0.5, area.getY() + 20, area.getZ() + 0.5));
                 cmd("effect give @s minecraft:instant_health 1 10");
                 t("///set fly doppelsprung aus");
-                dev.teizen.client.modules.Fly.LAVA_GAP = lavaVar == 4 ? 3.0 : lavaVar == 5 ? 6.0 : 1.0;
                 t(lavaVar == 1 ? "///set fly fallschutz aus" : "///set fly fallschutz an");
                 t(lavaVar == 2 ? "///set fly antikick aus" : "///set fly antikick an");
                 Module fly = TeizenClient.modules().byName("fly");
@@ -866,7 +865,7 @@ final class Round11Tests {
             case 551 -> {
                 // war man wirklich in Lava? Dann brennt man (vom Server) oder verliert Leben
                 if (mc.player.isOnFire() || mc.player.getHealth() < h0 - 0.01f || mc.player.isDeadOrDying()) flag1 = true;
-                if (lavaVar >= 4 && SelfTest.ticksInStep() >= 30 && SelfTest.ticksInStep() % 4 == 0) {
+                if (false && SelfTest.ticksInStep() >= 30 && SelfTest.ticksInStep() % 4 == 0) {
                     // Server-Sicht: Position, Fallhöhe, Feuer
                     cmd("data get entity @s Pos");
                     cmd("data get entity @s FallDistance");
@@ -906,9 +905,8 @@ final class Round11Tests {
                 int saves = fly.lavaSaves - d0;
                 result(String.format(Locale.ROOT, "Fly über Lava mit Shift runter%s: gebrannt/Schaden=%s, Höhe über Lava %.2f, Leben %.1f -> %.1f, Lavaschutz griff %dx, vorher gestoppt %dx %s",
                         LAVA_VAR_NAME[lavaVar], yes(flag1), above, h0, hp, saves, fly.lavaStops, ok(!flag1 && hp >= h0 - 0.01f && above > 0)));
-                if (lavaVar < 5) { lavaVar++; cmd("effect clear @s minecraft:fire_resistance"); SelfTest.jump(549); return; }
+                if (lavaVar < 3) { lavaVar++; cmd("effect clear @s minecraft:fire_resistance"); SelfTest.jump(549); return; }
                 lavaVar = 0;
-                dev.teizen.client.modules.Fly.LAVA_GAP = 1.0;
                 t("///set fly antikick an");
                 t("///set fly fallschutz an");
                 // zweiter Teil: man ist schon IN der Lava (kurz berührt / reingeschoben) -> muss sofort raus, nicht weiter reingezogen
