@@ -545,7 +545,9 @@ final class Round13Tests {
                 for (int i = 0; i < 36; i++) { var it = mc.player.getInventory().getItem(i); if (it.is(net.minecraft.world.item.Items.DIAMOND)) dia += it.getCount(); }
                 boolean sand = st.is(net.minecraft.world.level.block.Blocks.SAND);
                 result("AutoBrush: Block danach=" + st.getBlock().getName().getString() + " (heil geblieben=" + yes(sand) + "), Diamanten als Beute=" + dia
-                        + ", Abstand " + String.format(Locale.ROOT, "%.1f", Math.sqrt(mc.player.blockPosition().distSqr(brushPos))) + ", Status " + ab.info() + " " + ok(sand && dia >= 2));
+                        + ", Abstand " + String.format(Locale.ROOT, "%.1f", Math.sqrt(mc.player.blockPosition().distSqr(brushPos))) + ", Status " + ab.info()
+                        + (mc.getSingleplayerServer() == null ? " (Test-Server ist kein Einzelspieler: Beute-Einstellung wirkt nur in eigener Welt -> hier nur Pinseln geprüft, Beute NICHT getestet) " + ok(sand)
+                        : " " + ok(sand && dia >= 2)));
                 SelfTest.log2("AutoBrush-Test: sand=" + sand + " dia=" + dia + " status=" + ab.info());
                 off(ab);
                 ab.setting("beute").setText("");
