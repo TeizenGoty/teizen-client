@@ -32,6 +32,8 @@ import java.util.Set;
 public final class ChunkFinder extends Module {
     private final Setting minScore = add(Setting.number("empfindlich", "Ab wie vielen Punkten ein Chunk verdächtig ist (weniger = mehr Treffer)", 6, 1, 40));
     private final Setting chat = add(Setting.bool("chat", "Neue Funde im Chat melden", true));
+    private final Setting ton = add(Setting.bool("ton", "Ton bei einer neuen Base", true));
+    private final Setting bloecke = add(Setting.bool("baubloecke", "Auch Basen ohne Kisten erkennen (Beton, Glas, Quarz, Redstone-Teile, Erzblöcke ...)", true));
     private final Setting arrows = add(Setting.bool("pfeile", "Pfeil zum nächsten verdächtigen Chunk", true));
 
     public record Found(int cx, int cz, double score, int minY, int maxY, String what) {}
@@ -78,6 +80,7 @@ public final class ChunkFinder extends Module {
         WEIGHTS.put("e:painting", 2.0);
         // normale Blöcke ohne Block-Entity (werden extra gesucht)
         WEIGHTS.put("b:anvil", 5.0);
+        WEIGHTS.put("bl:built", 0.1);
     }
 
     /**
@@ -85,7 +88,7 @@ public final class ChunkFinder extends Module {
      * Liegt so etwas im Chunk oder direkt daneben, zählen nur noch Dinge, die NIE natürlich entstehen.
      */
     private static final Set<String> STRUCTURE_MARKERS = Set.of(
-            "trial_spawner", "vault", "mob_spawner", "sculk_shrieker", "sculk_catalyst", "brushable_block");
+            "trial_spawner", "vault", "mob_spawner", "sculk_shrieker", "sculk_catalyst", "brushable_block", "bell");
     /** Dinge, die es in keinem natürlichen Bauwerk gibt – die zählen auch neben Bauwerken voll. */
     private static final Set<String> NEVER_NATURAL = Set.of(
             "shulker_box", "beacon", "conduit", "jukebox", "daylight_detector", "hanging_sign", "e:armor_stand", "e:glow_item_frame",
@@ -98,6 +101,96 @@ public final class ChunkFinder extends Module {
     private static final Set<String> STORAGE = Set.of("chest", "trapped_chest", "barrel", "shulker_box");
     private static final double CLUSTER_RADIUS = 5.0;
 
+    /** Baublöcke, die in der Natur (fast) nie vorkommen, mit ihrem Gewicht pro Stück. Natürliche Bauwerke sind davon ausgenommen. */
+    private static final Map<net.minecraft.world.level.block.Block, Double> BUILT = new HashMap<>();
+    private static void initBuilt() {
+        for (var b : BuiltInRegistries.BLOCK) {
+            String p = BuiltInRegistries.BLOCK.getKey(b).getPath();
+            double w = 0;
+            if (p.endsWith("_concrete") || p.equals("piston") || p.equals("sticky_piston") || p.equals("observer") || p.equals("redstone_lamp")
+                    || p.equals("tnt") || p.equals("repeater") || p.equals("slime_block") || p.equals("honey_block")
+                    || p.equals("iron_block") || p.equals("gold_block") || p.equals("diamond_block") || p.equals("emerald_block")
+                    || p.equals("netherite_block") || p.equals("lapis_block") || p.equals("redstone_block") || p.equals("coal_block")
+                    || p.equals("quartz_block") || p.equals("quartz_bricks") || p.equals("smooth_quartz") || p.equals("quartz_pillar")
+                    || p.equals("chiseled_quartz_block") || p.equals("quartz_stairs") || p.equals("quartz_slab")
+                    || p.equals("target") || p.equals("lightning_rod") || p.equals("end_rod") || p.equals("beacon")) w = 0.4;
+            else if (p.endsWith("_planks") || p.endsWith("_wool") || p.equals("glass") || p.endsWith("_stained_glass")
+                    || p.equals("bricks") || p.equals("smooth_stone") || p.equals("smooth_stone_slab")
+                    || p.endsWith("_stained_glass_pane") || p.equals("glass_pane") || p.equals("redstone_torch")) w = 0.1;
+            if (w > 0) BUILT.put(b, w);
+        }
+    }
+
+    private final Map<Long, Double[]> builtCache = new HashMap<>(); // key -> {Punkte, Anzahl, Runde}
+    private int round;
+
+    /** Punkte der Baublöcke im Chunk (nur Abschnitte durchsuchen, die so etwas enthalten können; Ergebnis ~20 s gemerkt). */
+    private double[] builtScore(LevelChunk chunk, long key) {
+        Double[] c = builtCache.get(key);
+        if (c != null && round - c[2] < 4) return new double[]{c[0], c[1]};
+        if (BUILT.isEmpty()) initBuilt();
+        double score = 0; int n = 0;
+        var sections = chunk.getSections();
+        for (int i = 0; i < sections.length; i++) {
+            var sec = sections[i];
+            if (sec == null || sec.hasOnlyAir() || !sec.maybeHas(st -> BUILT.containsKey(st.getBlock()))) continue;
+            for (int y = 0; y < 16; y++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
+                Double w = BUILT.get(sec.getBlockState(x, y, z).getBlock());
+                if (w != null) { score += w; n++; }
+            }
+        }
+        score = Math.min(15.0, score);
+        builtCache.put(key, new Double[]{score, (double) n, (double) round});
+        return new double[]{score, n};
+    }
+
+    /** Zusammenhängende verdächtige Chunks = eine Base. */
+    public record Base(int cx, int cz, int chunks, double score, String what) {
+        public int x() { return cx * 16 + 8; }
+        public int z() { return cz * 16 + 8; }
+    }
+
+    public List<Base> bases() {
+        List<Base> out = new ArrayList<>();
+        Set<Long> seen = new HashSet<>();
+        for (Found f : found.values()) {
+            long k = key(f.cx(), f.cz());
+            if (!seen.add(k)) continue;
+            java.util.ArrayDeque<Found> q = new java.util.ArrayDeque<>();
+            q.add(f);
+            double sum = 0, sx = 0, sz = 0; int n = 0; Found top = f;
+            while (!q.isEmpty()) {
+                Found c = q.poll();
+                sum += c.score(); sx += c.cx() * c.score(); sz += c.cz() * c.score(); n++;
+                if (c.score() > top.score()) top = c;
+                for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+                    Found nb = found.get(key(c.cx() + dx, c.cz() + dz));
+                    if (nb != null && seen.add(key(nb.cx(), nb.cz()))) q.add(nb);
+                }
+            }
+            out.add(new Base((int) Math.round(sx / sum), (int) Math.round(sz / sum), n, sum, top.what()));
+        }
+        out.sort((a, b) -> Double.compare(b.score(), a.score()));
+        return out;
+    }
+
+    /** ///bases: alle gefundenen Basen mit Koordinaten und Entfernung. */
+    public static void command() {
+        var m = dev.teizen.client.TeizenClient.modules().get(ChunkFinder.class);
+        if (m == null) return;
+        if (!m.isEnabled()) { Chat.info("ChunkFinder ist aus – erst einschalten (///chunkfinder)."); return; }
+        var list = m.bases();
+        if (list.isEmpty()) { Chat.info("ChunkFinder: noch keine Base gefunden (er sieht nur geladene Chunks)."); return; }
+        var p = mc.player;
+        Chat.info("ChunkFinder: " + list.size() + " Base(n) in der Nähe:");
+        int i = 0;
+        for (Base b : list) {
+            if (++i > 8) break;
+            long dist = Math.round(Math.sqrt(p.distanceToSqr(b.x(), p.getY(), b.z())));
+            Chat.info(i + ". " + b.x() + " " + b.z() + " §7(" + dist + " Blöcke, " + b.chunks() + " Chunk" + (b.chunks() == 1 ? "" : "s") + ", " + Math.round(b.score()) + " Punkte) – " + b.what());
+        }
+    }
+
     private int cursor;
 
     public ChunkFinder() {
@@ -109,6 +202,7 @@ public final class ChunkFinder extends Module {
         found.clear();
         reported.clear();
         markers.clear();
+        builtCache.clear();
         cursor = 0;
         primed = false;
     }
@@ -130,6 +224,7 @@ public final class ChunkFinder extends Module {
             case "chest" -> "Kiste";
             case "b:anvil" -> "Amboss";
             case "cluster" -> "Kisten/Fässer dicht beisammen";
+            case "bl:built" -> "Baublöcke";
             case "furnace" -> "Ofen";
             default -> key.replace("e:", "").replace("b:", "").replace('_', ' ');
         };
@@ -199,6 +294,10 @@ public final class ChunkFinder extends Module {
                 minY = Math.min(minY, baseY + y);
                 maxY = Math.max(maxY, baseY + y);
             }
+        }
+        if (bloecke.on() && !structure) {
+            double[] bs = builtScore(chunk, key(cx, cz));
+            if (bs[0] >= 2.0) { score += bs[0]; count.put("bl:built", (int) bs[1]); }
         }
         // viele Kisten/Fässer auf wenigen Metern (größte Häufung im Chunk)
         List<BlockPos> storage = new ArrayList<>();
@@ -278,13 +377,15 @@ public final class ChunkFinder extends Module {
                 if (f == null && structure) skipped++;
                 if (f == null) { found.remove(key); continue; }
                 found.put(key, f);
-                if (reported.add(key) && chat.on())
-                    Chat.info("§6ChunkFinder: §fChunk bei " + (cx * 16 + 8) + " " + (cz * 16 + 8) + " §7– " + f.what());
+                if (reported.add(key)) {
+                    if (chat.on()) Chat.info("§6ChunkFinder: §fChunk bei " + (cx * 16 + 8) + " " + (cz * 16 + 8) + " §7– " + f.what());
+                    if (ton.on() && mc.player != null) mc.player.playSound(dev.teizen.client.compat.Ui.sound("NOTE_BLOCK_PLING"), 1f, 1.5f);
+                }
             }
         }
         skippedRound = skipped;
         cursor = (cursor + 1) % 20;
-        if (cursor == 0) { skippedStructures = skippedRound; skippedRound = 0; }
+        if (cursor == 0) { skippedStructures = skippedRound; skippedRound = 0; round++; if (builtCache.size() > 4000) builtCache.clear(); }
         // weit weg -> vergessen
         found.values().removeIf(f -> Math.abs(f.cx() - mx) > r + 2 || Math.abs(f.cz() - mz) > r + 2);
     }

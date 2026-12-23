@@ -2765,6 +2765,25 @@ final class Round13Tests {
                 boolean floorOk = !mc.level.getBlockState(fl).isAir(), ceilOk = !mc.level.getBlockState(ce).isAir();
                 result("Tunnel baut: Boden vor ihm=" + yes(floorOk) + ", Decke über dem Gang=" + yes(ceilOk) + ", Setzen angenommen=" + tn.placed + " " + ok(floorOk && ceilOk));
                 tn.setEnabled(false);
+                SelfTest.jump(6019);
+            }
+            case 6019 -> {
+                // Basefinder: Base nur aus Baublöcken (keine Kisten)
+                tunnelP = mc.player.blockPosition();
+                cmd("fill ~2 ~ ~2 ~6 ~2 ~6 minecraft:white_concrete");
+                cmd("fill ~2 ~3 ~2 ~6 ~3 ~6 minecraft:oak_planks");
+                var cf = get(ChunkFinder.class);
+                off(cf); on(cf);
+                SelfTest.jump(6020);
+            }
+            case 6020 -> {
+                if (!after(140)) return true;
+                var cf = get(ChunkFinder.class);
+                int cx = tunnelP.getX() >> 4, cz = tunnelP.getZ() >> 4;
+                var hit = cf.found.values().stream().filter(f -> Math.abs(f.cx() - cx) <= 1 && Math.abs(f.cz() - cz) <= 1 && f.what().contains("Baublöcke")).findFirst();
+                result("Basefinder: Base nur aus Baublöcken gefunden=" + yes(hit.isPresent()) + hit.map(f -> " (" + Math.round(f.score()) + " Punkte: " + f.what() + ")").orElse("")
+                        + ", Basen-Liste=" + cf.bases().size() + " " + ok(hit.isPresent() && !cf.bases().isEmpty()));
+                off(cf);
                 SelfTest.jump(6014);
             }
             case 6014 -> {

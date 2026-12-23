@@ -531,6 +531,7 @@ public final class Commands {
                 if (a.length >= 2 && a[1].equalsIgnoreCase("scan")) dev.teizen.client.modules.VillagerListe.startScan();
                 else dev.teizen.client.gui.VillagerListScreen.openLater();
             }
+            case "bases", "basen", "basefinder" -> dev.teizen.client.modules.ChunkFinder.command();
             case "totem", "totems" -> dev.teizen.client.modules.TotemVerkauf.command(a);
             case "perf", "leistung", "messen" -> {
                 int sec = 10;
