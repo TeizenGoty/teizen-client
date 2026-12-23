@@ -34,6 +34,7 @@ public final class ChunkFinder extends Module {
     private final Setting chat = add(Setting.bool("chat", "Neue Funde im Chat melden", true));
     private final Setting ton = add(Setting.bool("ton", "Ton bei einer neuen Base", true));
     private final Setting bloecke = add(Setting.bool("baubloecke", "Auch Basen ohne Kisten erkennen (Beton, Glas, Quarz, Redstone-Teile, Erzblöcke ...)", true));
+    private final Setting perlen = add(Setting.bool("perlen", "Enderperlen finden (Chunk-Loader / Stasis-Kammer = fast immer Base), mit Piepsen", true));
     private final Setting arrows = add(Setting.bool("pfeile", "Pfeil zum nächsten verdächtigen Chunk", true));
 
     public record Found(int cx, int cz, double score, int minY, int maxY, String what) {}
@@ -78,6 +79,7 @@ public final class ChunkFinder extends Module {
         WEIGHTS.put("e:glow_item_frame", 3.0);
         WEIGHTS.put("e:armor_stand", 3.0);
         WEIGHTS.put("e:painting", 2.0);
+        WEIGHTS.put("e:ender_pearl", 20.0);
         // normale Blöcke ohne Block-Entity (werden extra gesucht)
         WEIGHTS.put("b:anvil", 5.0);
         WEIGHTS.put("bl:built", 0.1);
@@ -92,7 +94,7 @@ public final class ChunkFinder extends Module {
     /** Dinge, die es in keinem natürlichen Bauwerk gibt – die zählen auch neben Bauwerken voll. */
     private static final Set<String> NEVER_NATURAL = Set.of(
             "shulker_box", "beacon", "conduit", "jukebox", "daylight_detector", "hanging_sign", "e:armor_stand", "e:glow_item_frame",
-            "enchanting_table", "b:anvil", "cluster");
+            "enchanting_table", "b:anvil", "cluster", "e:ender_pearl");
     /** Gegenstände/Blöcke, die in natürlichen Bauwerken oft vorkommen (Dörfer, Iglus, Villen, Endstädte ...): nur halb zählen. */
     private static final Set<String> OFTEN_NATURAL = Set.of(
             "chest", "barrel", "furnace", "smoker", "blast_furnace", "bed", "lectern", "campfire", "brewing_stand", "banner",
@@ -191,6 +193,50 @@ public final class ChunkFinder extends Module {
         }
     }
 
+    /** Gefundene Enderperlen (Entity-ID -> Position), schon gemeldet. */
+    public final Map<Integer, BlockPos> pearls = new HashMap<>();
+    private int pearlBeep = -1;
+
+    /** Jede Sekunde: neue Enderperlen sofort melden + piepsen (auch bevor man den Chunk betritt). */
+    private void scanPearls() {
+        if (!perlen.on()) return;
+        Set<Integer> alive = new HashSet<>();
+        for (Entity e : mc.level.entitiesForRendering()) {
+            if (!(e instanceof net.minecraft.world.entity.projectile.ThrowableProjectile)) continue;
+            var id = BuiltInRegistries.ENTITY_TYPE.getKey(e.getType());
+            if (id == null || !id.getPath().equals("ender_pearl")) continue;
+            alive.add(e.getId());
+            if (pearls.containsKey(e.getId())) continue;
+            BlockPos p = e.blockPosition();
+            pearls.put(e.getId(), p);
+            var st = mc.level.getBlockState(p);
+            boolean stasis = !st.getFluidState().isEmpty() || st.getBlock() instanceof net.minecraft.world.level.block.BubbleColumnBlock;
+            long dist = Math.round(Math.sqrt(mc.player.distanceToSqr(e)));
+            Chat.info("§d§lEnderperle §fbei " + p.getX() + " " + p.getY() + " " + p.getZ() + " §7(" + dist + " Blöcke)"
+                    + (stasis ? " – §dStasis-Kammer§7, Chunk wird geladen = Base!" : " – hält den Chunk geladen, wahrscheinlich Base"));
+            pearlBeep = 0;
+            // sofort als Base eintragen, nicht erst bei der nächsten Runde
+            int cx = p.getX() >> 4, cz = p.getZ() >> 4;
+            long k = key(cx, cz);
+            Found old = found.get(k);
+            if (old == null || !old.what().contains("Enderperle")) {
+                found.put(k, new Found(cx, cz, (old == null ? 0 : old.score()) + 20, p.getY(), p.getY(), "Enderperle (Chunk-Loader)" + (old == null ? "" : ", " + old.what())));
+                reported.add(k);
+            }
+        }
+        pearls.keySet().retainAll(alive);
+    }
+
+    private void pearlTones() {
+        if (pearlBeep < 0 || mc.player == null) return;
+        if (pearlBeep % 3 == 0) {
+            int n = pearlBeep / 3;
+            if (n >= 5) { pearlBeep = -1; return; }
+            mc.player.playSound(dev.teizen.client.compat.Ui.sound("NOTE_BLOCK_PLING"), 1f, n % 2 == 0 ? 2.0f : 1.4f);
+        }
+        pearlBeep++;
+    }
+
     private int cursor;
 
     public ChunkFinder() {
@@ -203,6 +249,8 @@ public final class ChunkFinder extends Module {
         reported.clear();
         markers.clear();
         builtCache.clear();
+        pearls.clear();
+        pearlBeep = -1;
         cursor = 0;
         primed = false;
     }
@@ -219,6 +267,7 @@ public final class ChunkFinder extends Module {
             case "e:item_frame", "e:glow_item_frame" -> "Rahmen";
             case "e:armor_stand" -> "Rüstungsständer";
             case "e:painting" -> "Bild";
+            case "e:ender_pearl" -> "Enderperle (Chunk-Loader)";
             case "enchanting_table" -> "Zaubertisch";
             case "brewing_stand" -> "Braustand";
             case "chest" -> "Kiste";
@@ -341,6 +390,8 @@ public final class ChunkFinder extends Module {
     @Override
     public void onTick() {
         if (!inGame()) return;
+        pearlTones();
+        if (mc.player.tickCount % 10 == 0) scanPearls();
         // Arbeit auf 20 Ticks verteilt: pro Tick nur jeder 20. Chunk (vorher alle Chunks auf einmal = Ruckler)
         int r = Math.max(2, Math.min(16, mc.options.renderDistance().get()));
         int mx = mc.player.blockPosition().getX() >> 4, mz = mc.player.blockPosition().getZ() >> 4;

@@ -2783,7 +2783,22 @@ final class Round13Tests {
                 var hit = cf.found.values().stream().filter(f -> Math.abs(f.cx() - cx) <= 1 && Math.abs(f.cz() - cz) <= 1 && f.what().contains("Baublöcke")).findFirst();
                 result("Basefinder: Base nur aus Baublöcken gefunden=" + yes(hit.isPresent()) + hit.map(f -> " (" + Math.round(f.score()) + " Punkte: " + f.what() + ")").orElse("")
                         + ", Basen-Liste=" + cf.bases().size() + " " + ok(hit.isPresent() && !cf.bases().isEmpty()));
+                SelfTest.jump(6021);
+            }
+            case 6021 -> {
+                // Perlen-Finder: Enderperle in Wasser (Stasis-Kammer)
+                cmd("fill ~8 ~ ~8 ~8 ~1 ~8 minecraft:water");
+                cmd("summon minecraft:ender_pearl ~8.5 ~0.5 ~8.5 {NoGravity:1b}");
+                SelfTest.jump(6022);
+            }
+            case 6022 -> {
+                if (!after(40)) return true;
+                var cf = get(ChunkFinder.class);
+                boolean seen = !cf.pearls.isEmpty();
+                boolean base = cf.found.values().stream().anyMatch(f -> f.what().contains("Enderperle"));
+                result("Perlen-Finder: Enderperle erkannt=" + yes(seen) + ", als Base markiert=" + yes(base) + " " + ok(seen && base));
                 off(cf);
+                cmd("kill @e[type=minecraft:ender_pearl]");
                 SelfTest.jump(6014);
             }
             case 6014 -> {
