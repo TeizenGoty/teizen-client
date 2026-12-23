@@ -233,6 +233,7 @@ public final class AutoMine extends Module {
         hasWant = false;
         collected = 0;
         ignoredItems.clear();
+        ignoredSince.clear();
         retryLater.clear();
         dropTries.clear();
         tunnelDir = null;
@@ -887,6 +888,8 @@ public final class AutoMine extends Module {
     private int noProgress;
     private int lastDoorTick = -100;
     private final java.util.Set<Integer> ignoredItems = new java.util.HashSet<>();
+    /** Wann ein Drop aufgegeben wurde (Spieler-Tick), damit er später nochmal probiert wird. */
+    private final java.util.Map<Integer, Integer> ignoredSince = new java.util.HashMap<>();
     public int collected;
 
     private static final java.util.Set<String> ANY_ORE_DROPS = java.util.Set.of(
@@ -941,7 +944,7 @@ public final class AutoMine extends Module {
             else {
                 // kommt gerade nicht ran: später nochmal; erst nach 4 Versuchen liegen lassen
                 int tries = dropTries.merge(pickup.getId(), 1, Integer::sum);
-                if (tries >= 4) ignoredItems.add(pickup.getId());
+                if (tries >= 4) { ignoredItems.add(pickup.getId()); ignoredSince.put(pickup.getId(), now); }
                 else retryLater.put(pickup.getId(), now + 40);
             }
             pickup = null;
@@ -951,6 +954,11 @@ public final class AutoMine extends Module {
         }
         if (pickup == null) {
             retryLater.values().removeIf(t -> t <= now);
+            // liegen gelassene Drops nach 30 s nochmal versuchen (Weg kann inzwischen frei sein, z. B. nach dem Abbau drumherum)
+            for (var it2 = ignoredSince.entrySet().iterator(); it2.hasNext(); ) {
+                var en = it2.next();
+                if (now - en.getValue() > 600 || now < en.getValue()) { ignoredItems.remove(en.getKey()); dropTries.remove(en.getKey()); it2.remove(); }
+            }
             double best = 12 * 12;
             for (var e : mc.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, mc.player.getBoundingBox().inflate(10, 6, 10))) {
                 if (!wantDrop(e.getItem()) || ignoredItems.contains(e.getId()) || retryLater.containsKey(e.getId())) continue;

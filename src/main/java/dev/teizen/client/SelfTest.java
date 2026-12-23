@@ -240,10 +240,14 @@ public final class SelfTest {
                 for (int i = 0; i < 36; i++) if (mc.player.getInventory().getItem(i).is(net.minecraft.world.item.Items.DIAMOND)) dias += mc.player.getInventory().getItem(i).getCount();
                 // nach dem letzten Erz noch kurz Zeit zum Einsammeln lassen
                 if (mineDone < 0) mineDone = local;
-                if (dias < 1 && local - mineDone < 160) return;
+                // Diamanten, die noch am Boden liegen (in 16 Blöcken): erst weitermachen, wenn alle eingesammelt sind (max. 400 Ticks)
+                int onGround = 0;
+                for (var ie : mc.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, mc.player.getBoundingBox().inflate(16)))
+                    if (ie.getItem().is(net.minecraft.world.item.Items.DIAMOND)) onGround += ie.getItem().getCount();
+                if ((dias < 1 || onGround > 0) && local - mineDone < 400) return;
                 log("AutoMine fertig: " + am.debugState());
                 results.add("AutoMine: Diamant-Erz vorher " + diamondsBefore + ", nachher " + now + ", eingesammelt " + am.collected + " (Diamanten im Inventar " + dias
-                        + ", nach " + local + " Ticks) " + (now < diamondsBefore && dias >= 1 ? "OK" : "FEHLER"));
+                        + ", noch am Boden " + onGround + ", nach " + local + " Ticks) " + (now < diamondsBefore && dias >= 1 && onGround == 0 ? "OK" : "FEHLER"));
                 shot("05-automine");
                 Commands.handle("///mine stop");
                 next();
