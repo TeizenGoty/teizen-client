@@ -243,7 +243,10 @@ public final class SelfTest {
                 // Diamanten, die noch am Boden liegen (in 16 Blöcken): erst weitermachen, wenn alle eingesammelt sind (max. 400 Ticks)
                 int onGround = 0;
                 for (var ie : mc.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, mc.player.getBoundingBox().inflate(16)))
-                    if (ie.getItem().is(net.minecraft.world.item.Items.DIAMOND)) onGround += ie.getItem().getCount();
+                    if (ie.getItem().is(net.minecraft.world.item.Items.DIAMOND)) {
+                        onGround += ie.getItem().getCount();
+                        if (local % 100 == 0) log("AutoMine: Diamant am Boden bei " + ie.blockPosition().toShortString() + ", Spieler " + mc.player.blockPosition().toShortString());
+                    }
                 if ((dias < 1 || onGround > 0) && local - mineDone < 400) return;
                 log("AutoMine fertig: " + am.debugState());
                 results.add("AutoMine: Diamant-Erz vorher " + diamondsBefore + ", nachher " + now + ", eingesammelt " + am.collected + " (Diamanten im Inventar " + dias

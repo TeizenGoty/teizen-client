@@ -789,7 +789,8 @@ public final class AutoMine extends Module {
         }
         if (straight && feet.equals(dest) && horiz < 0.9) { index++; stuck = 0; return; }
         // im Ziel-Block und nah genug an der Mitte (0.3 war zu knapp: er lief drüber hinaus und wieder zurück)
-        if (feet.equals(dest) && horiz < 0.45) {
+        // Schritt "runter" (Schacht): im Ziel-Block reicht es, er fällt ohnehin; vorher blieb er am Rand stehen und kam nicht zum Drop
+        if (feet.equals(dest) && (horiz < 0.45 || (step.kind() == MinePath.Kind.DOWN && horiz < 0.8))) {
             index++;
             stuck = 0;
             releaseKeys();
@@ -944,6 +945,8 @@ public final class AutoMine extends Module {
             else {
                 // kommt gerade nicht ran: später nochmal; erst nach 4 Versuchen liegen lassen
                 int tries = dropTries.merge(pickup.getId(), 1, Integer::sum);
+                dev.teizen.client.TeizenClient.LOG.info("AutoMine: Drop " + pickup.blockPosition().toShortString() + " nicht erreicht (Versuch " + tries
+                        + ", Spieler " + mc.player.blockPosition().toShortString() + ", Ticks " + pickupTicks + ", ohne Fortschritt " + noProgress + ", Weg " + (path == null ? "-" : index + "/" + path.size()) + ")");
                 if (tries >= 4) { ignoredItems.add(pickup.getId()); ignoredSince.put(pickup.getId(), now); }
                 else retryLater.put(pickup.getId(), now + 40);
             }
