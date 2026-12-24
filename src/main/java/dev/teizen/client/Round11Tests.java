@@ -895,7 +895,9 @@ final class Round11Tests {
                 }
                 if (SelfTest.ticksInStep() < 60) TeizenClient.LOG.info(String.format(Locale.ROOT, "Lava-Test t=%d y=%.3f inLava=%s brennt=%s Leben=%.1f fliegt=%s amBoden=%s",
                         SelfTest.ticksInStep(), mc.player.getY(), mc.player.isInLava(), mc.player.isOnFire(), mc.player.getHealth(), mc.player.getAbilities().flying, mc.player.onGround()));
-                if (!after(120)) return;
+                // Variante 2 (AntiKick aus): der Server wirft nach ~80 Ticks Schweben raus (gewolltes Vanilla-Verhalten) -> vorher beenden,
+                // sonst hing der ganze Voll-Lauf im Rauswurf-Bildschirm
+                if (!after(lavaVar == 2 ? 55 : 120)) return;
                 mc.options.keyShift.setDown(false);
                 mc.options.keySprint.setDown(false);
                 var fly = (dev.teizen.client.modules.Fly) TeizenClient.modules().byName("fly");
