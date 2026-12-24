@@ -907,7 +907,8 @@ final class Round11Tests {
                 int saves = fly.lavaSaves - d0;
                 result(String.format(Locale.ROOT, "Fly über Lava mit Shift runter%s: gebrannt/Schaden=%s, Höhe über Lava %.2f, Leben %.1f -> %.1f, Lavaschutz griff %dx, vorher gestoppt %dx %s",
                         LAVA_VAR_NAME[lavaVar], yes(flag1), above, h0, hp, saves, fly.lavaStops, ok(!flag1 && (lavaVar == 1 || hp >= h0 - 0.01f) && above > 0)));
-                if (lavaVar < 3) { lavaVar++; cmd("effect clear @s minecraft:fire_resistance"); SelfTest.jump(549); return; }
+                // AntiKick sofort wieder an: in der 320-Ticks-Wartezeit vor der nächsten Variante schwebt man weiter und flog sonst raus
+                if (lavaVar < 3) { lavaVar++; t("///set fly antikick an"); cmd("effect clear @s minecraft:fire_resistance"); SelfTest.jump(549); return; }
                 lavaVar = 0;
                 t("///set fly antikick an");
                 t("///set fly fallschutz an");
