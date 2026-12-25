@@ -951,6 +951,8 @@ final class Round11Tests {
             case 552 -> {
                 if (!after(20)) return;
                 area = o.offset(-60, 90, -60);
+                // volle Leben: der Lava-Test davor zieht Leben ab, AutoMine stoppt bei zu wenig Leben (Testfehler, kein AutoMine-Fehler)
+                cmd("effect give @s minecraft:instant_health 1 10 true");
                 cmd("fill " + blk(area.offset(-14, -2, -4)) + " " + blk(area.offset(8, 4, 4)) + " minecraft:stone");
                 cmd("fill " + blk(area.offset(-1, 0, -1)) + " " + blk(area.offset(1, 1, 1)) + " minecraft:air");
                 cmd("setblock " + blk(area.offset(5, 0, 0)) + " minecraft:diamond_ore");
@@ -971,6 +973,7 @@ final class Round11Tests {
                 boolean vein = tg != null && tg.getX() <= area.getX() - 9;
                 result("AutoMine Ader-Wahl: Einzel-Diamant 5 m, 4er-Ader 10 m -> Ziel " + (tg == null ? "-" : tg.toShortString())
                         + " = " + (tg == null ? "keins" : vein ? "Ader" : "Einzelblock") + " " + ok(vein));
+                if (!vein) SelfTest.log2("AutoMine Ader-Wahl Diag: an=" + am.isEnabled() + " leben=" + mc.player.getHealth() + " " + am.debugState());
                 t("///mine stop");
                 am.ores.setText(text);
                 cmd("fill " + blk(area.offset(-14, -2, -4)) + " " + blk(area.offset(8, 4, 4)) + " minecraft:air");

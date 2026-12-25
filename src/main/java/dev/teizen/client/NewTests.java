@@ -1898,12 +1898,21 @@ final class NewTests {
             case 258 -> {
                 if (!after(30)) return;
                 keys(false, false);
+                SelfTest.jump(2581);
+            }
+            case 2581 -> {
+                // Tasten sind los, Kamera bremst ab; die echte Kamera wird erst beim Zeichnen verschoben -> ein paar Bilder warten,
+                // sonst vergleicht der Test mit einer veralteten Kamera-Position (Testfehler)
+                if (!after(25)) return;
                 double dist = mod(Freecam.class).distance();
                 shot("14c-freecam-weit");
-                double camOff = mc.gameRenderer.mainCamera().position().distanceTo(mod(Freecam.class).camEye(1f));
+                var cp = mc.gameRenderer.mainCamera().position();
+                var fe = mod(Freecam.class).camEye(1f);
+                double camOff = cp.distanceTo(fe);
+                SelfTest.log2("Freecam-Diag: Kamera-Objekt " + fe + ", echte Kamera " + cp + ", Spieler " + mc.player.getEyePosition() + ", an=" + mod(Freecam.class).isEnabled());
                 result("Freecam unbegrenzt: Kamera " + f(dist) + " Blöcke weg (Standard ohne Grenze), echte Kamera dort=" + yes(camOff < 2.5) + " " + ok(dist > 40 && camOff < 2.5));
                 t("///freecam");
-                next();
+                SelfTest.jump(259);
             }
             // ---------------------------------------------- Fly wie im Kreativ: 2x Leertaste, Sprinten schneller
             case 259 -> {
