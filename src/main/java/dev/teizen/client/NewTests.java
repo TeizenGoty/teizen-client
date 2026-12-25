@@ -84,6 +84,7 @@ final class NewTests {
     private static void cmd(String c) { SelfTest.cmd2(c); }
     private static boolean after(int t) { return SelfTest.after2(t); }
     private static void next() { SelfTest.next2(); }
+    private static boolean freecamWaited;
     private static void result(String r) { SelfTest.result(r); }
     private static void log(String s) { SelfTest.log2(s); }
     private static void shot(String n) { SelfTest.shot2(n); }
@@ -1897,13 +1898,16 @@ final class NewTests {
             }
             case 258 -> {
                 if (!after(30)) return;
-                keys(false, false);
-                SelfTest.jump(2581);
-            }
-            case 2581 -> {
-                // Tasten sind los, Kamera bremst ab; die echte Kamera wird erst beim Zeichnen verschoben -> ein paar Bilder warten,
-                // sonst vergleicht der Test mit einer veralteten Kamera-Position (Testfehler)
+                if (!freecamWaited) {
+                    // Tasten los, Kamera bremst ab; die echte Kamera wird erst beim Zeichnen verschoben -> noch ein paar Bilder warten,
+                    // sonst vergleicht der Test mit einer veralteten Kamera-Position (Testfehler)
+                    keys(false, false);
+                    freecamWaited = true;
+                    SelfTest.jump(258);
+                    return;
+                }
                 if (!after(25)) return;
+                freecamWaited = false;
                 double dist = mod(Freecam.class).distance();
                 shot("14c-freecam-weit");
                 var cp = mc.gameRenderer.mainCamera().position();
@@ -1912,7 +1916,7 @@ final class NewTests {
                 SelfTest.log2("Freecam-Diag: Kamera-Objekt " + fe + ", echte Kamera " + cp + ", Spieler " + mc.player.getEyePosition() + ", an=" + mod(Freecam.class).isEnabled());
                 result("Freecam unbegrenzt: Kamera " + f(dist) + " Blöcke weg (Standard ohne Grenze), echte Kamera dort=" + yes(camOff < 2.5) + " " + ok(dist > 40 && camOff < 2.5));
                 t("///freecam");
-                SelfTest.jump(259);
+                next();
             }
             // ---------------------------------------------- Fly wie im Kreativ: 2x Leertaste, Sprinten schneller
             case 259 -> {
