@@ -2855,6 +2855,56 @@ final class Round13Tests {
                         + ", getroffen=" + yes(hit) + ", wieder Schwert=" + yes(back) + " " + ok(stab && hit && back));
                 sp.setEnabled(false);
                 cmd("kill @e[type=minecraft:husk]");
+                SelfTest.jump(6025);
+            }
+            case 6025 -> {
+                // ShieldBreaker + MaceSwap: im Fallen gegen blockenden Gegner -> Axt und gleich Streitkolben (Stun-Slam)
+                cmd("clear @s");
+                cmd("item replace entity @s hotbar.0 with minecraft:diamond_sword");
+                cmd("item replace entity @s hotbar.1 with minecraft:diamond_axe");
+                cmd("item replace entity @s hotbar.2 with minecraft:mace");
+                tunnelP = mc.player.blockPosition();
+                cmd("fill ~-2 ~ ~-2 ~2 ~12 ~3 minecraft:air");
+                cmd("summon minecraft:husk ~ ~ ~1.5 {NoAI:1b,PersistenceRequired:1b,attributes:[{id:\"minecraft:max_health\",base:200}],Health:200f}");
+                dev.teizen.client.util.Inv.select(0);
+                n1 = 0;
+                if (!get(ShieldBreaker.class).isEnabled()) get(ShieldBreaker.class).setEnabled(true);
+                if (!get(MaceSwap.class).isEnabled()) get(MaceSwap.class).setEnabled(true);
+                SelfTest.jump(6026);
+            }
+            case 6026 -> {
+                if (!after(15)) return true;
+                var h = mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Husk.class, mc.player.getBoundingBox().inflate(8)).stream().findFirst().orElse(null);
+                if (!tunnelStarted) {
+                    if (h == null) { result("Stun-Slam: kein Husk FEHLER"); SelfTest.jump(6014); return true; }
+                    tunnelStarted = true; tunnelT0 = mc.player.tickCount;
+                    ShieldBreaker.testBlocking.add(h.getId());
+                    hp0 = h.getHealth(); n0 = dev.teizen.client.util.WeaponSwap.stunSlams;
+                    cmd("tp @s ~ ~8 ~");
+                    return true;
+                }
+                int dt = mc.player.tickCount - tunnelT0;
+                if (dt < 60 && n1 == 0 && h != null && mc.player.fallDistance > 3 && mc.player.distanceTo(h) < 3.5) {
+                    float[] r = dev.teizen.client.util.Rot.to(h.getBoundingBox().getCenter());
+                    mc.player.setYRot(r[0]); mc.player.setXRot(r[1]);
+                    mc.gameMode.attack(mc.player, h);
+                    dev.teizen.client.compat.V.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                    n1 = 1;
+                    return true;
+                }
+                if (dt < 80) return true;
+                tunnelStarted = false;
+                boolean slam = dev.teizen.client.util.WeaponSwap.stunSlams > n0;
+                boolean mace = dev.teizen.client.util.WeaponSwap.lastWeapon == net.minecraft.world.item.Items.MACE;
+                boolean back = dev.teizen.client.util.Inv.selected() == 0;
+                float hp = h == null ? 0 : h.getHealth();
+                result("Stun-Slam: geschlagen=" + yes(n1 == 1) + ", Axt+Streitkolben=" + yes(slam) + ", zuletzt Streitkolben=" + yes(mace)
+                        + ", Schaden=" + String.format(java.util.Locale.ROOT, "%.1f", hp0 - hp) + ", wieder Schwert=" + yes(back) + " " + ok(slam && mace && back));
+                n1 = 0;
+                ShieldBreaker.testBlocking.clear();
+                get(ShieldBreaker.class).setEnabled(false);
+                get(MaceSwap.class).setEnabled(false);
+                cmd("kill @e[type=minecraft:husk]");
                 SelfTest.jump(6014);
             }
             case 6014 -> {

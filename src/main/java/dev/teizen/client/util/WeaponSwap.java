@@ -25,6 +25,9 @@ public final class WeaponSwap {
     /** Für Selbsttest/Anzeige: womit zuletzt gewechselt geschlagen wurde. */
     public static Item lastWeapon;
     public static int swaps, weaponSwitches;
+    /** Wie oft Axt + Streitkolben im selben Moment (Stun-Slam). */
+    public static int stunSlams;
+    private static boolean inner;
 
     private WeaponSwap() {}
 
@@ -39,7 +42,7 @@ public final class WeaponSwap {
      * @return true wenn der Schlag schon anders ausgeführt wurde (Speer-Stich) – dann den normalen Schlag abbrechen
      */
     public static boolean before(Entity target) {
-        if (mc.player == null || mc.gameMode == null || restore >= 0 || TeizenClient.modules() == null) return false;
+        if (inner || mc.player == null || mc.gameMode == null || restore >= 0 || TeizenClient.modules() == null) return false;
         var mm = TeizenClient.modules();
         // AutoWeapon (AutoTool): zuerst die beste Waffe in die Hand (bleibt danach drin)
         var at = mm.get(dev.teizen.client.modules.AutoTool.class);
@@ -50,6 +53,28 @@ public final class WeaponSwap {
         ItemStack held = mc.player.getMainHandItem();
 
         ShieldBreaker sb = mm.get(ShieldBreaker.class);
+        MaceSwap ms0 = mm.get(MaceSwap.class);
+        if (sb != null && sb.isEnabled() && ShieldBreaker.blocking(target) && ms0 != null && ms0.isEnabled() && ms0.wants()) {
+            // Stun-Slam: im Fallen gegen ein Schild erst mit der Axt (Schild kaputt), im selben Moment mit dem Streitkolben
+            int axe = Inv.findHotbar(WeaponSwap::isAxe), mace = Inv.findHotbar(WeaponSwap::isMace);
+            if (axe >= 0 && mace >= 0) {
+                int prev = Inv.selected();
+                inner = true;
+                try {
+                    Inv.select(axe);
+                    mc.gameMode.attack(mc.player, target);
+                    dev.teizen.client.compat.V.swing(InteractionHand.MAIN_HAND);
+                } finally { inner = false; }
+                sb.swaps++;
+                stunSlams++;
+                restore = prev;
+                Inv.select(mace);
+                lastWeapon = mc.player.getMainHandItem().getItem();
+                swaps++;
+                ms0.swaps++;
+                return false;
+            }
+        }
         if (sb != null && sb.isEnabled() && ShieldBreaker.blocking(target) && !isAxe(held)) {
             int s = Inv.findHotbar(WeaponSwap::isAxe);
             if (s >= 0) { swapFor(s); sb.swaps++; return false; }
