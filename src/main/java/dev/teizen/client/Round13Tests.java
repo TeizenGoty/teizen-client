@@ -1463,12 +1463,20 @@ final class Round13Tests {
             }
             case 865 -> {
                 if (!after(10)) return true;
+                // Testfehler vorher: Klick, bevor die Kiste beim Client da war (Befehle brauchen in der CI mehrere Sekunden)
+                if (!(mc.level.getBlockState(kkChest).getBlock() instanceof net.minecraft.world.level.block.ChestBlock) && local() < 400) return true;
                 mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
                         new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(kkChest), net.minecraft.core.Direction.UP, kkChest, false));
                 next();
             }
             case 866 -> {
                 if (!after(15)) return true;
+                // Kiste geklickt, aber noch kein Fenster: bis zu 5 s warten, einmal erneut klicken
+                if (mc.gui.screen() == null && local() < 100) {
+                    if (local() == 60) mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                            new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(kkChest), net.minecraft.core.Direction.UP, kkChest, false));
+                    return true;
+                }
                 net.minecraft.client.gui.components.Button take = null;
                 if (mc.gui.screen() != null) for (var c : mc.gui.screen().children())
                     if (c instanceof net.minecraft.client.gui.components.Button bt && bt.getMessage().getString().contains("Alles nehmen")) take = bt;
