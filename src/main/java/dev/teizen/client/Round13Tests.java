@@ -1473,6 +1473,13 @@ final class Round13Tests {
                 if (mc.gui.screen() != null) for (var c : mc.gui.screen().children())
                     if (c instanceof net.minecraft.client.gui.components.Button bt && bt.getMessage().getString().contains("Alles nehmen")) take = bt;
                 kkButton = take != null;
+                {
+                    var sc = mc.gui.screen();
+                    StringBuilder bs = new StringBuilder();
+                    if (sc != null) for (var c : sc.children()) if (c instanceof net.minecraft.client.gui.components.Button bt) bs.append('[').append(bt.getMessage().getString()).append(']');
+                    SelfTest.log2("KistenKnöpfe-Diagnose: Bildschirm=" + (sc == null ? "keiner" : sc.getClass().getSimpleName()) + " Knöpfe=" + bs + " Kiste=" + mc.level.getBlockState(kkChest).getBlock()
+                            + " Abstand=" + String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(mc.player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(kkChest)))));
+                }
                 SelfTest.shot2("114-kisten-knoepfe");
                 if (take != null) mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent(take.getX() + take.getWidth() / 2.0, take.getY() + take.getHeight() / 2.0,
                         new net.minecraft.client.input.MouseButtonInfo(dev.teizen.client.compat.V.rawMouse(0), 0)), false);
