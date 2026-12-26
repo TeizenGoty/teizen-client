@@ -66,7 +66,8 @@ public final class MaceSwap extends Module {
 
     private boolean flyingNow(LocalPlayer p) {
         Fly f = TeizenClient.modules().get(Fly.class);
-        return p.getAbilities().flying || (f != null && f.isEnabled() && !p.onGround()) || (!p.onGround() && p.fallDistance < minFall.num());
+        // nur bei echtem Fliegen – bei normalen Sprüngen (Krit mit dem Schwert) bleibt der Schlag ganz normal
+        return p.getAbilities().flying || (f != null && f.isEnabled() && !p.onGround());
     }
 
     /** Direkt vor jedem Schlag (Mixin). @return true = Schlag jetzt abbrechen (kommt gleich mit Sturz nach) */

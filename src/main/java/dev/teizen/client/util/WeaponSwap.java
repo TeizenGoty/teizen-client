@@ -117,6 +117,29 @@ public final class WeaponSwap {
         }
     }
 
+    /**
+     * Speer-Stich sofort (der Spieler schaut schon zum Gegner, z. B. beim normalen Klicken): Speer schicken, stechen, zurück.
+     * @return true wenn gestochen wurde
+     */
+    public static boolean stabNow(Entity target) {
+        if (mc.player == null || mc.gameMode == null || restore >= 0) return false;
+        int s = Inv.findHotbar(WeaponSwap::isSpear);
+        if (s < 0) return false;
+        int prev = Inv.selected();
+        Inv.select(s);
+        ItemStack spear = mc.player.getMainHandItem();
+        lastWeapon = spear.getItem();
+        swaps++;
+        ((MultiPlayerGameModeAccessor) mc.gameMode).teizen$sendCarriedItem();
+        var pw = spear.get(DataComponents.PIERCING_WEAPON);
+        if (pw != null) dev.teizen.client.compat.V.piercingAttack(spear, pw);
+        else mc.gameMode.attack(mc.player, target);
+        dev.teizen.client.compat.V.swing(InteractionHand.MAIN_HAND);
+        Inv.select(prev);
+        ((MultiPlayerGameModeAccessor) mc.gameMode).teizen$sendCarriedItem();
+        return true;
+    }
+
     private static void swapFor(int slot) {
         restore = Inv.selected();
         Inv.select(slot);

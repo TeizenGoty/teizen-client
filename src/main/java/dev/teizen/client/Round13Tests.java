@@ -21,6 +21,7 @@ final class Round13Tests {
     private static BlockPos b;
     private static net.minecraft.world.phys.Vec3 p0;
     private static int n0, n1;
+    private static float hp0;
     private static BlockPos h;
     private static java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> house;
     private static double walked;
@@ -2817,6 +2818,43 @@ final class Round13Tests {
                 result("Perlen-Finder: Enderperle erkannt=" + yes(seen) + ", als Base markiert=" + yes(base) + " " + ok(seen && base));
                 off(cf);
                 cmd("kill @e[type=minecraft:ender_pearl]");
+                SelfTest.jump(6023);
+            }
+            case 6023 -> {
+                // SpearSwap beim normalen Klicken: Gegner 4 Blöcke weg (Schwert reicht nicht) -> Speer-Stich
+                cmd("item replace entity @s hotbar.0 with minecraft:diamond_sword");
+                cmd("item replace entity @s hotbar.3 with minecraft:iron_spear");
+                tunnelP = mc.player.blockPosition();
+                cmd("fill ~-1 ~ ~1 ~1 ~2 ~6 minecraft:air");
+                cmd("summon minecraft:husk ~ ~ ~4.3 {NoAI:1b,PersistenceRequired:1b,attributes:[{id:\"minecraft:max_health\",base:100}],Health:100f}");
+                dev.teizen.client.util.Inv.select(0);
+                var sp = get(SpearSwap.class);
+                if (!sp.isEnabled()) sp.setEnabled(true);
+                SelfTest.jump(6024);
+            }
+            case 6024 -> {
+                if (!after(20)) return true;
+                var sp = get(SpearSwap.class);
+                var h = mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Husk.class, mc.player.getBoundingBox().inflate(8)).stream().findFirst().orElse(null);
+                if (!tunnelStarted) {
+                    if (h == null) { result("SpearSwap Klick: kein Husk FEHLER"); SelfTest.jump(6014); return true; }
+                    tunnelStarted = true; tunnelT0 = mc.player.tickCount;
+                    float[] r = dev.teizen.client.util.Rot.to(h.getBoundingBox().getCenter());
+                    mc.player.setYRot(r[0]); mc.player.setXRot(r[1]);
+                    hp0 = h.getHealth(); n0 = sp.clickStabs;
+                    return true;
+                }
+                int dt = mc.player.tickCount - tunnelT0;
+                if (dt == 3) mc.options.keyAttack.setDown(true);
+                if (dt == 5) mc.options.keyAttack.setDown(false);
+                if (dt < 30) return true;
+                tunnelStarted = false;
+                float hp = h == null ? 0 : h.getHealth();
+                boolean stab = sp.clickStabs > n0, hit = hp < hp0, back = dev.teizen.client.util.Inv.selected() == 0;
+                result("SpearSwap Klick: Gegner " + (h == null ? "-" : String.format(java.util.Locale.ROOT, "%.1f", mc.player.distanceTo(h))) + " Blöcke, Speer-Stich=" + yes(stab)
+                        + ", getroffen=" + yes(hit) + ", wieder Schwert=" + yes(back) + " " + ok(stab && hit && back));
+                sp.setEnabled(false);
+                cmd("kill @e[type=minecraft:husk]");
                 SelfTest.jump(6014);
             }
             case 6014 -> {
