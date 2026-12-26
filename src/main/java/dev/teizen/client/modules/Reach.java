@@ -16,6 +16,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
  */
 public final class Reach extends Module {
     public final Setting fight = add(Setting.number("kampf", "Reichweite beim Schlagen in Blöcken (normal 3)", 6, 1, 12));
+    public final Setting safe = add(Setting.bool("serverlimit", "Auf fremden Servern höchstens 5,6 Blöcke (normaler Server zählt nur bis 6, wegen Lag gehen Schläge knapp an 6 sonst ins Leere)", true));
     public final Setting build = add(Setting.number("bauen", "Reichweite beim Bauen/Abbauen in Blöcken (normal 4.5)", 7, 1, 12));
 
     private double oldFight = -1, oldBuild = -1;
@@ -40,7 +41,9 @@ public final class Reach extends Module {
     @Override
     public void onTick() {
         if (!inGame()) return;
-        apply(fight.num(), build.num());
+        double f = fight.num();
+        if (safe.on() && mc.getSingleplayerServer() == null) f = Math.min(f, 5.6);
+        apply(f, build.num());
     }
 
     private void apply(double f, double b) {
