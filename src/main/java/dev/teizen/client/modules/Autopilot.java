@@ -272,9 +272,9 @@ public final class Autopilot extends Module {
                 if (noProgress == 0) { digging = false; side = 0; backTries = 0; around = ""; }
                 return new double[]{dx, dz, 0, 1};
             }
-            if (blockedAt(dx, dz, 0.9)) { mineAhead(p, dx, dz); return new double[]{0, 0, 0, 0}; }
+            if (blockedAt(dx, dz, 0.9)) { mineAhead(p, dx, dz); return new double[]{0, 0, sinkToFloor(p), 0}; }
             around = "zur Wand";
-            return new double[]{dx, dz, 0, 0.3}; // bis an den Block ran, dann abbauen
+            return new double[]{dx, dz, sinkToFloor(p), 0.3}; // bis an den Block ran, dann abbauen
         }
         if (backTicks > 0) {
             backTicks--;
@@ -317,6 +317,18 @@ public final class Autopilot extends Module {
     }
 
     /** Block über dem Kopf abbauen (nicht wenn darüber Lava/Wasser ist). @return true wenn er gräbt */
+    /**
+     * Beim Graben nicht in der Luft schweben, sondern auf den Boden setzen (wenn einer bis 1,5 Blöcke unter einem ist).
+     * Wer minutenlang schwebt, wird von normalen Servern wegen "Flying is not enabled" rausgeworfen – am Boden steht man normal.
+     * Keine Anti-Cheat-Umgehung: wir tun nichts vortäuschen, sondern stehen einfach.
+     */
+    private double sinkToFloor(net.minecraft.client.player.LocalPlayer p) {
+        if (p.onGround()) return -0.1;
+        var down = p.getBoundingBox().move(0, -1.5, 0);
+        if (mc.level.noCollision(p, down)) return 0; // kein fester Boden in der Nähe (z.B. Lava, Abgrund) -> nicht sinken
+        return -0.25;
+    }
+
     private boolean mineUp(net.minecraft.client.player.LocalPlayer p) {
         var m = p.getBoundingBox().move(0, 1, 0);
         int y = net.minecraft.util.Mth.floor(m.maxY - 1e-6);
