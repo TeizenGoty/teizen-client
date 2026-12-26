@@ -199,6 +199,11 @@ public final class Autopilot extends Module {
     private double bestDist = Double.MAX_VALUE;
     /** Was er gerade wegen eines Hindernisses macht (Anzeige). */
     private String around = "";
+
+    /** Für den Selbsttest: kurzer Zustand (Hindernis-Logik). */
+    public String debugState() {
+        return "around=" + around + " digging=" + digging + " noProgress=" + noProgress + " detTicks=" + detTicks + " stuck=" + stuck + " backTicks=" + backTicks;
+    }
     /** Für den Selbsttest: wie oft abgebaut / ausgewichen. */
     public int mined, detours;
 

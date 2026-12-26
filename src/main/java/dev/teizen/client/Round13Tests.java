@@ -722,6 +722,9 @@ final class Round13Tests {
             }
             case 778 -> {
                 Autopilot ap = get(Autopilot.class);
+                if (SelfTest.local() % 20 == 0 && mc.player != null)
+                    SelfTest.log2(String.format(java.util.Locale.ROOT, "Tunnel-Diagnose t=%d pos=%.2f/%.3f/%.2f vy=%.3f boden=%s fliegt=%s mined=%d %s", SelfTest.local(),
+                            mc.player.getX(), mc.player.getY(), mc.player.getZ(), mc.player.getDeltaMovement().y, mc.player.onGround(), mc.player.getAbilities().flying, ap.mined, ap.debugState()));
                 if (ap.isEnabled() && !after(900)) return true;
                 double off = Math.hypot(mc.player.getX() - (apBase.getX() + 20.5), mc.player.getZ() - (apBase.getZ() + 0.5));
                 result("Autopilot Tunnel: angekommen=" + yes(ap.arrived) + ", abgebaut=" + ap.mined + " " + ok(ap.arrived && off < 6 && ap.mined > 0));
