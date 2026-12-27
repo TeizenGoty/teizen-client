@@ -2916,6 +2916,30 @@ final class Round13Tests {
                 cmd("kill @e[type=minecraft:husk]");
                 SelfTest.jump(6014);
             }
+            case 6027 -> {
+                // Tunnel-Decke über offener Höhle: Halt nur hinten (Block über dem Kopf) -> Decke muss trotzdem kommen
+                tunnelP = mc.player.blockPosition();
+                mc.player.setYRot(0);
+                cmd("give @s minecraft:cobblestone 32");
+                cmd("fill ~-3 ~-1 ~-1 ~3 ~6 ~8 minecraft:air");
+                cmd("fill ~ ~-1 ~ ~ ~-1 ~6 minecraft:stone");
+                cmd("setblock ~ ~2 ~ minecraft:stone");
+                SelfTest.jump(6028);
+            }
+            case 6028 -> {
+                if (!after(15)) return true;
+                Tunnel tn = get(Tunnel.class);
+                if (!tunnelStarted) { tunnelStarted = true; mc.player.setYRot(0); tn.setEnabled(true); tunnelT0 = mc.player.tickCount; n0 = tn.placed; return true; }
+                int dt = mc.player.tickCount - tunnelT0;
+                if (dt % 20 == 0) log("Tunnel-Decke: pos=" + mc.player.blockPosition().toShortString() + " an=" + tn.isEnabled() + " gesetzt=" + (tn.placed - n0));
+                if (dt < 160) return true;
+                tunnelStarted = false;
+                int ceil = 0;
+                for (int k = 1; k <= 3; k++) if (!mc.level.getBlockState(tunnelP.south(k).above(2)).isAir()) ceil++;
+                result("Tunnel-Decke über Höhle: Deckenblöcke 1-3 gebaut=" + ceil + "/3, Setzen angenommen=" + (tn.placed - n0) + " " + ok(ceil == 3));
+                tn.setEnabled(false);
+                SelfTest.jump(6014);
+            }
             case 6014 -> {
                 if (!after(5)) return true;
                 // FreeLook: Maus dreht die Kamera, die Figur nicht
