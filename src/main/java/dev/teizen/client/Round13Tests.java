@@ -214,6 +214,7 @@ final class Round13Tests {
         var mc = net.minecraft.client.Minecraft.getInstance();
         int cx = mc.player.getBlockX() >> 4, cz = mc.player.getBlockZ() >> 4;
         int pred = 0, hit = 0, actual = 0, found = 0, veins = 0, coalP = 0, coalH = 0;
+        java.util.List<String> diagWrong = new java.util.ArrayList<>(), diagMissed = new java.util.ArrayList<>();
         java.util.Map<String, int[]> per = new java.util.TreeMap<>();
         for (var e : dev.teizen.client.util.OreSimEngine.all()) {
             BlockPos p = e.getKey();
@@ -222,6 +223,7 @@ final class Round13Tests {
             if (e.getValue() == net.minecraft.world.level.block.Blocks.COAL_ORE) { coalP++; if (mc.level.getBlockState(p).is(e.getValue())) coalH++; continue; }
             pred++;
             boolean ok = mc.level.getBlockState(p).is(e.getValue());
+            if (!ok && e.getValue() == Blocks.COPPER_ORE && diagWrong.size() < 8) diagWrong.add(p.toShortString() + "=" + dev.teizen.client.util.Ids.path(mc.level.getBlockState(p).getBlock()));
             if (ok) hit++;
             per.computeIfAbsent(dev.teizen.client.util.Ids.path(e.getValue()), k -> new int[3])[ok ? 0 : 1]++;
         }
@@ -234,11 +236,15 @@ final class Round13Tests {
             if (st.is(net.minecraft.world.level.block.Blocks.COAL_ORE)) continue;
             actual++;
             if (dev.teizen.client.util.OreSimEngine.at(p) == st.getBlock()) found++;
-            else per.computeIfAbsent(dev.teizen.client.util.Ids.path(st.getBlock()), k -> new int[3])[2]++;
+            else {
+                per.computeIfAbsent(dev.teizen.client.util.Ids.path(st.getBlock()), k -> new int[3])[2]++;
+                if (st.is(Blocks.COPPER_ORE) && diagMissed.size() < 8) diagMissed.add(p.toShortString());
+            }
         }
         double prec = pred == 0 ? 0 : hit * 100.0 / pred, rec = actual == 0 ? 0 : found * 100.0 / actual;
         result("OreSim (" + what + "): " + pred + " berechnet, davon richtig " + Math.round(prec) + " %; echte Erze gefunden " + found + "/" + actual + " = " + Math.round(rec) + " % (+" + veins + " in Rausch-Adern; Kohle extra: " + coalH + "/" + coalP + " richtig, Testgelände umgebaut) "
                 + ok(pred > 10 && prec >= 85 && rec >= 85));
+        SelfTest.log2("OreSim-Diagnose Kupfer " + what + ": falsch vorhergesagt (Ort=echter Block) " + diagWrong + ", echt aber nicht vorhergesagt " + diagMissed);
         SelfTest.log2("OreSim " + what + ": status=" + dev.teizen.client.util.OreSimEngine.status + " pro Erz [richtig,falsch,verpasst]=" + per.entrySet().stream().map(x -> x.getKey() + java.util.Arrays.toString(x.getValue())).toList());
     }
     private static BlockPos botBase, ghost, ausBox;
@@ -1458,6 +1464,8 @@ final class Round13Tests {
                 if (!after(30)) return true;
                 BlockPos b = groundBase;
                 kkChest = b.offset(2, 0, 0);
+                // Im Voll-Lauf war das Modul durch einen früheren Test (z. B. PanicButton) aus -> Knöpfe fehlten (Testfehler)
+                on(get(KistenKnoepfe.class));
                 cmd("clear @s");
                 cmd("setblock " + kkChest.getX() + " " + kkChest.getY() + " " + kkChest.getZ() + " minecraft:chest{Items:[{Slot:0b,id:\"minecraft:diamond\",count:5},{Slot:5b,id:\"minecraft:iron_ingot\",count:20},{Slot:13b,id:\"minecraft:gold_ingot\",count:7}]}");
                 next();
@@ -1486,7 +1494,7 @@ final class Round13Tests {
                     var sc = mc.gui.screen();
                     StringBuilder bs = new StringBuilder();
                     if (sc != null) for (var c : sc.children()) if (c instanceof net.minecraft.client.gui.components.Button bt) bs.append('[').append(bt.getMessage().getString()).append(']');
-                    SelfTest.log2("KistenKnöpfe-Diagnose: Bildschirm=" + (sc == null ? "keiner" : sc.getClass().getSimpleName()) + " Knöpfe=" + bs + " Kiste=" + mc.level.getBlockState(kkChest).getBlock()
+                    SelfTest.log2("KistenKnöpfe-Diagnose: Modul an=" + get(KistenKnoepfe.class).isEnabled() + " Bildschirm=" + (sc == null ? "keiner" : sc.getClass().getSimpleName()) + " Knöpfe=" + bs + " Kiste=" + mc.level.getBlockState(kkChest).getBlock()
                             + " Abstand=" + String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(mc.player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(kkChest)))));
                 }
                 SelfTest.shot2("114-kisten-knoepfe");
@@ -1580,7 +1588,8 @@ final class Round13Tests {
                 if (!after(200)) return true;
                 String id = dev.teizen.client.util.TexturePacks.find("xray");
                 boolean offNow = id != null && !dev.teizen.client.util.TexturePacks.on(id);
-                result("UltimateXRayPack: Paket \"" + xpName + "\" an=" + yes(xpOn) + ", wieder aus=" + yes(offNow) + " " + ok(xpOn && offNow));
+                if (id == null) result("UltimateXRayPack: NICHT GETESTET (kein Paket gefunden; die CI hat keinen Download, Umgebung, kein Modul-Fehler)");
+                else result("UltimateXRayPack: Paket \"" + xpName + "\" an=" + yes(xpOn) + ", wieder aus=" + yes(offNow) + " " + ok(xpOn && offNow));
                 get(UltimateXRayPack.class).setting("modus").setText("schnell");
                 SelfTest.jump(879);
             }
