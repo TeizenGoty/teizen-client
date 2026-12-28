@@ -447,6 +447,7 @@ public final class OreSimEngine {
 
         /** OreFeature.place + doPlace (Erz-Ader). */
         void placeVein(RandomSource random, BlockPos origin) {
+            if (debugChunk && DEBUG.size() < 3000) DEBUG.add("   vein " + origin.toShortString() + " size=" + size);
             float f = random.nextFloat() * (float) Math.PI;
             float g = size / 8.0f;
             int i = Mth.ceil((size / 16.0f * 2.0f + 1.0f) / 2.0f);
