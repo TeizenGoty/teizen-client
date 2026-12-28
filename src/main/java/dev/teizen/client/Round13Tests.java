@@ -2171,7 +2171,6 @@ final class Round13Tests {
                 if (dev.teizen.client.util.OreSimEngine.chunksDone < 9 && !after(400)) return true;
                 simCompare("Server-Daten");
                 try { // Diagnose (Tag 15): Erz-Features und Biome des mittleren Chunks, damit klar wird, warum Kupfer/Gold auf 26.4 daneben liegt
-                    var o = dev.teizen.client.util.OreSimEngine.class;
                     dev.teizen.client.util.OreSimEngine.DEBUG.clear();
                     dev.teizen.client.util.OreSimEngine.debugChunk = true;
                     dev.teizen.client.util.OreSimEngine.simulateChunk(mc.player.getBlockX() >> 4, mc.player.getBlockZ() >> 4);
