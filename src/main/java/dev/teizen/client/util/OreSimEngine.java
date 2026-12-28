@@ -211,6 +211,7 @@ public final class OreSimEngine {
                 for (var sec : ch.getSections()) sec.getBiomes().getAll(h -> { Holder<Biome> m = mapBiome(h); if (m != null) biomes.add(m); });
             }
         biomes.retainAll(possible);
+        if (debugChunk) DEBUG.add("biome " + biomes.stream().map(b -> b.unwrapKey().map(k -> k.identifier().getPath()).orElse("?")).toList());
         WorldgenRandom random = new WorldgenRandom(new XoroshiroRandomSource(seed));
         long deco = random.setDecorationSeed(seed, origin.getX(), origin.getZ());
         WorldGenLevel level = fakeLevel();
@@ -231,7 +232,7 @@ public final class OreSimEngine {
             for (int i : idx) {
                 PlacedFeature pf = feats.get(i);
                 Ore ore = Ore.of(pf);
-                if (debugChunk && DEBUG.size() < 400) DEBUG.add("s" + step + " i" + i + " " + name(pf) + (ore == null ? "" : " ORE size=" + ore.size + " t=" + ore.targets.size() + " d=" + ore.discard));
+                if (debugChunk && DEBUG.size() < 3000) DEBUG.add("s" + step + " i" + i + " " + name(pf) + (ore == null ? "" : " ORE size=" + ore.size + " t=" + ore.targets.size() + " d=" + ore.discard));
                 if (ore == null) continue;
                 random.setFeatureSeed(deco, i, step);
                 int before = overlay.size();
