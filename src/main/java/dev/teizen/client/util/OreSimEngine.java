@@ -334,7 +334,11 @@ public final class OreSimEngine {
                 case "getMinY", "getMinBuildHeight" -> { if (pc == 0) return minY; }
                 case "getHeight" -> {
                     if (pc == 0) return height;
-                    if (pc == 3) return mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, (int) a[1], (int) a[2]);
+                    if (pc == 3) {
+                        // Das Spiel fragt beim Erzeugen OCEAN_FLOOR_WG (Gelände ohne Wasser, Bäume, Eis); die Client-Höhenkarten kennen das nicht
+                        if (String.valueOf(a[0]).contains("OCEAN_FLOOR") || String.valueOf(a[0]).contains("_WG")) return terrainHeight((int) a[1], (int) a[2]);
+                        return mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, (int) a[1], (int) a[2]);
+                    }
                 }
                 case "getMaxY" -> { if (pc == 0) return minY + height - 1; }
                 case "getSeed" -> { return seed; }
@@ -356,6 +360,27 @@ public final class OreSimEngine {
             if (r == double.class) return 0d;
             return null;
         });
+    }
+
+    /**
+     * Gelände-Höhe wie OCEAN_FLOOR_WG beim Erzeugen: erst nach dem Boden suchen, nicht nach Wasser, Blättern, Baumstämmen oder Eis
+     * (die gab es beim Erzeugen der Erze noch nicht). Vorher: WORLD_SURFACE -> Adern wurden an Flüssen/Wäldern anders gesetzt als im Spiel
+     * und der Zufall verrutschte danach (Tag 15, 26.4: Kupfer/Gold/Diamant daneben).
+     */
+    static int terrainHeight(int x, int z) {
+        int y = mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, x, z) - 1;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        while (y > minY) {
+            BlockState st = state(m.set(x, y, z));
+            boolean notTerrain = st.isAir() || !st.getFluidState().isEmpty()
+                    || st.is(net.minecraft.tags.BlockTags.LEAVES) || st.is(net.minecraft.tags.BlockTags.LOGS)
+                    || st.is(net.minecraft.world.level.block.Blocks.ICE) || st.is(net.minecraft.world.level.block.Blocks.PACKED_ICE)
+                    || st.is(net.minecraft.world.level.block.Blocks.BLUE_ICE)
+                    || !st.blocksMotion();
+            if (!notTerrain) break;
+            y--;
+        }
+        return y + 1;
     }
 
     // ------------------------------------------------------------ Erz-Feature (aus den echten Spieldaten gelesen)
@@ -438,7 +463,7 @@ public final class OreSimEngine {
             int r = 2 * (2 + i);
             for (int s = n; s <= n + q; s++)
                 for (int t = p; t <= p + q; t++)
-                    if (o <= mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, s, t)) {
+                    if (o <= terrainHeight(s, t)) {
                         VEIN++;
                         doPlace(random, d, e, h, j, l, m, n, o, p, q, r);
                         return;
