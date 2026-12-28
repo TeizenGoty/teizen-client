@@ -368,7 +368,7 @@ public final class OreSimEngine {
      * und der Zufall verrutschte danach (Tag 15, 26.4: Kupfer/Gold/Diamant daneben).
      */
     static int terrainHeight(int x, int z) {
-        int y = mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, x, z) - 1;
+        int y = mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) - 1; // OCEAN_FLOOR kennt der Client nicht (nur Server) -> von oben herunter suchen
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         while (y > minY) {
             BlockState st = state(m.set(x, y, z));
