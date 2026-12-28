@@ -946,7 +946,7 @@ public final class AutoMine extends Module {
                 // kommt gerade nicht ran: später nochmal; erst nach 4 Versuchen liegen lassen
                 int tries = dropTries.merge(pickup.getId(), 1, Integer::sum);
                 dev.teizen.client.TeizenClient.LOG.info("AutoMine: Drop " + pickup.blockPosition().toShortString() + " nicht erreicht (Versuch " + tries
-                        + ", Spieler " + mc.player.blockPosition().toShortString() + ", Ticks " + pickupTicks + ", ohne Fortschritt " + noProgress + ", Weg " + (path == null ? "-" : index + "/" + path.size()) + ")");
+                        + ", Spieler " + mc.player.blockPosition().toShortString() + ", Ticks " + pickupTicks + ", ohne Fortschritt " + noProgress + ", Weg " + (path == null ? "-" : index + "/" + path.size()) + ")" + dropSurroundings());
                 if (tries >= 4) { ignoredItems.add(pickup.getId()); ignoredSince.put(pickup.getId(), now); }
                 else retryLater.put(pickup.getId(), now + 40);
             }
@@ -1007,6 +1007,18 @@ public final class AutoMine extends Module {
         follow();
         digIsProgress(true);
         return true;
+    }
+
+    /** Fehlersuche: Blöcke um den nicht erreichten Drop (Drop, darüber, Spieler-Fuß/Kopf, Block davor), damit klar wird, was im Weg ist. */
+    private String dropSurroundings() {
+        try {
+            BlockPos ib = pickup.blockPosition(), feet = mc.player.blockPosition();
+            net.minecraft.core.Direction d = net.minecraft.core.Direction.getApproximateNearest(pickup.getX() - mc.player.getX(), 0, pickup.getZ() - mc.player.getZ());
+            return " [Drop-Block=" + Ids.path(mc.level.getBlockState(ib).getBlock()) + " darüber=" + Ids.path(mc.level.getBlockState(ib.above()).getBlock())
+                    + " darunter=" + Ids.path(mc.level.getBlockState(ib.below()).getBlock()) + " Fuß-vorn=" + Ids.path(mc.level.getBlockState(feet.relative(d)).getBlock())
+                    + " Kopf-vorn=" + Ids.path(mc.level.getBlockState(feet.above().relative(d)).getBlock()) + " Drop-y=" + String.format(java.util.Locale.ROOT, "%.2f", pickup.getY())
+                    + " Spieler-y=" + String.format(java.util.Locale.ROOT, "%.2f", mc.player.getY()) + " Drop-auf-Boden=" + pickup.onGround() + "]";
+        } catch (Throwable t) { return ""; }
     }
 
     /** Graben zum Drop ist Fortschritt (vorher: nach 2 s "kommt nicht näher" -> Diamant liegen gelassen). */
