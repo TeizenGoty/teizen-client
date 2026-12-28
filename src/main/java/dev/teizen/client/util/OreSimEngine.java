@@ -376,7 +376,7 @@ public final class OreSimEngine {
                     || st.is(net.minecraft.tags.BlockTags.LEAVES) || st.is(net.minecraft.tags.BlockTags.LOGS)
                     || st.is(net.minecraft.world.level.block.Blocks.ICE) || st.is(net.minecraft.world.level.block.Blocks.PACKED_ICE)
                     || st.is(net.minecraft.world.level.block.Blocks.BLUE_ICE)
-                    || !st.blocksMotion();
+                    || st.getCollisionShape(mc.level, m).isEmpty();
             if (!notTerrain) break;
             y--;
         }
