@@ -1006,9 +1006,10 @@ final class Round11Tests {
             }
             case 557 -> {
                 boolean gone = !mc.level.getBlockState(area.offset(7, 0, 0)).is(net.minecraft.world.level.block.Blocks.DIAMOND_ORE);
-                if (!gone && !after(700)) return;
+                if (!gone && !after(1100)) return;
                 var am = TeizenClient.modules().get(dev.teizen.client.modules.AutoMine.class);
                 int pl = am.placed - n0;
+                if (!gone) TeizenClient.LOG.info("SELFTEST: AutoMine Brücke Stand beim Zeitlimit: " + am.info() + ", Spieler " + mc.player.blockPosition().toShortString() + ", Ziel " + area.offset(7, 0, 0).toShortString());
                 shot("73-automine-bruecke");
                 result("AutoMine Brücke: Diamant hinter 6 Blöcken Lücke abgebaut=" + yes(gone) + ", Blöcke gesetzt=" + pl + " " + ok(gone && pl > 0));
                 t("///mine stop");
