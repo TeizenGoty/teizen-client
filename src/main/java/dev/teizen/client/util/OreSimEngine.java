@@ -236,9 +236,9 @@ public final class OreSimEngine {
                 if (ore == null) continue;
                 random.setFeatureSeed(deco, i, step);
                 int before = overlay.size();
-                POS_COUNT = 0; CALLS = 0; PASS = 0; VEIN = 0; FAILS.clear();
+                POS_COUNT = 0; CALLS = 0; PASS = 0; VEIN = 0; FAILS.clear(); HIST.clear();
                 place(pf, ore, level, random, origin);
-                if (debugChunk) DEBUG.add("   -> pos=" + POS_COUNT + " adern=" + VEIN + " pruef=" + CALLS + " ok=" + PASS + " gesetzt=" + (overlay.size() - before) + " ziel=" + java.util.Arrays.toString(ore.targets.stream().map(x -> x[0].getClass().getSimpleName() + ":" + x[1]).toArray()) + " fail=" + FAILS);
+                if (debugChunk) DEBUG.add("   -> pos=" + POS_COUNT + " adern=" + VEIN + " pruef=" + CALLS + " ok=" + PASS + " gesetzt=" + (overlay.size() - before) + " ziel=" + java.util.Arrays.toString(ore.targets.stream().map(x -> x[0].getClass().getSimpleName() + ":" + x[1]).toArray()) + " fail=" + FAILS + (ore.cfgInfo.contains("copper") || ore.cfgInfo.contains("gold") ? " verteilung=" + HIST : ""));
             }
         }
         synchronized (PREDICTED) {
@@ -488,6 +488,7 @@ public final class OreSimEngine {
             if (!already) for (Object[] o : targets) if (o != t && st.getBlock() == ((BlockState) o[1]).getBlock()) otherTarget = true;
             if (otherTarget || !already && !ruleTest((RuleTest) t[0], st, pos, random)) { if (debugChunk && FAILS.size() < 6) FAILS.add(st.getBlock() + "@" + pos.getY()); return false; }
             PASS++;
+            if (debugChunk) HIST.merge("t" + targets.indexOf(t) + (already ? "(schon)" : "") + ":" + st.getBlock() + "@" + (pos.getY() >> 3 << 3), 1, Integer::sum);
             // shouldSkipAirCheck
             if (discard <= 0f) return true;
             if (discard < 1f && random.nextFloat() >= discard) return true;
@@ -675,6 +676,7 @@ public final class OreSimEngine {
     public static final List<String> DEBUG = new ArrayList<>();
     private static int POS_COUNT, CALLS, PASS, VEIN;
     private static final List<String> FAILS = new ArrayList<>();
+    private static final Map<String, Integer> HIST = new java.util.TreeMap<>();
     private static Map<PlacedFeature, String> NAMES;
 
     private static String name(PlacedFeature pf) {
