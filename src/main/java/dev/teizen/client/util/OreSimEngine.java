@@ -232,7 +232,7 @@ public final class OreSimEngine {
             for (int i : idx) {
                 PlacedFeature pf = feats.get(i);
                 Ore ore = Ore.of(pf);
-                if (debugChunk && DEBUG.size() < 3000) DEBUG.add("s" + step + " i" + i + " " + name(pf) + (ore == null ? "" : " ORE size=" + ore.size + " t=" + ore.targets.size() + " d=" + ore.discard));
+                if (debugChunk && DEBUG.size() < 3000) DEBUG.add("s" + step + " i" + i + " " + name(pf) + (ore == null ? "" : " ORE size=" + ore.size + " t=" + ore.targets.size() + " d=" + ore.discard + " " + ore.cfgInfo));
                 if (ore == null) continue;
                 random.setFeatureSeed(deco, i, step);
                 int before = overlay.size();
@@ -389,6 +389,7 @@ public final class OreSimEngine {
         final List<Object[]> targets = new ArrayList<>(); // {RuleTest, BlockState}
         int size;
         float discard;
+        String cfgInfo = "";
         boolean scattered;
 
         /** Ist dieses PlacedFeature ein Erz? Dann seine Werte auslesen (26.2: ConfiguredFeature+OreConfiguration, 26.3: OreFeature direkt). */
@@ -403,6 +404,20 @@ public final class OreSimEngine {
             if (!scattered && !cn.equals("OreFeature")) return null;
             Ore o = new Ore();
             o.scattered = scattered;
+            try {
+                StringBuilder cs = new StringBuilder(feature.getClass().getName() + " cfg=" + config.getClass().getName() + " {");
+                for (Class<?> c = config.getClass(); c != null && c != Object.class; c = c.getSuperclass())
+                    for (Field fd : c.getDeclaredFields()) {
+                        if (java.lang.reflect.Modifier.isStatic(fd.getModifiers())) continue;
+                        fd.setAccessible(true);
+                        Object fv = fd.get(config);
+                        cs.append(fd.getName()).append(':').append(fd.getType().getSimpleName()).append('=');
+                        if (fv instanceof List<?> fl) { cs.append('[').append(fl.size()).append(" of ").append(fl.isEmpty() ? "-" : fl.get(0).getClass().getName()).append(']'); }
+                        else cs.append(String.valueOf(fv).length() > 40 ? String.valueOf(fv).substring(0, 40) : String.valueOf(fv));
+                        cs.append("; ");
+                    }
+                o.cfgInfo = cs.append('}').toString();
+            } catch (Throwable ignored) { }
             try {
                 for (Class<?> c = config.getClass(); c != null && c != Object.class; c = c.getSuperclass())
                     for (Field fd : c.getDeclaredFields()) {

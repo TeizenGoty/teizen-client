@@ -1070,7 +1070,11 @@ public final class AutoMine extends Module {
                 && MinePath.passable(mc.level, mc.player.blockPosition().above(2));
         float yaw = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90f;
         aim(yaw, 30f);
-        mc.options.keyUp.setDown(horiz > 0.25);
+        // Drop liegt tiefer (z. B. in einer 1-Block-Lücke neben dem Standplatz): Aufnahme-Reichweite nach unten ist nur ~0,5 Blöcke,
+        // also bis zur Mitte des Drops weiterlaufen und hinunterfallen (nur kurzer Fall, kein Wasser/Lava dort).
+        boolean lowerDrop = it.y < me.y - 0.45 && me.y - it.y <= 3.2 && horiz < 1.2
+                && mc.level.getFluidState(ib).isEmpty() && mc.level.getFluidState(ib.below()).isEmpty();
+        mc.options.keyUp.setDown(horiz > (lowerDrop ? 0.06 : 0.25));
         mc.options.keyJump.setDown(jump);
         return true;
     }
