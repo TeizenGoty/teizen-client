@@ -298,6 +298,23 @@ public final class OreSimEngine {
         });
     }
 
+    /** Nur Diagnose: Objekt mit seinen Feldern (rekursiv, begrenzt) als Text. */
+    static String describe(Object o, int depth) {
+        if (o == null) return "null";
+        if (depth <= 0 || o instanceof Number || o instanceof Boolean || o instanceof CharSequence || o instanceof Enum) return String.valueOf(o);
+        if (o instanceof List<?> l) { StringBuilder b = new StringBuilder("["); for (Object x : l) b.append(describe(x, depth - 1)).append(','); return b.append(']').toString(); }
+        if (o instanceof BlockState || o instanceof Block) return String.valueOf(o);
+        StringBuilder b = new StringBuilder(o.getClass().getSimpleName()).append('(');
+        try {
+            for (Field f : o.getClass().getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+                f.setAccessible(true);
+                b.append(f.getName()).append('=').append(describe(f.get(o), depth - 1)).append(' ');
+            }
+        } catch (Throwable t) { b.append("?"); }
+        return b.append(')').toString();
+    }
+
     /** RuleTest.test – 26.2: (Zustand, Zufall), 26.3: (Zustand, Position, Zufall). */
     static boolean ruleTest(RuleTest r, BlockState st, BlockPos pos, RandomSource random) {
         Method m = TEST_M.computeIfAbsent(r.getClass(), k -> {
@@ -393,6 +410,23 @@ public final class OreSimEngine {
         boolean scattered;
 
         /** Ist dieses PlacedFeature ein Erz? Dann seine Werte auslesen (26.2: ConfiguredFeature+OreConfiguration, 26.3: OreFeature direkt). */
+        /** Nur Diagnose: Regeln der Ziele (auch unbekannte Eintragsklassen) lesbar machen. */
+        List<Object[]> targetsPreview(Object config) {
+            List<Object[]> out = new ArrayList<>();
+            try {
+                for (Field fd : config.getClass().getDeclaredFields()) {
+                    if (java.lang.reflect.Modifier.isStatic(fd.getModifiers()) || !List.class.isAssignableFrom(fd.getType())) continue;
+                    fd.setAccessible(true);
+                    for (Object t : (List<?>) fd.get(config)) {
+                        Object rt = null, bs = null;
+                        for (Field tf : t.getClass().getDeclaredFields()) { tf.setAccessible(true); Object v = tf.get(t); if (v instanceof RuleTest) rt = v; else if (v instanceof BlockState) bs = v; }
+                        out.add(new Object[]{rt, bs});
+                    }
+                }
+            } catch (Throwable ignored) { }
+            return out;
+        }
+
         static Ore of(PlacedFeature pf) {
             Object f = pf.feature().value();
             Object feature = f, config = f;
@@ -416,7 +450,9 @@ public final class OreSimEngine {
                         else cs.append(String.valueOf(fv).length() > 40 ? String.valueOf(fv).substring(0, 40) : String.valueOf(fv));
                         cs.append("; ");
                     }
-                o.cfgInfo = cs.append('}').toString();
+                cs.append("} regeln:");
+                for (Object[] tg : o.targetsPreview(config)) cs.append(" | ").append(describe(tg[0], 3)).append(" -> ").append(tg[1]);
+                o.cfgInfo = cs.toString();
             } catch (Throwable ignored) { }
             try {
                 for (Class<?> c = config.getClass(); c != null && c != Object.class; c = c.getSuperclass())
