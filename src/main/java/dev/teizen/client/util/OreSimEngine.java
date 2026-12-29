@@ -414,7 +414,7 @@ public final class OreSimEngine {
         List<Object[]> targetsPreview(Object config) {
             List<Object[]> out = new ArrayList<>();
             try {
-                for (Field fd : config.getClass().getDeclaredFields()) {
+                for (Class<?> cc = config.getClass(); cc != null && cc != Object.class; cc = cc.getSuperclass()) for (Field fd : cc.getDeclaredFields()) {
                     if (java.lang.reflect.Modifier.isStatic(fd.getModifiers()) || !List.class.isAssignableFrom(fd.getType())) continue;
                     fd.setAccessible(true);
                     for (Object t : (List<?>) fd.get(config)) {
