@@ -70,13 +70,6 @@ public final class Profiles {
     private static final Set<String> turnedOn = new LinkedHashSet<>();
     private static final Map<String, Map<String, String>> oldSettings = new HashMap<>();
 
-    static {
-        builtIn("PvP", "KillAura", "Reach", "AimAssist", "TriggerBot", "Criticals", "AutoTotem", "AutoArmor", "AutoShield", "AntiKnockback", "Velocity");
-        builtIn("Farmen", "AutoReplant", "AutoFish", "AutoEat", "AutoTool", "AutoReplenish");
-        builtIn("Bauen", "Scaffold", "FastPlace", "AirPlace", "AutoReplenish", "SafeWalk");
-        builtIn("Abbauen", "AutoTool", "FastBreak", "XRay", "AutoEat");
-        builtIn("Erkunden", "PlayerESP", "StorageESP", "Fullbright", "StructureFinder", "AutoSprint", "Radar");
-    }
 
     private static int builtInColor;
 

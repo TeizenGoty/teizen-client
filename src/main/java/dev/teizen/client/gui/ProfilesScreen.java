@@ -1,11 +1,13 @@
 package dev.teizen.client.gui;
 
 import dev.teizen.client.TeizenClient;
+import dev.teizen.client.core.Config;
 import dev.teizen.client.core.Module;
 import dev.teizen.client.core.ModuleManager;
 import dev.teizen.client.core.Profiles;
 import dev.teizen.client.core.Profiles.Profile;
 import dev.teizen.client.util.Chat;
+import dev.teizen.client.util.Keys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -20,44 +22,40 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Profil-Menü ("Ladeplätze"): beliebig viele Profile. "+ Speichern" packt alle Cheats, die gerade an sind, in ein
- * neues Profil. Laden = genau diese Cheats an, alle anderen aus (Einstellungen bleiben, außer "mit Einstellungen").
- * Links die Liste, rechts das gewählte Profil: umbenennen, Cheats rein/raus, Farbe, Favorit, Taste, kopieren,
- * teilen (Zwischenablage), löschen. Öffnen: Menü-Knopf "Profile" oder ///profil.
+ * Profil-Menü im Stil des Teizen-Menüs. Nur eigene Profile: "+ Neues Profil" speichert die Cheats, die gerade an
+ * sind. Laden = genau diese Cheats an, alle anderen aus (Einstellungen bleiben). Rechts: umbenennen, Cheats
+ * rein/raus, Farbe, Favorit, Taste, kopieren, teilen, löschen.
  */
 public final class ProfilesScreen extends TeizenScreen {
-    private static final int BG = 0xE80E0A18, PANEL = 0xF0181226, ROW = 0xC0221A36, ROW_H = 0xE0302448, SEL = 0xF03A2A66,
-            BTN = 0xD02A2048, BTN_H = 0xFF4A34A0, GOOD = 0xD0245038, GOOD_H = 0xFF2E9A50, BAD = 0xD0602020, BAD_H = 0xFFC03030;
-    private static final int TOP = 46, ROW_HEIGHT = 22;
+    private static final int TEXT = 0xFFF4F4F8, SOFT = 0xFFD2D2DE, MUTED = 0xFFA3A3B5, DIM = 0xFF7C7C8E,
+            SURF = 0x16FFFFFF, SURF_H = 0x2CFFFFFF, EDGE = 0x34FFFFFF, ON_TEXT = 0xFF6EE7B7, FAV = 0xFFFBBF24,
+            RED = 0xC0DC2626, RED_H = 0xFFEF4444, GREEN = 0xC0168A55, GREEN_H = 0xFF22C55E;
+    private static final int VIRTUAL_W = 720, VIRTUAL_H = 400;
 
     private final Screen parent;
     private final Minecraft mc = Minecraft.getInstance();
     private boolean textOn;
+    private float uiScale = 1f;
 
     private String selected;
-    private final SearchBox search = new SearchBox(), cheatSearch = new SearchBox();
+    private final SearchBox cheatSearch = new SearchBox();
     private int listScroll, cheatScroll;
-    /** Name wird gerade bearbeitet. */
-    private boolean renaming;
+    private boolean renaming, waitKey;
     private String nameEdit = "";
-    /** Wartet auf eine Taste für das Profil. */
-    private boolean waitKey;
-    /** Löschen: erster Klick fragt, zweiter löscht. */
     private long deleteAsk;
     private String toast = "";
     private long toastUntil;
 
-    // Klick-Bereiche
     private final List<Btn> buttons = new ArrayList<>();
-    private int listX, listW, listBottom, detX, detW, cheatTop;
+    private int wx, wy, ww, wh, sideW;
 
     private record Btn(int x, int y, int w, int h, Runnable action, Runnable right) {}
 
     public ProfilesScreen(Screen parent) {
         super(Component.literal("Profile"));
         this.parent = parent;
-        search.autoType = false;
         cheatSearch.autoType = false;
+        cheatSearch.clean = true;
     }
 
     @Override
@@ -79,28 +77,6 @@ public final class ProfilesScreen extends TeizenScreen {
         return p;
     }
 
-    private List<Profile> shownProfiles() {
-        String q = search.query.toLowerCase(Locale.ROOT).trim();
-        List<Profile> out = new ArrayList<>();
-        for (Profile p : Profiles.sorted()) {
-            if (q.isEmpty() || p.name().toLowerCase(Locale.ROOT).contains(q)
-                    || p.modules().stream().anyMatch(m -> m.toLowerCase(Locale.ROOT).contains(q))) out.add(p);
-        }
-        return out;
-    }
-
-    private List<Module> shownCheats(Profile p) {
-        String q = cheatSearch.query.toLowerCase(Locale.ROOT).trim();
-        List<Module> in = new ArrayList<>(), rest = new ArrayList<>();
-        for (Module m : TeizenClient.modules().all()) {
-            if (!ModuleManager.shown(m)) continue;
-            if (!q.isEmpty() && !m.name.toLowerCase(Locale.ROOT).contains(q) && !m.category.title.toLowerCase(Locale.ROOT).contains(q)) continue;
-            (has(p, m) ? in : rest).add(m);
-        }
-        in.addAll(rest); // Cheats im Profil zuerst
-        return in;
-    }
-
     private static boolean has(Profile p, Module m) {
         for (String s : p.modules()) if (s.equalsIgnoreCase(m.name)) return true;
         return false;
@@ -108,173 +84,201 @@ public final class ProfilesScreen extends TeizenScreen {
 
     private static boolean in(double mx, double my, int x, int y, int w, int h) { return mx >= x && mx < x + w && my >= y && my < y + h; }
 
-    private void button(GuiGraphicsExtractor g, Font font, int x, int y, int w, int h, String label, int col, int hov, int mx, int my, Runnable a) {
-        button(g, font, x, y, w, h, label, col, hov, mx, my, a, null);
+    private static int col(Profile p) { return Profiles.COLORS[Math.floorMod(p.color, Profiles.COLORS.length)]; }
+
+    // -------------------------------------------------------- Zeichnen
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
+        if (!textOn) { textOn = true; TextFocus.on(); }
+        int realW = width, realH = height;
+        ClickGui.updateColors();
+        uiScale = Math.min(1f, Math.min(realW / (float) VIRTUAL_W, realH / (float) VIRTUAL_H)) * Design.menuScale();
+        uiScale = Math.min(uiScale, Math.min(realW / 480f, realH / 280f));
+        width = Math.round(realW / uiScale);
+        height = Math.round(realH / uiScale);
+        g.fill(0, 0, realW, realH, 0x60000000);
+        g.pose().pushMatrix();
+        g.pose().scale(uiScale, uiScale);
+        MenuFont.active = true;
+        try {
+            draw(g, (int) (mouseX / uiScale), (int) (mouseY / uiScale));
+        } catch (RuntimeException e) {
+            TeizenClient.LOG.warn("Profil-Menü zeichnen", e);
+        } finally {
+            MenuFont.active = false;
+            g.pose().popMatrix();
+            width = realW;
+            height = realH;
+        }
     }
 
-    private void button(GuiGraphicsExtractor g, Font font, int x, int y, int w, int h, String label, int col, int hov, int mx, int my, Runnable a, Runnable right) {
+    private void text(GuiGraphicsExtractor g, Font f, String s, int x, int y, int c) { MenuFont.text(g, f, s, x, y, c, false); }
+
+    private int tw(Font f, String s) { return MenuFont.width(f, s); }
+
+    private void btn(GuiGraphicsExtractor g, Font f, int x, int y, int w, int h, String label, int c, int ch, int tc, int mx, int my, Runnable a, Runnable right) {
         boolean hv = in(mx, my, x, y, w, h);
-        g.fill(x, y, x + w, y + h, hv ? hov : col);
-        g.fill(x, y + h - 1, x + w, y + h, 0x40000000);
-        g.centeredText(font, label, x + w / 2, y + (h - 8) / 2, 0xFFFFFFFF);
+        ClickGui.rr(g, x, y, x + w, y + h, 4, hv ? ch : c);
+        MenuFont.centered(g, f, label, x + w / 2, y + (h - 8) / 2, hv ? TEXT : tc);
         buttons.add(new Btn(x, y, w, h, a, right));
     }
 
-    @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partial) {
-        if (!textOn) { textOn = true; TextFocus.on(); }
-        Font font = getFont();
-        buttons.clear();
-        g.fill(0, 0, width, height, BG);
-
-        // ---- Kopf
-        g.fill(0, 0, width, 30, 0xF01A0E30);
-        g.fill(0, 30, width, 31, 0xFF8B5CF6);
-        g.text(font, "§5§lTeizen §f§lProfile", 10, 6, 0xFFFFFFFF, true);
-        int on = 0;
-        for (Module m : TeizenClient.modules().all()) if (m.isEnabled() && ModuleManager.shown(m)) on++;
-        g.text(font, "§7" + Profiles.ownCount() + " eigene · " + on + " Cheats gerade an" + (Profiles.active != null ? " · aktiv: §a" + Profiles.active : ""), 10, 18, 0xFFFFFFFF, false);
-        int bx = width - 10;
-        int w1 = font.width("Rückgängig") + 14;
-        bx -= w1;
-        if (Profiles.canUndo()) button(g, font, bx, 7, w1, 16, "Rückgängig", BTN, BTN_H, mx, my, () -> { Profiles.undo(); say("§aWie vorher."); });
-        else { g.fill(bx, 7, bx + w1, 23, 0x60202020); g.centeredText(font, "§8Rückgängig", bx + w1 / 2, 11, 0xFFFFFFFF); }
-        int w2 = font.width("Alles aus") + 14;
-        bx -= w2 + 4;
-        button(g, font, bx, 7, w2, 16, "Alles aus", BAD, BAD_H, mx, my, () -> say("§c" + Profiles.allOff() + " Cheats aus §7(Rückgängig geht)"));
-        int w3 = font.width("Einfügen") + 14;
-        bx -= w3 + 4;
-        button(g, font, bx, 7, w3, 16, "Einfügen", BTN, BTN_H, mx, my, this::importClip);
-        int w4 = font.width("+ Jetzige Cheats speichern") + 16;
-        bx -= w4 + 4;
-        button(g, font, bx, 7, w4, 16, "§l+ §fJetzige Cheats speichern", GOOD, GOOD_H, mx, my, this::saveNew);
-
-        // ---- Links: Liste
-        listX = 10; listW = Math.max(170, Math.min(260, width * 2 / 5)); listBottom = height - 18;
-        search.render(g, font, listX, TOP - 12, listW, mx, my);
-        List<Profile> profs = shownProfiles();
-        Profile cur = sel();
-        int rows = Math.max(1, (listBottom - TOP - 4) / ROW_HEIGHT);
-        listScroll = Math.max(0, Math.min(listScroll, Math.max(0, profs.size() - rows)));
-        int y = TOP + 4;
-        for (int i = listScroll; i < profs.size() && y + ROW_HEIGHT <= listBottom; i++) {
-            Profile p = profs.get(i);
-            boolean act = Profiles.isActive(p), isSel = cur == p, hv = in(mx, my, listX, y, listW, ROW_HEIGHT - 2);
-            g.fill(listX, y, listX + listW, y + ROW_HEIGHT - 2, isSel ? SEL : hv ? ROW_H : ROW);
-            g.fill(listX, y, listX + 3, y + ROW_HEIGHT - 2, Profiles.COLORS[Math.floorMod(p.color, Profiles.COLORS.length)]);
-            String star = p.fav ? "§e★ " : "";
-            String nm = star + (act ? "§a§l" : "§f") + p.name();
-            int loadW = act ? 40 : 44;
-            g.text(font, cut(font, nm, listW - loadW - 14), listX + 8, y + 3, 0xFFFFFFFF, false);
-            String sub = "§7" + p.modules().size() + " Cheats" + (p.builtIn() ? " · fertig" : "") + (p.key >= 0 ? " · Taste " + dev.teizen.client.util.Keys.name(p.key) : "");
-            g.text(font, cut(font, sub, listW - loadW - 14), listX + 8, y + 12, 0xFFFFFFFF, false);
-            final String pn = p.name();
-            // Zeile anklicken = auswählen, Rechtsklick = sofort laden
-            buttons.add(new Btn(listX, y, listW - loadW - 4, ROW_HEIGHT - 2, () -> { selected = pn; renaming = false; waitKey = false; cheatScroll = 0; }, () -> Profiles.load(pn)));
-            button(g, font, listX + listW - loadW - 3, y + 3, loadW, ROW_HEIGHT - 8, act ? "§aAN" : "Laden", act ? GOOD : BTN, act ? GOOD_H : BTN_H, mx, my,
-                    () -> { selected = pn; Profiles.load(pn); });
-            y += ROW_HEIGHT;
-        }
-        if (profs.isEmpty()) g.centeredText(font, "§7Kein Profil gefunden.", listX + listW / 2, TOP + 20, 0xFFFFFFFF);
-        if (profs.size() > rows) {
-            int track = listBottom - TOP - 4, th = Math.max(12, track * rows / profs.size());
-            int ty = TOP + 4 + (track - th) * listScroll / Math.max(1, profs.size() - rows);
-            g.fill(listX + listW + 2, ty, listX + listW + 4, ty + th, 0xFF8B5CF6);
-        }
-
-        // ---- Rechts: gewähltes Profil
-        detX = listX + listW + 12; detW = width - detX - 10;
-        g.fill(detX, TOP - 12, detX + detW, listBottom, PANEL);
-        if (cur != null) details(g, font, cur, mx, my);
-
-        // ---- Fuß
-        g.fill(0, height - 14, width, height, 0xC0000000);
-        String foot = System.currentTimeMillis() < toastUntil ? toast
-                : "§8Esc schließen · Klick = auswählen · Rechtsklick/Laden = genau diese Cheats an, andere aus · Mausrad = scrollen";
-        g.centeredText(font, foot, width / 2, height - 11, 0xFFFFFFFF);
+    private void btn(GuiGraphicsExtractor g, Font f, int x, int y, int w, int h, String label, int mx, int my, Runnable a) {
+        btn(g, f, x, y, w, h, label, SURF, SURF_H, SOFT, mx, my, a, null);
     }
 
-    private void details(GuiGraphicsExtractor g, Font font, Profile p, int mx, int my) {
-        int x = detX + 8, y = TOP - 6, w = detW - 16;
-        int col = Profiles.COLORS[Math.floorMod(p.color, Profiles.COLORS.length)];
-        g.fill(detX, TOP - 12, detX + detW, TOP - 10, col);
-        // Name (klicken = umbenennen)
+    private void draw(GuiGraphicsExtractor g, int mx, int my) {
+        Font f = getFont();
+        buttons.clear();
+        ww = Math.min(width - 24, 760);
+        wh = Math.min(height - 20, 420);
+        wx = (width - ww) / 2;
+        wy = (height - wh) / 2;
+        sideW = Math.max(150, Math.min(200, ww / 4));
+        ClickGui.rr(g, wx - 1, wy - 1, wx + ww + 1, wy + wh + 1, 9, EDGE);
+        ClickGui.rr(g, wx, wy, wx + ww, wy + wh, 8, ClickGui.BODY);
+        ClickGui.rr(g, wx, wy, wx + sideW, wy + wh, 8, ClickGui.SIDE, true, false);
+
+        side(g, f, mx, my);
+        Profile p = sel();
+        int bx = wx + sideW + 14, bw = ww - sideW - 28;
+        if (p == null) empty(g, f, bx, bw);
+        else details(g, f, p, bx, bw, mx, my);
+
+        boolean t = System.currentTimeMillis() < toastUntil;
+        String foot = t ? toast : "Esc schließen · Rechtsklick auf ein Profil = sofort laden";
+        MenuFont.centered(g, f, foot, wx + sideW + (ww - sideW) / 2, wy + wh - 13, t ? ClickGui.ACCENT_HI : DIM);
+    }
+
+    private void side(GuiGraphicsExtractor g, Font f, int mx, int my) {
+        int x = wx + 10, w = sideW - 20, y = wy + 12;
+        text(g, f, "Profile", x, y, TEXT);
+        String cnt = String.valueOf(Profiles.ownCount());
+        text(g, f, cnt, x + w - tw(f, cnt), y, DIM);
+        y += 16;
+        btn(g, f, x, y, w, 16, "+ Neues Profil", ClickGui.acc(0xC0), ClickGui.ACCENT_HI, TEXT, mx, my, this::saveNew, null);
+        y += 20;
+        int half = (w - 4) / 2;
+        btn(g, f, x, y, half, 14, "Alles aus", mx, my, () -> say(Profiles.allOff() + " Cheats aus – Rückgängig geht"));
+        if (Profiles.canUndo()) btn(g, f, x + half + 4, y, half, 14, "Rückgängig", mx, my, () -> { Profiles.undo(); say("Wie vorher."); });
+        else { ClickGui.rr(g, x + half + 4, y, x + w, y + 14, 4, 0x0AFFFFFF); MenuFont.centered(g, f, "Rückgängig", x + half + 4 + half / 2, y + 3, 0xFF4A4A58); }
+        y += 18;
+        btn(g, f, x, y, w, 14, "Profil einfügen", mx, my, this::importClip);
+        y += 22;
+        ClickGui.rr(g, x, y - 5, x + w, y - 4, 0, 0x14FFFFFF);
+
+        List<Profile> list = Profiles.sorted();
+        int rh = 22, bottom = wy + wh - 10;
+        int rows = Math.max(1, (bottom - y) / rh);
+        listScroll = Math.max(0, Math.min(listScroll, Math.max(0, list.size() - rows)));
+        Profile cur = sel();
+        for (int i = listScroll; i < list.size() && y + rh <= bottom; i++) {
+            Profile p = list.get(i);
+            boolean act = Profiles.isActive(p), s = p == cur, hv = in(mx, my, x, y, w, rh - 2);
+            ClickGui.rr(g, x, y, x + w, y + rh - 2, 5, s ? ClickGui.SEL : hv ? SURF_H : SURF);
+            ClickGui.rr(g, x + 4, y + 5, x + 7, y + rh - 7, 1, col(p));
+            text(g, f, MenuFont.cut(f, p.name(), w - 30), x + 12, y + 3, s ? TEXT : SOFT);
+            String sub = p.modules().size() + " Cheats" + (p.key >= 0 ? " · " + Keys.name(p.key) : "");
+            text(g, f, MenuFont.cut(f, sub, w - 30), x + 12, y + 11, DIM);
+            if (p.fav) text(g, f, "★", x + w - 10, y + 3, FAV);
+            if (act) text(g, f, "an", x + w - 4 - tw(f, "an"), y + 11, ON_TEXT);
+            final String pn = p.name();
+            buttons.add(new Btn(x, y, w, rh - 2, () -> { selected = pn; renaming = false; waitKey = false; cheatScroll = 0; }, () -> { selected = pn; Profiles.load(pn); }));
+            y += rh;
+        }
+    }
+
+    private void empty(GuiGraphicsExtractor g, Font f, int x, int w) {
+        int cy = wy + wh / 2 - 20;
+        MenuFont.centered(g, f, "Noch keine Profile", x + w / 2, cy, TEXT);
+        MenuFont.centered(g, f, "Schalte die Cheats an, die du willst,", x + w / 2, cy + 16, MUTED);
+        MenuFont.centered(g, f, "und klick links auf \"+ Neues Profil\".", x + w / 2, cy + 27, MUTED);
+    }
+
+    private void details(GuiGraphicsExtractor g, Font f, Profile p, int x, int w, int mx, int my) {
+        int y = wy + 12;
         if (renaming) {
-            g.fill(x - 1, y - 1, x + w + 1, y + 15, 0xFFFFD040);
-            g.fill(x, y, x + w, y + 14, 0xF0100820);
-            g.text(font, "§f" + nameEdit + ((System.currentTimeMillis() / 500) % 2 == 0 ? "§e_" : ""), x + 4, y + 3, 0xFFFFFFFF, false);
-            g.text(font, "§7Enter = speichern · Esc = abbrechen", x, y + 17, 0xFFFFFFFF, false);
+            ClickGui.rr(g, x, y - 2, x + w, y + 14, 4, ClickGui.acc(0x60));
+            ClickGui.rr(g, x + 1, y - 1, x + w - 1, y + 13, 4, 0xF0121218);
+            text(g, f, nameEdit + ((System.currentTimeMillis() / 500) % 2 == 0 ? "_" : ""), x + 5, y + 2, TEXT);
+            text(g, f, "Enter = fertig · Esc = abbrechen", x, y + 18, DIM);
         } else {
-            g.text(font, (p.fav ? "§e★ " : "") + "§l" + p.name(), x, y + 2, 0xFFFFFFFF, true);
-            if (!p.builtIn()) {
-                int nw = font.width((p.fav ? "★ " : "") + "§l" + p.name()) + 8;
-                button(g, font, x + nw, y, 70, 13, "Umbenennen", BTN, BTN_H, mx, my, () -> { renaming = true; nameEdit = p.name(); });
-            }
-            String info = "§7" + p.modules().size() + " Cheats · " + (p.uses == 0 ? "noch nie geladen" : p.uses + "× geladen, zuletzt " + ago(p.lastUsed))
-                    + (p.builtIn() ? " · §bfertiges Profil (kopieren zum Ändern)" : "");
-            g.text(font, cut(font, info, w), x, y + 17, 0xFFFFFFFF, false);
+            String nm = MenuFont.cut(f, p.name(), w - 90);
+            text(g, f, nm, x, y, TEXT);
+            btn(g, f, x + tw(f, nm) + 8, y - 3, 70, 14, "Umbenennen", mx, my, () -> { renaming = true; nameEdit = p.name(); });
+            String info = p.modules().size() + " Cheats · " + (p.uses == 0 ? "noch nie geladen" : p.uses + "× geladen, zuletzt " + ago(p.lastUsed));
+            text(g, f, MenuFont.cut(f, info, w), x, y + 14, MUTED);
         }
         y += 30;
 
-        // Schalter-Reihe
-        int bw = (w - 3 * 4) / 4;
-        button(g, font, x, y, bw, 15, p.fav ? "§e★ Favorit" : "☆ Favorit", BTN, BTN_H, mx, my, () -> { p.fav = !p.fav; dev.teizen.client.core.Config.save(); });
-        if (!p.builtIn()) {
-            button(g, font, x + (bw + 4), y, bw, 15, "Farbe: " + Profiles.COLOR_NAMES[Math.floorMod(p.color, Profiles.COLORS.length)], BTN, BTN_H, mx, my,
-                    () -> { p.color = Math.floorMod(p.color + 1, Profiles.COLORS.length); dev.teizen.client.core.Config.save(); },
-                    () -> { p.color = Math.floorMod(p.color - 1, Profiles.COLORS.length); dev.teizen.client.core.Config.save(); });
-            button(g, font, x + 2 * (bw + 4), y, bw, 15, p.withSettings ? "§aMit Einstellungen" : "§7Ohne Einstellungen", BTN, BTN_H, mx, my,
-                    () -> { p.withSettings = !p.withSettings; dev.teizen.client.core.Config.save();
-                        say(p.withSettings ? "§aBeim Laden kommen auch die gespeicherten Einstellungen." : "§7Beim Laden bleiben deine jetzigen Einstellungen."); });
-        }
-        String keyLabel = waitKey ? "§eTaste drücken …" : p.key >= 0 ? "Taste: " + dev.teizen.client.util.Keys.name(p.key) : "Taste: keine";
-        button(g, font, x + 3 * (bw + 4), y, bw, 15, keyLabel, BTN, BTN_H, mx, my, () -> waitKey = !waitKey,
-                () -> { p.key = -1; waitKey = false; dev.teizen.client.core.Config.save(); say("§7Taste entfernt."); });
-        y += 19;
-
-        // Aktionen
         boolean act = Profiles.isActive(p);
-        int aw = (w - 4 * 4) / 5;
-        button(g, font, x, y, aw, 16, act ? "§lZurück" : "§lLaden", GOOD, GOOD_H, mx, my, () -> Profiles.load(p.name()));
-        if (!p.builtIn()) button(g, font, x + (aw + 4), y, aw, 16, "Überschreiben", BTN, BTN_H, mx, my,
-                () -> { if (Profiles.overwrite(p.name())) say("§aMit den jetzigen Cheats überschrieben."); });
-        button(g, font, x + 2 * (aw + 4), y, aw, 16, "Kopieren", BTN, BTN_H, mx, my,
-                () -> { Profile c = Profiles.duplicate(p.name()); if (c != null) { selected = c.name(); say("§aKopie: §f" + c.name()); } });
-        button(g, font, x + 3 * (aw + 4), y, aw, 16, "Teilen", BTN, BTN_H, mx, my, () -> {
-            setClip(Profiles.export(p));
-            say("§aIn der Zwischenablage – andere können es mit \"Einfügen\" laden.");
-        });
-        if (!p.builtIn()) {
-            boolean ask = System.currentTimeMillis() - deleteAsk < 3000;
-            button(g, font, x + 4 * (aw + 4), y, aw, 16, ask ? "§lSicher?" : "Löschen", BAD, BAD_H, mx, my, () -> {
-                if (System.currentTimeMillis() - deleteAsk < 3000) { Profiles.delete(p.name()); selected = null; deleteAsk = 0; }
-                else deleteAsk = System.currentTimeMillis();
-            });
-        }
+        int lw = 96;
+        btn(g, f, x, y, lw, 18, act ? "Zurück" : "Laden", act ? SURF : GREEN, act ? SURF_H : GREEN_H, TEXT, mx, my, () -> Profiles.load(p.name()), null);
+        int ax = x + lw + 6, aw = (w - lw - 6 - 3 * 4) / 4;
+        btn(g, f, ax, y, aw, 18, "Überschreiben", mx, my, () -> { if (Profiles.overwrite(p.name())) say("Mit den Cheats überschrieben, die gerade an sind."); });
+        btn(g, f, ax + (aw + 4), y, aw, 18, "Kopieren", mx, my, () -> { Profile c = Profiles.duplicate(p.name()); if (c != null) { selected = c.name(); say("Kopie: " + c.name()); } });
+        btn(g, f, ax + 2 * (aw + 4), y, aw, 18, "Teilen", mx, my, () -> { setClip(Profiles.export(p)); say("In der Zwischenablage – mit \"Profil einfügen\" übernehmen."); });
+        boolean ask = System.currentTimeMillis() - deleteAsk < 3000;
+        btn(g, f, ax + 3 * (aw + 4), y, aw, 18, ask ? "Sicher?" : "Löschen", ask ? RED : SURF, RED_H, ask ? TEXT : SOFT, mx, my, () -> {
+            if (System.currentTimeMillis() - deleteAsk < 3000) { Profiles.delete(p.name()); selected = null; deleteAsk = 0; }
+            else deleteAsk = System.currentTimeMillis();
+        }, null);
+        y += 24;
+
+        int cw = (w - 3 * 4) / 4;
+        chip(g, f, x, y, cw, "Favorit", p.fav ? "ja" : "nein", p.fav, mx, my, () -> { p.fav = !p.fav; Config.save(); }, null);
+        chip(g, f, x + (cw + 4), y, cw, "Farbe", Profiles.COLOR_NAMES[Math.floorMod(p.color, Profiles.COLORS.length)], true, mx, my,
+                () -> { p.color = Math.floorMod(p.color + 1, Profiles.COLORS.length); Config.save(); },
+                () -> { p.color = Math.floorMod(p.color - 1, Profiles.COLORS.length); Config.save(); });
+        ClickGui.rr(g, x + (cw + 4) + cw - 12, y + 4, x + (cw + 4) + cw - 6, y + 10, 2, col(p));
+        chip(g, f, x + 2 * (cw + 4), y, cw, "Einstellungen", p.withSettings ? "mit" : "ohne", p.withSettings, mx, my,
+                () -> { p.withSettings = !p.withSettings; Config.save(); say(p.withSettings ? "Beim Laden kommen auch die gespeicherten Einstellungen." : "Beim Laden bleiben deine Einstellungen."); }, null);
+        chip(g, f, x + 3 * (cw + 4), y, cw, "Taste", waitKey ? "drücken…" : p.key >= 0 ? Keys.name(p.key) : "keine", p.key >= 0 || waitKey, mx, my,
+                () -> waitKey = !waitKey, () -> { p.key = -1; waitKey = false; Config.save(); say("Taste entfernt."); });
         y += 22;
 
-        // Cheats im Profil (anklicken = rein/raus)
-        g.text(font, p.builtIn() ? "§7Cheats in diesem Profil:" : "§7Cheats (anklicken = rein/raus):", x, y, 0xFFFFFFFF, false);
-        y += 11;
-        cheatSearch.render(g, font, x, y, w, mx, my);
-        y += 16;
-        cheatTop = y;
-        List<Module> list = p.builtIn() ? p.modules().stream().map(n -> TeizenClient.modules().byName(n)).filter(m -> m != null && ModuleManager.shown(m)).toList() : shownCheats(p);
-        int cols = Math.max(1, w / 120), cw = (w - (cols - 1) * 4) / cols, rh = 14;
-        int rows = Math.max(1, (listBottom - 6 - y) / rh);
+        text(g, f, "Cheats im Profil", x, y, SOFT);
+        String hint = "anklicken = rein/raus";
+        text(g, f, hint, x + w - tw(f, hint), y, DIM);
+        y += 12;
+        cheatSearch.render(g, f, x, y, w, mx, my);
+        y += 20;
+        String q = cheatSearch.query.toLowerCase(Locale.ROOT).trim();
+        List<Module> list = new ArrayList<>(), rest = new ArrayList<>();
+        for (Module m : TeizenClient.modules().all()) {
+            if (!ModuleManager.shown(m)) continue;
+            if (!q.isEmpty() && !m.name.toLowerCase(Locale.ROOT).contains(q) && !m.category.title.toLowerCase(Locale.ROOT).contains(q)) continue;
+            (has(p, m) ? list : rest).add(m);
+        }
+        list.addAll(rest);
+        int cols = Math.max(1, w / 128), cwid = (w - (cols - 1) * 4) / cols, rh = 16;
+        int bottom = wy + wh - 20;
+        int rows = Math.max(1, (bottom - y) / rh);
         int maxScroll = Math.max(0, (list.size() + cols - 1) / cols - rows);
         cheatScroll = Math.max(0, Math.min(cheatScroll, maxScroll));
         for (int i = cheatScroll * cols; i < list.size(); i++) {
             int r = i / cols - cheatScroll, c = i % cols;
             if (r >= rows) break;
             Module m = list.get(i);
-            int cx = x + c * (cw + 4), cy = y + r * rh;
-            boolean inside = has(p, m), hv = in(mx, my, cx, cy, cw, rh - 2);
-            g.fill(cx, cy, cx + cw, cy + rh - 2, inside ? (hv ? 0xFF2E7A50 : 0xC0245038) : (hv ? ROW_H : 0x90201830));
-            g.text(font, cut(font, (inside ? "§a✔ §f" : "§8· §7") + m.name + (m.isEnabled() ? " §8(an)" : ""), cw - 6), cx + 4, cy + 2, 0xFFFFFFFF, false);
-            if (!p.builtIn()) buttons.add(new Btn(cx, cy, cw, rh - 2, () -> Profiles.toggleModule(p, m.name), null));
+            int cx = x + c * (cwid + 4), cy = y + r * rh;
+            boolean on = has(p, m), hv = in(mx, my, cx, cy, cwid, rh - 3);
+            ClickGui.rr(g, cx, cy, cx + cwid, cy + rh - 3, 4, on ? (hv ? ClickGui.SEL_H : ClickGui.SEL) : (hv ? SURF_H : SURF));
+            int sx = cx + cwid - 18;
+            ClickGui.rr(g, sx, cy + 3, sx + 14, cy + rh - 6, 3, on ? ClickGui.ACCENT : 0x46FFFFFF);
+            ClickGui.rr(g, on ? sx + 8 : sx + 1, cy + 4, on ? sx + 13 : sx + 6, cy + rh - 7, 2, TEXT);
+            text(g, f, MenuFont.cut(f, m.name, cwid - 26), cx + 5, cy + 3, on ? TEXT : MUTED);
+            buttons.add(new Btn(cx, cy, cwid, rh - 3, () -> Profiles.toggleModule(p, m.name), null));
         }
-        if (maxScroll > 0) g.text(font, "§8Mausrad für mehr", x + w - font.width("Mausrad für mehr"), listBottom - 10, 0xFFFFFFFF, false);
+    }
+
+    private void chip(GuiGraphicsExtractor g, Font f, int x, int y, int w, String label, String value, boolean on, int mx, int my, Runnable a, Runnable right) {
+        boolean hv = in(mx, my, x, y, w, 15);
+        ClickGui.rr(g, x, y, x + w, y + 15, 4, hv ? SURF_H : SURF);
+        text(g, f, label, x + 5, y + 4, MUTED);
+        int vx = x + w - 5 - tw(f, value) - (label.equals("Farbe") ? 10 : 0);
+        text(g, f, value, vx, y + 4, on ? ClickGui.ACCENT_HI : DIM);
+        buttons.add(new Btn(x, y, w, 15, a, right));
     }
 
     private static String ago(long t) {
@@ -285,21 +289,15 @@ public final class ProfilesScreen extends TeizenScreen {
         return "vor " + s / 86400 + " Tag" + (s / 86400 == 1 ? "" : "en");
     }
 
-    private static String cut(Font font, String s, int w) {
-        if (font.width(s) <= w) return s;
-        while (s.length() > 1 && font.width(s + "…") > w) s = s.substring(0, s.length() - 1);
-        return s + "…";
-    }
-
     private void saveNew() {
         Profile p = Profiles.saveCurrentNew();
-        if (p != null) { selected = p.name(); renaming = true; nameEdit = p.name(); say("§aGespeichert – gib ihm gleich einen Namen."); }
+        if (p != null) { selected = p.name(); renaming = true; nameEdit = p.name(); say("Gespeichert – gib ihm einen Namen."); }
     }
 
     private void importClip() {
         Profile p = Profiles.importText(getClip());
-        if (p == null) say("§cIn der Zwischenablage ist kein Teizen-Profil.");
-        else { selected = p.name(); say("§aEingefügt: §f" + p.name()); }
+        if (p == null) say("In der Zwischenablage ist kein Teizen-Profil.");
+        else { selected = p.name(); say("Eingefügt: " + p.name()); }
     }
 
     private void setClip(String s) {
@@ -314,13 +312,13 @@ public final class ProfilesScreen extends TeizenScreen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
-        double mx = e.x(), my = e.y();
-        if (search.click(mx, my)) { cheatSearch.focused = false; return true; }
-        if (cheatSearch.click(mx, my)) { search.focused = false; return true; }
+        double mx = e.x() / uiScale, my = e.y() / uiScale;
+        if (cheatSearch.click(mx, my)) return true;
         for (Btn b : new ArrayList<>(buttons)) {
             if (!in(mx, my, b.x, b.y, b.w, b.h)) continue;
+            if (renaming) commitRename();
             if (e.button() == 1) { if (b.right != null) b.right.run(); }
-            else b.action.run();
+            else if (b.action != null) b.action.run();
             Clicks.play(1f);
             return true;
         }
@@ -332,13 +330,13 @@ public final class ProfilesScreen extends TeizenScreen {
         Profile p = sel();
         renaming = false;
         if (p == null || nameEdit.trim().equals(p.name())) return;
-        if (Profiles.rename(p.name(), nameEdit)) { selected = nameEdit.trim(); say("§aUmbenannt."); }
+        if (Profiles.rename(p.name(), nameEdit)) { selected = nameEdit.trim(); say("Umbenannt."); }
     }
 
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
         int d = -(int) Math.signum(sy);
-        if (mx < detX) listScroll = Math.max(0, listScroll + d);
+        if (mx / uiScale < wx + sideW) listScroll = Math.max(0, listScroll + d);
         else cheatScroll = Math.max(0, cheatScroll + d);
         return true;
     }
@@ -349,7 +347,6 @@ public final class ProfilesScreen extends TeizenScreen {
             if (e.isAllowedChatCharacter() && nameEdit.length() < 24) nameEdit += e.codepointAsString();
             return true;
         }
-        if (search.charTyped(e)) { listScroll = 0; return true; }
         if (cheatSearch.charTyped(e)) { cheatScroll = 0; return true; }
         return super.charTyped(e);
     }
@@ -362,13 +359,13 @@ public final class ProfilesScreen extends TeizenScreen {
             waitKey = false;
             if (p == null) return true;
             if (k == dev.teizen.client.compat.K.ESCAPE || k == dev.teizen.client.compat.K.BACKSPACE || k == dev.teizen.client.compat.K.DELETE) {
-                p.key = -1; say("§7Taste entfernt.");
+                p.key = -1; say("Taste entfernt.");
             } else if (k == TeizenClient.menuKey) {
-                say("§cDas ist die Menü-Taste – nimm eine andere.");
+                say("Das ist die Menü-Taste – nimm eine andere.");
             } else {
-                p.key = k; say("§aTaste " + dev.teizen.client.util.Keys.name(k) + " lädt jetzt §f" + p.name());
+                p.key = k; say("Taste " + Keys.name(k) + " lädt jetzt " + p.name());
             }
-            dev.teizen.client.core.Config.save();
+            Config.save();
             return true;
         }
         if (renaming) {
@@ -377,14 +374,10 @@ public final class ProfilesScreen extends TeizenScreen {
             if (k == dev.teizen.client.compat.K.ESCAPE) { renaming = false; return true; }
             return true;
         }
-        if (search.keyPressed(e)) { listScroll = 0; return true; }
         if (cheatSearch.keyPressed(e)) { cheatScroll = 0; return true; }
         if (k == dev.teizen.client.compat.K.ESCAPE) { onClose(); return true; }
         return super.keyPressed(e);
     }
-
-    // -------- Selbsttest
-    public void testSelect(String name) { selected = name; }
 
     @Override
     public void onClose() { mc.gui.setScreen(parent); }

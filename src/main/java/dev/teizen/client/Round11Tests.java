@@ -214,11 +214,16 @@ final class Round11Tests {
                 if (!after(10)) return;
                 Profiles.off(false);
                 dev.teizen.client.modules.PanicButton.allOff();
+                // keine fertigen Profile mehr: eigenes "PvP" anlegen
+                for (String n : new String[]{"killaura", "criticals", "autototem", "antiknockback"}) mod(n).setEnabled(true);
+                Profiles.save("PvP");
+                dev.teizen.client.modules.PanicButton.allOff();
                 Profiles.toggle("pvp");
                 flag1 = "PvP".equals(Profiles.active) && mod("killaura").isEnabled() && mod("criticals").isEnabled() && mod("autototem").isEnabled()
                         && mod("antiknockback").isEnabled();
                 Profiles.toggle("pvp");
                 flag2 = Profiles.active == null && !mod("killaura").isEnabled() && !mod("criticals").isEnabled() && !mod("autototem").isEnabled();
+                Profiles.delete("PvP");
                 text = "PvP an: KillAura/Criticals/AutoTotem/AntiKnockback=" + yes(flag1) + ", PvP aus: alles wieder aus=" + yes(flag2);
                 // eigenes Profil mit Einstellung
                 t("///fullbright");
@@ -241,6 +246,10 @@ final class Round11Tests {
                 boolean deleted = Profiles.delete("testprofil") && Profiles.get("testprofil") == null;
                 result("Profile: " + text + "; eigenes Profil gespeichert=" + yes(saved) + ", an (mit Einstellung 77)=" + yes(ownOn) + ", aus (Einstellung wieder 20)=" + yes(ownOff)
                         + ", in der Config=" + yes(inConfig) + ", gelöscht=" + yes(deleted) + " " + ok(flag1 && flag2 && saved && ownOn && ownOff && inConfig && deleted));
+                mod("playeresp").setEnabled(true);
+                mod("fullbright").setEnabled(true);
+                Profiles.save("Erkunden");
+                dev.teizen.client.modules.PanicButton.allOff();
                 mc.gui.setScreen(new Overview());
                 next();
             }
@@ -259,6 +268,7 @@ final class Round11Tests {
                 double[] c = ov.profileButtonCenter("Erkunden");
                 if (c != null) click(ov, c, 0);
                 flag2 = Profiles.active == null && !mod("playeresp").isEnabled();
+                Profiles.delete("Erkunden");
                 result("Profil-Knöpfe in der Übersicht: Erkunden an per Klick=" + yes(flag1) + ", nochmal Klick = aus=" + yes(flag2) + " " + ok(flag1 && flag2));
                 // HUD-Knopf in der Übersicht
                 click(ov, ov.hudButtonCenter(), 0);

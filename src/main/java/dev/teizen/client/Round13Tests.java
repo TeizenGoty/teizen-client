@@ -2984,7 +2984,8 @@ final class Round13Tests {
                 SelfTest.jump(6030);
             }
             case 6030 -> {
-                if (!after(30)) return true;
+                if (SelfTest.local() == 30) SelfTest.shot2("profil-menue");
+                if (!after(50)) return true;
                 boolean open = mc.gui.screen() instanceof dev.teizen.client.gui.ProfilesScreen;
                 mc.gui.setScreen(null);
                 boolean del = dev.teizen.client.core.Profiles.delete("Test Lade Platz") && dev.teizen.client.core.Profiles.get("Test Lade Platz") == null;
