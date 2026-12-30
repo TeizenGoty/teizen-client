@@ -972,6 +972,7 @@ final class Round13Tests {
                 for (BlockPos p : BlockPos.betweenClosed(apBase.offset(-13, 0, -13), apBase.offset(13, 25, 13)))
                     if (mc.level.getBlockState(p).is(net.minecraft.tags.BlockTags.LOGS)) left++;
                 left -= 4; // Haus
+                if (local() % 200 == 0 && left > 0) log("TreeBot-Test " + local() + ": übrig=" + left + " | " + tb.info() + " | " + get(AutoMine.class).debugState());
                 if (left > 0 && tb.isEnabled() && !after(2400)) return true;
                 int house = 0;
                 for (int dy = 0; dy <= 3; dy++) if (mc.level.getBlockState(apBase.offset(8, dy, 8)).is(net.minecraft.world.level.block.Blocks.OAK_LOG)) house++;
