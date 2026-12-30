@@ -331,6 +331,19 @@ public final class Profiles {
         Config.save();
     }
 
+    /** Alle Cheats, die gerade an sind, ins Profil dazunehmen (die anderen bleiben drin). */
+    public static int addCurrent(Profile p) {
+        if (p == null || p.builtIn()) return 0;
+        int n = 0;
+        for (Module m : TeizenClient.modules().all()) {
+            if (!m.isEnabled() || keep(m)) continue;
+            boolean in = false;
+            for (String s : p.modules()) if (s.equalsIgnoreCase(m.name)) { in = true; break; }
+            if (!in) { toggleModule(p, m.name); n++; }
+        }
+        return n;
+    }
+
     public static int ownCount() { int n = 0; for (Profile p : ALL.values()) if (!p.builtIn()) n++; return n; }
 
     /** Reihenfolge fürs Menü: Favoriten, dann eigene (zuletzt benutzt zuerst), dann fertige. */

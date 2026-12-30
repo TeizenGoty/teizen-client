@@ -147,7 +147,7 @@ public final class ProfilesScreen extends TeizenScreen {
         else details(g, f, p, bx, bw, mx, my);
 
         boolean t = System.currentTimeMillis() < toastUntil;
-        String foot = t ? toast : "Esc schließen · Rechtsklick auf ein Profil = sofort laden";
+        String foot = t ? toast : "Esc schließen · Rechtsklick auf ein Profil = sofort laden · Rechtsklick auf \"Jetzige rein\" = nur die jetzigen";
         MenuFont.centered(g, f, foot, wx + sideW + (ww - sideW) / 2, wy + wh - 13, t ? ClickGui.ACCENT_HI : DIM);
     }
 
@@ -157,7 +157,7 @@ public final class ProfilesScreen extends TeizenScreen {
         String cnt = String.valueOf(Profiles.ownCount());
         text(g, f, cnt, x + w - tw(f, cnt), y, DIM);
         y += 16;
-        btn(g, f, x, y, w, 16, "+ Neues Profil", ClickGui.acc(0xC0), ClickGui.ACCENT_HI, TEXT, mx, my, this::saveNew, null);
+        btn(g, f, x, y, w, 16, "+ Neues Profil aus jetzigen", ClickGui.acc(0xC0), ClickGui.ACCENT_HI, TEXT, mx, my, this::saveNew, null);
         y += 20;
         int half = (w - 4) / 2;
         btn(g, f, x, y, half, 14, "Alles aus", mx, my, () -> say(Profiles.allOff() + " Cheats aus – Rückgängig geht"));
@@ -216,7 +216,9 @@ public final class ProfilesScreen extends TeizenScreen {
         int lw = 96;
         btn(g, f, x, y, lw, 18, act ? "Zurück" : "Laden", act ? SURF : GREEN, act ? SURF_H : GREEN_H, TEXT, mx, my, () -> Profiles.load(p.name()), null);
         int ax = x + lw + 6, aw = (w - lw - 6 - 3 * 4) / 4;
-        btn(g, f, ax, y, aw, 18, "Überschreiben", mx, my, () -> { if (Profiles.overwrite(p.name())) say("Mit den Cheats überschrieben, die gerade an sind."); });
+        btn(g, f, ax, y, aw, 18, "Jetzige rein", mx, my, () -> say(Profiles.addCurrent(p) + " Cheats dazu, die gerade an sind."), () -> {
+            if (Profiles.overwrite(p.name())) say("Nur noch die Cheats, die gerade an sind.");
+        });
         btn(g, f, ax + (aw + 4), y, aw, 18, "Kopieren", mx, my, () -> { Profile c = Profiles.duplicate(p.name()); if (c != null) { selected = c.name(); say("Kopie: " + c.name()); } });
         btn(g, f, ax + 2 * (aw + 4), y, aw, 18, "Teilen", mx, my, () -> { setClip(Profiles.export(p)); say("In der Zwischenablage – mit \"Profil einfügen\" übernehmen."); });
         boolean ask = System.currentTimeMillis() - deleteAsk < 3000;
@@ -239,7 +241,7 @@ public final class ProfilesScreen extends TeizenScreen {
         y += 22;
 
         text(g, f, "Cheats im Profil", x, y, SOFT);
-        String hint = "anklicken = rein/raus";
+        String hint = "anklicken = rein/raus · grünes an = gerade eingeschaltet";
         text(g, f, hint, x + w - tw(f, hint), y, DIM);
         y += 12;
         cheatSearch.render(g, f, x, y, w, mx, my);
@@ -267,7 +269,9 @@ public final class ProfilesScreen extends TeizenScreen {
             int sx = cx + cwid - 18;
             ClickGui.rr(g, sx, cy + 3, sx + 14, cy + rh - 6, 3, on ? ClickGui.ACCENT : 0x46FFFFFF);
             ClickGui.rr(g, on ? sx + 8 : sx + 1, cy + 4, on ? sx + 13 : sx + 6, cy + rh - 7, 2, TEXT);
-            text(g, f, MenuFont.cut(f, m.name, cwid - 26), cx + 5, cy + 3, on ? TEXT : MUTED);
+            String label = MenuFont.cut(f, m.name, cwid - 26 - (m.isEnabled() ? tw(f, " an") : 0));
+            text(g, f, label, cx + 5, cy + 3, on ? TEXT : MUTED);
+            if (m.isEnabled()) text(g, f, "an", cx + 5 + tw(f, label) + 4, cy + 3, ON_TEXT);
             buttons.add(new Btn(cx, cy, cwid, rh - 3, () -> Profiles.toggleModule(p, m.name), null));
         }
     }

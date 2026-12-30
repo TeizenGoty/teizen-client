@@ -2975,9 +2975,12 @@ final class Round13Tests {
                 boolean undo = get(Radar.class).isEnabled() && !get(Fullbright.class).isEnabled();
                 String ex = tp == null ? "" : dev.teizen.client.core.Profiles.export(tp);
                 var imp = dev.teizen.client.core.Profiles.importText(ex);
+                get(Radar.class).setEnabled(true);
+                boolean addCur = tp != null && dev.teizen.client.core.Profiles.addCurrent(tp) >= 1 && tp.modules().stream().anyMatch(n -> n.equalsIgnoreCase("Radar"));
+                log("Profil jetzige rein: " + addCur);
                 boolean share = imp != null && imp.modules().size() == 3;
-                result("Profil-Menü: speichern=" + yes(saved) + ", umbenennen=" + yes(ren) + ", laden genau=" + yes(exact) + ", rückgängig=" + yes(undo) + ", teilen=" + yes(share)
-                        + " " + ok(saved && ren && exact && undo && share));
+                result("Profil-Menü: speichern=" + yes(saved) + ", umbenennen=" + yes(ren) + ", laden genau=" + yes(exact) + ", rückgängig=" + yes(undo) + ", teilen=" + yes(share) + ", jetzige rein=" + yes(addCur)
+                        + " " + ok(saved && ren && exact && undo && share && addCur));
                 if (imp != null) dev.teizen.client.core.Profiles.delete(imp.name());
                 get(Radar.class).setEnabled(false);
                 mc.gui.setScreen(new dev.teizen.client.gui.ProfilesScreen(null));
