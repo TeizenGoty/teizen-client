@@ -146,7 +146,10 @@ public final class Profiles {
     }
 
     /** Eigenes Profil aus den gerade eingeschalteten Cheats (mit Einstellungen) speichern. */
-    public static boolean save(String name) {
+    public static boolean save(String name) { return save(name, false); }
+
+    /** @param allowEmpty auch ohne eingeschaltete Cheats speichern (leeres Profil, Cheats dann im Menü anklicken) */
+    public static boolean save(String name, boolean allowEmpty) {
         if (!validName(name)) {
             Chat.error("Name: nur Buchstaben/Zahlen/Leerzeichen, höchstens 24 Zeichen, z.B. ///profil speichern mein_pvp");
             return false;
@@ -165,7 +168,7 @@ public final class Profiles {
             }
             if (!s.isEmpty()) settings.put(m.name, s);
         }
-        if (mods.isEmpty()) { Chat.error("Es ist gerade kein Cheat an. Erst die Cheats einschalten, dann speichern."); return false; }
+        if (mods.isEmpty() && !allowEmpty) { Chat.error("Es ist gerade kein Cheat an. Erst die Cheats einschalten, dann speichern."); return false; }
         Profile np = new Profile(name, mods, settings, false);
         if (old != null) { np.fav = old.fav; np.color = old.color; np.key = old.key; np.withSettings = old.withSettings; np.uses = old.uses; np.lastUsed = old.lastUsed; }
         else np.color = ALL.size() % COLORS.length;
@@ -305,7 +308,7 @@ public final class Profiles {
     /** Jetzt eingeschaltete Cheats als neues Profil (Name automatisch). */
     public static Profile saveCurrentNew() {
         String n = freeName("Profil " + (ownCount() + 1));
-        return save(n) ? get(n) : null;
+        return save(n, true) ? get(n) : null;
     }
 
     /** Profil mit den jetzt eingeschalteten Cheats überschreiben (Name, Farbe, Taste bleiben). */

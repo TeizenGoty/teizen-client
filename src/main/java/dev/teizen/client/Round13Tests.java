@@ -2958,6 +2958,10 @@ final class Round13Tests {
             case 6029 -> {
                 // Profil-Menü: jetzige Cheats speichern, laden = genau diese an, andere aus; umbenennen, ändern, teilen, rückgängig
                 for (Module m : dev.teizen.client.TeizenClient.modules().all()) if (m.isEnabled() && !(m instanceof PanicButton)) m.setEnabled(false);
+                var empty = dev.teizen.client.core.Profiles.saveCurrentNew();
+                boolean emptyOk = empty != null && empty.modules().isEmpty();
+                if (empty != null) dev.teizen.client.core.Profiles.delete(empty.name());
+                log("Profil leer anlegen: " + emptyOk);
                 get(Fullbright.class).setEnabled(true);
                 get(AutoSprint.class).setEnabled(true);
                 var p = dev.teizen.client.core.Profiles.saveCurrentNew();
@@ -2979,8 +2983,8 @@ final class Round13Tests {
                 boolean addCur = tp != null && dev.teizen.client.core.Profiles.addCurrent(tp) >= 1 && tp.modules().stream().anyMatch(n -> n.equalsIgnoreCase("Radar"));
                 log("Profil jetzige rein: " + addCur);
                 boolean share = imp != null && imp.modules().size() == 3;
-                result("Profil-Menü: speichern=" + yes(saved) + ", umbenennen=" + yes(ren) + ", laden genau=" + yes(exact) + ", rückgängig=" + yes(undo) + ", teilen=" + yes(share) + ", jetzige rein=" + yes(addCur)
-                        + " " + ok(saved && ren && exact && undo && share && addCur));
+                result("Profil-Menü: speichern=" + yes(saved) + ", umbenennen=" + yes(ren) + ", laden genau=" + yes(exact) + ", rückgängig=" + yes(undo) + ", teilen=" + yes(share) + ", jetzige rein=" + yes(addCur) + ", leeres Profil=" + yes(emptyOk)
+                        + " " + ok(saved && ren && exact && undo && share && addCur && emptyOk));
                 if (imp != null) dev.teizen.client.core.Profiles.delete(imp.name());
                 get(Radar.class).setEnabled(false);
                 mc.gui.setScreen(new dev.teizen.client.gui.ProfilesScreen(null));

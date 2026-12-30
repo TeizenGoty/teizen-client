@@ -216,7 +216,7 @@ public final class ProfilesScreen extends TeizenScreen {
         int lw = 96;
         btn(g, f, x, y, lw, 18, act ? "Zurück" : "Laden", act ? SURF : GREEN, act ? SURF_H : GREEN_H, TEXT, mx, my, () -> Profiles.load(p.name()), null);
         int ax = x + lw + 6, aw = (w - lw - 6 - 3 * 4) / 4;
-        btn(g, f, ax, y, aw, 18, "Jetzige rein", mx, my, () -> say(Profiles.addCurrent(p) + " Cheats dazu, die gerade an sind."), () -> {
+        btn(g, f, ax, y, aw, 18, "Jetzige rein", SURF, SURF_H, SOFT, mx, my, () -> say(Profiles.addCurrent(p) + " Cheats dazu, die gerade an sind."), () -> {
             if (Profiles.overwrite(p.name())) say("Nur noch die Cheats, die gerade an sind.");
         });
         btn(g, f, ax + (aw + 4), y, aw, 18, "Kopieren", mx, my, () -> { Profile c = Profiles.duplicate(p.name()); if (c != null) { selected = c.name(); say("Kopie: " + c.name()); } });
@@ -295,7 +295,9 @@ public final class ProfilesScreen extends TeizenScreen {
 
     private void saveNew() {
         Profile p = Profiles.saveCurrentNew();
-        if (p != null) { selected = p.name(); renaming = true; nameEdit = p.name(); say("Gespeichert – gib ihm einen Namen."); }
+        if (p == null) { say("Ging nicht."); return; }
+        selected = p.name(); renaming = true; nameEdit = p.name();
+        say(p.modules().isEmpty() ? "Leeres Profil – klick rechts die Cheats an, die rein sollen." : "Gespeichert – gib ihm einen Namen.");
     }
 
     private void importClip() {
