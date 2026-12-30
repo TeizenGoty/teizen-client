@@ -959,6 +959,11 @@ final class Round13Tests {
             }
             case 798 -> {
                 if (!after(30)) return true;
+                // Befehle laufen in der CI nacheinander mit Pause: erst weitermachen, wenn Haus und Setzlinge wirklich da sind (max 600 Ticks)
+                boolean ready = mc.level.getBlockState(apBase.offset(10, 3, 8)).is(net.minecraft.world.level.block.Blocks.OAK_PLANKS)
+                        && mc.player.getInventory().getItem(2).is(net.minecraft.world.item.Items.OAK_SAPLING);
+                if (!ready && !after(600)) return true;
+                if (!ready) log("TreeBot-Aufbau nicht fertig nach 600 Ticks");
                 int logs = 0;
                 for (BlockPos p : BlockPos.betweenClosed(apBase.offset(-13, 0, -13), apBase.offset(13, 25, 13)))
                     if (mc.level.getBlockState(p).is(net.minecraft.tags.BlockTags.LOGS)) logs++;
