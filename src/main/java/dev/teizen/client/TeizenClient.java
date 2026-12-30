@@ -29,7 +29,7 @@ public final class TeizenClient implements ClientModInitializer {
     /** Taste fürs Menü (Standard: rechte Shift-Taste). */
     public static int menuKey = K.RIGHT_SHIFT;
     /** Build-Kennung (steht oben links im Menü) – so sieht man, welche Jar läuft. */
-    public static final String BUILD = "16.12-CE";
+    public static final String BUILD = "16.12-BP";
 
     private final Map<Integer, Boolean> wasDown = new HashMap<>();
     private boolean greeted;
@@ -163,6 +163,12 @@ public final class TeizenClient implements ClientModInitializer {
                 m.toggle();
                 Config.save();
             }
+        }
+        // Profil-Tasten (Profil-Menü): Taste = Profil laden
+        for (dev.teizen.client.core.Profiles.Profile pr : dev.teizen.client.core.Profiles.all()) {
+            if (pr.key < 0 || pr.key == menuKey) continue;
+            boolean p = now.computeIfAbsent(pr.key, k -> pressed(mc, k));
+            if (p && noScreen && mc.player != null && mods == 0) { dev.teizen.client.core.Profiles.load(pr.name()); break; }
         }
     }
 }

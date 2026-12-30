@@ -71,7 +71,7 @@ public final class ClickGui extends TeizenScreen {
     /** Linke Kante des rechten Bereichs im letzten Bild (zum Scrollen). */
     private int drawerX = Integer.MAX_VALUE;
 
-    private enum Kind { CAT, FAV_TAB, ALL_TAB, FILTER, CARD, SWITCH, SETTING, PANIC, OP, MERKEN, DETAIL_SWITCH, PROFILE, HUD, SCHEM, PACKS, KEY, STAR,
+    private enum Kind { CAT, FAV_TAB, ALL_TAB, FILTER, CARD, SWITCH, SETTING, PANIC, OP, MERKEN, DETAIL_SWITCH, PROFILE, HUD, SCHEM, PACKS, PROFILES, KEY, STAR,
         BAR_MID, BAR_RIGHT, CLOSE, SOUND, DESIGN, STOPBOTS }
     private record Hit(Kind kind, int x1, int y1, int x2, int y2, Object a, Object b) {
         boolean in(double mx, double my) { return mx >= x1 && mx < x2 && my >= y1 && my < y2; }
@@ -383,8 +383,8 @@ public final class ClickGui extends TeizenScreen {
         chip(g, font, x, by, w, "Klick", Clicks.name(), Clicks.current > 0, mx, my, Kind.SOUND);
         if (over(mx, my, x, by, x2, by + 13)) tip(g, font, MenuFont.comp("Klick-Geräusch im Menü: Linksklick = nächstes, Rechtsklick = voriges"), mx, my);
         by -= 16;
-        String[] labels = {"Alle Bots stoppen", "Einstellungen", "HUD verschieben", "Schematics", "Texturpakete"};
-        Kind[] kinds = {Kind.STOPBOTS, Kind.DESIGN, Kind.HUD, Kind.SCHEM, Kind.PACKS};
+        String[] labels = {"Alle Bots stoppen", "Einstellungen", "HUD verschieben", "Schematics", "Texturpakete", "Profile"};
+        Kind[] kinds = {Kind.STOPBOTS, Kind.DESIGN, Kind.HUD, Kind.SCHEM, Kind.PACKS, Kind.PROFILES};
         for (int i = 0; i < labels.length; i++) {
             boolean h = over(mx, my, x, by, x2, by + 13);
             rr(g, x, by, x2, by + 13, 4, h ? SURF_H : SURF);
@@ -718,6 +718,7 @@ public final class ClickGui extends TeizenScreen {
             case PROFILE -> dev.teizen.client.core.Profiles.toggle((String) hit.a);
             case HUD -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(new HudEditorScreen(this));
             case SCHEM -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(new SchematicsScreen(this));
+            case PROFILES -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(new ProfilesScreen(this));
             case PACKS -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(new TexturePackScreen(this));
             case STOPBOTS -> {
                 int n = dev.teizen.client.core.Bots.stopAll();

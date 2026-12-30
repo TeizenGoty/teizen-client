@@ -391,9 +391,12 @@ public final class Commands {
                 }
             }
             case "profil", "profile", "profiles" -> {
-                if (a.length < 2) { Profiles.list(); return; }
+                if (a.length < 2) { mc.execute(() -> mc.gui.setScreen(new dev.teizen.client.gui.ProfilesScreen(null))); return; }
                 String sub = a[1].toLowerCase(Locale.ROOT);
                 switch (sub) {
+                    case "laden", "load" -> { if (a.length < 3) Chat.error("///profil laden <Name>"); else Profiles.load(String.join(" ", java.util.Arrays.copyOfRange(a, 2, a.length))); }
+                    case "rueckgaengig", "rückgängig", "undo" -> Profiles.undo();
+                    case "menu", "menü" -> mc.execute(() -> mc.gui.setScreen(new dev.teizen.client.gui.ProfilesScreen(null)));
                     case "speichern", "save", "neu" -> { if (a.length < 3) Chat.error("///profil speichern <Name>"); else Profiles.save(a[2]); }
                     case "loeschen", "löschen", "delete", "weg" -> { if (a.length < 3) Chat.error("///profil loeschen <Name>"); else Profiles.delete(a[2]); }
                     case "aus", "off" -> Profiles.off(true);

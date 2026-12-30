@@ -2955,6 +2955,42 @@ final class Round13Tests {
                 tn.setEnabled(false);
                 SelfTest.jump(6014);
             }
+            case 6029 -> {
+                // Profil-Menü: jetzige Cheats speichern, laden = genau diese an, andere aus; umbenennen, ändern, teilen, rückgängig
+                for (Module m : dev.teizen.client.TeizenClient.modules().all()) if (m.isEnabled() && !(m instanceof PanicButton)) m.setEnabled(false);
+                get(Fullbright.class).setEnabled(true);
+                get(AutoSprint.class).setEnabled(true);
+                var p = dev.teizen.client.core.Profiles.saveCurrentNew();
+                boolean saved = p != null && p.modules().size() == 2;
+                String nm = p == null ? "" : p.name();
+                boolean ren = p != null && dev.teizen.client.core.Profiles.rename(nm, "Test Lade Platz");
+                var tp = dev.teizen.client.core.Profiles.get("Test Lade Platz");
+                if (tp != null) dev.teizen.client.core.Profiles.toggleModule(tp, "Zoom");
+                get(Fullbright.class).setEnabled(false);
+                get(AutoSprint.class).setEnabled(false);
+                get(Radar.class).setEnabled(true);
+                dev.teizen.client.core.Profiles.load("Test Lade Platz");
+                boolean exact = get(Fullbright.class).isEnabled() && get(AutoSprint.class).isEnabled() && get(Zoom.class).isEnabled() && !get(Radar.class).isEnabled();
+                dev.teizen.client.core.Profiles.undo();
+                boolean undo = get(Radar.class).isEnabled() && !get(Fullbright.class).isEnabled();
+                String ex = tp == null ? "" : dev.teizen.client.core.Profiles.export(tp);
+                var imp = dev.teizen.client.core.Profiles.importText(ex);
+                boolean share = imp != null && imp.modules().size() == 3;
+                result("Profil-Menü: speichern=" + yes(saved) + ", umbenennen=" + yes(ren) + ", laden genau=" + yes(exact) + ", rückgängig=" + yes(undo) + ", teilen=" + yes(share)
+                        + " " + ok(saved && ren && exact && undo && share));
+                if (imp != null) dev.teizen.client.core.Profiles.delete(imp.name());
+                get(Radar.class).setEnabled(false);
+                mc.gui.setScreen(new dev.teizen.client.gui.ProfilesScreen(null));
+                SelfTest.jump(6030);
+            }
+            case 6030 -> {
+                if (!after(30)) return true;
+                boolean open = mc.gui.screen() instanceof dev.teizen.client.gui.ProfilesScreen;
+                mc.gui.setScreen(null);
+                boolean del = dev.teizen.client.core.Profiles.delete("Test Lade Platz") && dev.teizen.client.core.Profiles.get("Test Lade Platz") == null;
+                result("Profil-Menü Fenster: offen und gezeichnet=" + yes(open) + ", löschen=" + yes(del) + " " + ok(open && del));
+                SelfTest.jump(6014);
+            }
             case 6014 -> {
                 if (!after(5)) return true;
                 // FreeLook: Maus dreht die Kamera, die Figur nicht
