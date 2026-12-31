@@ -1017,8 +1017,18 @@ public final class AutoMine extends Module {
             return " [Drop-Block=" + Ids.path(mc.level.getBlockState(ib).getBlock()) + " darüber=" + Ids.path(mc.level.getBlockState(ib.above()).getBlock())
                     + " darunter=" + Ids.path(mc.level.getBlockState(ib.below()).getBlock()) + " Fuß-vorn=" + Ids.path(mc.level.getBlockState(feet.relative(d)).getBlock())
                     + " Kopf-vorn=" + Ids.path(mc.level.getBlockState(feet.above().relative(d)).getBlock()) + " Drop-y=" + String.format(java.util.Locale.ROOT, "%.2f", pickup.getY())
-                    + " Spieler-y=" + String.format(java.util.Locale.ROOT, "%.2f", mc.player.getY()) + " Drop-auf-Boden=" + pickup.onGround() + "]";
+                    + " Spieler-y=" + String.format(java.util.Locale.ROOT, "%.2f", mc.player.getY()) + " Drop-auf-Boden=" + pickup.onGround()
+                    + dropWallInfo() + " status=" + status + "]";
         } catch (Throwable t) { return ""; }
+    }
+
+    /** Fehlersuche: Wand zwischen Spieler und Drop – darf sie abgebaut werden, und warum nicht? */
+    private String dropWallInfo() {
+        double dx = pickup.getX() - mc.player.getX(), dz = pickup.getZ() - mc.player.getZ();
+        BlockPos w = frontBlock(dx, dz);
+        if (w == null) return " Wand=keine horiz=" + String.format(java.util.Locale.ROOT, "%.2f", Math.sqrt(dx * dx + dz * dz));
+        return " Wand=" + w.toShortString() + " " + Ids.path(mc.level.getBlockState(w).getBlock()) + " abbaubar=" + Breaker.canBreak(w)
+                + " räumbar=" + MinePath.canClear(mc.level, w) + " sicher=" + safeToDig(w) + " horiz=" + String.format(java.util.Locale.ROOT, "%.2f", Math.sqrt(dx * dx + dz * dz));
     }
 
     /** Graben zum Drop ist Fortschritt (vorher: nach 2 s "kommt nicht näher" -> Diamant liegen gelassen). */
