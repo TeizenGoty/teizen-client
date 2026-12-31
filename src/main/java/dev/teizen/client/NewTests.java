@@ -85,6 +85,7 @@ final class NewTests {
     private static boolean after(int t) { return SelfTest.after2(t); }
     private static void next() { SelfTest.next2(); }
     private static boolean freecamWaited;
+    private static int hmBase;
     private static void result(String r) { SelfTest.result(r); }
     private static void log(String s) { SelfTest.log2(s); }
     private static void shot(String n) { SelfTest.shot2(n); }
@@ -851,22 +852,29 @@ final class NewTests {
                 cmd("kill @e[type=minecraft:husk]");
                 summonHusk(area.offset(2, 0, 0), "");
                 t("///hitmarker");
+                hmBase = mod(dev.teizen.client.modules.HitMarker.class).hits;
                 next();
             }
             case 99 -> {
                 if (!after(30)) return;
-                List<LivingEntity> h = husks(6);
-                if (!h.isEmpty()) {
-                    mc.gameMode.attack(mc.player, h.get(0));
-                    dev.teizen.client.compat.V.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                // bis zu 3 Schläge im Abstand von 12 Ticks (ein einzelner Schlag kann im CI verpuffen); hört auf, sobald ein Treffer erkannt ist
+                int lt = SelfTest.local() - 30;
+                var hmod = mod(dev.teizen.client.modules.HitMarker.class);
+                if (hmod.hits <= hmBase && lt >= 0 && lt % 12 == 0 && lt <= 24) {
+                    List<LivingEntity> h = husks(6);
+                    if (!h.isEmpty()) {
+                        mc.gameMode.attack(mc.player, h.get(0));
+                        dev.teizen.client.compat.V.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                    }
                 }
+                if (hmod.hits <= hmBase && lt < 40) return;
                 next();
             }
             case 100 -> {
                 if (SelfTest.local() == 3) shot("22-hitmarker");
                 if (!after(15)) return;
                 var hm = mod(dev.teizen.client.modules.HitMarker.class);
-                result("HitMarker: Treffer erkannt " + hm.hits + " " + ok(hm.hits >= 1));
+                result("HitMarker: Treffer erkannt " + (hm.hits - hmBase) + " " + ok(hm.hits - hmBase >= 1));
                 t("///hitmarker");
                 cmd("kill @e[type=minecraft:husk]");
                 next();

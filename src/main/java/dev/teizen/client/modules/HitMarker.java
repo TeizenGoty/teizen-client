@@ -18,6 +18,7 @@ public final class HitMarker extends Module {
     public int hits;
     private LivingEntity target;
     private float healthBefore;
+    private int hurtBefore;
     private int waitTicks;
     private int show;
     private float lastDamage;
@@ -34,6 +35,7 @@ public final class HitMarker extends Module {
         if (h == null || !h.isEnabled() || !(e instanceof LivingEntity le)) return;
         h.target = le;
         h.healthBefore = le.getHealth() + le.getAbsorptionAmount();
+        h.hurtBefore = le.hurtTime;
         h.waitTicks = 10;
     }
 
@@ -43,8 +45,10 @@ public final class HitMarker extends Module {
         if (target == null || waitTicks <= 0) { target = null; return; }
         waitTicks--;
         float now = target.isAlive() ? target.getHealth() + target.getAbsorptionAmount() : 0;
-        // Treffer = Gegner hat Leben verloren oder zuckt gerade (Schaden kam an)
-        if (now < healthBefore - 0.01f || target.hurtTime > 0 || !target.isAlive()) {
+        // Treffer = Gegner hat Leben verloren, ist tot oder zuckt NEU (hurtTime wurde wieder hochgesetzt).
+        // Zuckte er schon vor dem Schlag (Schutzzeit nach dem letzten Treffer), zählt altes Zucken nicht mehr als Treffer.
+        boolean freshHurt = target.hurtTime > 0 && target.hurtTime >= hurtBefore;
+        if (now < healthBefore - 0.01f || freshHurt || !target.isAlive()) {
             lastDamage = Math.max(0, healthBefore - now);
             kill = !target.isAlive() || now <= 0;
             show = duration.integer();

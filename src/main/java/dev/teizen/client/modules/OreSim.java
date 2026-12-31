@@ -42,6 +42,9 @@ public final class OreSim extends Module {
     protected void onEnable() {
         Long s = OreSimEngine.seedNow();
         if (s == null) dev.teizen.client.util.Chat.error("OreSim braucht den Seed der Welt: ///seed <zahl> (oder Seed-Mod).");
+        // Ehrlicher Hinweis: im Selbsttest auf 26.4 stimmen Kupfer und Gold nicht sicher (etwa 3 von 4 Treffern richtig)
+        if (dev.teizen.client.compat.Mc.exact().startsWith("26.4"))
+            dev.teizen.client.util.Chat.info("OreSim auf 26.4: Kupfer und Gold können falsch liegen (Test: ca. 75 % richtig). Eisen, Lapis und Redstone stimmten im Test.");
     }
 
     /** Gehört der Block zu den gewählten Erzen? (auch für XRay/AutoMine) */
