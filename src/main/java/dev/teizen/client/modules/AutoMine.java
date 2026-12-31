@@ -1062,7 +1062,10 @@ public final class AutoMine extends Module {
             return true;
         }
         // auf ~gleicher Höhe, aber eine Wand dazwischen -> die Wand wegbauen statt stehen zu bleiben
-        if (horiz > 0.8 && Math.abs(it.y - me.y) < 1.2) {
+        // Auch bei kleinem Abstand: liegt der Drop in der Nachbarspalte TIEFER (Lücke), muss man dort hinein können – steht im Nachbarfeld
+        // auf Fuß- oder Kopfhöhe ein Block (z. B. Erde), passt man nicht hinein und kam bisher nie an den Drop (Log: horiz 0,43-0,46).
+        boolean needStepIn = horiz > 0.3 && it.y < me.y - 0.45 && me.y - it.y <= 3.2;
+        if ((horiz > 0.8 && Math.abs(it.y - me.y) < 1.2) || needStepIn) {
             BlockPos wall = frontBlock(dx, dz);
             if (wall != null && !MinePath.passable(mc.level, wall) && Breaker.canBreak(wall) && safeToDig(wall)) {
                 releaseKeys();
