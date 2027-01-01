@@ -392,6 +392,17 @@ public final class AutoMine extends Module {
                 MinePath.forbid = null;
             }
             index = 0;
+            // Leerer Weg = vom Blockmittelpunkt aus schon in Reichweite. Steht man am Rand des Blocks, reicht die echte Augenposition
+            // aber manchmal nicht (Brücke: 4,5 Blöcke) -> erst zur Blockmitte laufen, statt "kein sicherer Weg" zu melden.
+            if (path != null && path.isEmpty() && !Breaker.inReach(target)) {
+                BlockPos here = mc.player.blockPosition();
+                Vec3 mid = Vec3.atBottomCenterOf(here);
+                if (mc.player.position().distanceToSqr(mid) > 0.04) {
+                    path = new java.util.ArrayList<>(List.of(new MinePath.Step(here, MinePath.Kind.WALK, List.of(here, here.above()), null)));
+                    follow();
+                    return;
+                }
+            }
             if (path == null || path.isEmpty()) {
                 // nahes Erz nicht gleich aufgeben (z.B. gerade erst eine Brücke gebaut, Block noch nicht beim Client) -> nochmal probieren
                 failed.merge(target, target.distSqr(mc.player.blockPosition()) < 100 ? 1 : 2, Integer::sum);
