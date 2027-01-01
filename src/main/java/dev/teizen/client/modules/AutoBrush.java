@@ -200,6 +200,16 @@ public final class AutoBrush extends Module {
                 MinePath.forbid = old;
             }
             index = 0;
+            // Leerer Weg = vom Blockmittelpunkt aus in Reichweite, die echte Augenposition am Blockrand reicht evtl. nicht
+            // -> erst zur Blockmitte laufen, statt das Ziel zu überspringen
+            if (path != null && path.isEmpty() && !Breaker.inReach(target)) {
+                Vec3 mid = Vec3.atBottomCenterOf(feet);
+                if (mc.player.position().distanceToSqr(mid) > 0.04) {
+                    path = new ArrayList<>(List.of(new MinePath.Step(feet, MinePath.Kind.WALK, List.of(feet, feet.above()), null)));
+                    follow();
+                    return;
+                }
+            }
             if (path == null || path.isEmpty()) {
                 skip.put(target, mc.player.tickCount);
                 target = null;
