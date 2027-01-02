@@ -1,0 +1,6 @@
+typer gestartet (DISPLAY=:99)
+xdotool version 3.20160805.1
+02:38:39 tippe 'abc' in Fenster ''
+02:38:39 fertig (exit 0)
+02:38:41 tippe 'velo' in Fenster ''
+02:38:42 fertig (exit 0)
