@@ -3007,10 +3007,19 @@ final class Round13Tests {
                     if (bp != null) dev.teizen.client.core.Profiles.delete(bp.name());
                 } catch (Throwable ex2) { log("Profil Einstellungen-Test Fehler: " + ex2); }
                 log("Profil Rückgängig mit Einstellungen=" + setBack + ", Import ohne Unbekanntes=" + impClean);
+                boolean cfgOk = false;
+                try {
+                    dev.teizen.client.core.Config.save();
+                    java.nio.file.Path cf = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("teizenclient.json");
+                    boolean noTmp = !java.nio.file.Files.exists(cf.resolveSibling("teizenclient.json.tmp"));
+                    var parsed = dev.teizen.client.core.Config.parse(java.nio.file.Files.readString(cf));
+                    cfgOk = noTmp && parsed != null && parsed.has("funktionen") && parsed.has("profile");
+                    log("Config speichern: Hilfsdatei weg=" + noTmp + ", Datei lesbar=" + (parsed != null));
+                } catch (Throwable ex3) { log("Config-Test Fehler: " + ex3); }
                 boolean share = imp != null && imp.modules().size() == 3;
                 result("Profil-Menü: speichern=" + yes(saved) + ", umbenennen=" + yes(ren) + ", laden genau=" + yes(exact) + ", rückgängig=" + yes(undo) + ", teilen=" + yes(share) + ", jetzige rein=" + yes(addCur) + ", leeres Profil=" + yes(emptyOk)
-                        + ", Rückgängig mit Einstellungen=" + yes(setBack) + ", Import ohne Unbekanntes=" + yes(impClean)
-                        + " " + ok(saved && ren && exact && undo && share && addCur && emptyOk && setBack && impClean));
+                        + ", Rückgängig mit Einstellungen=" + yes(setBack) + ", Import ohne Unbekanntes=" + yes(impClean) + ", Config sicher gespeichert=" + yes(cfgOk)
+                        + " " + ok(saved && ren && exact && undo && share && addCur && emptyOk && setBack && impClean && cfgOk));
                 if (imp != null) dev.teizen.client.core.Profiles.delete(imp.name());
                 get(Radar.class).setEnabled(false);
                 mc.gui.setScreen(new dev.teizen.client.gui.ProfilesScreen(null));

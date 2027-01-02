@@ -35,9 +35,20 @@ public final class Config {
     /** Standard-Einstellungen (vor dem Laden der Datei gemerkt) – für "Zurücksetzen". */
     public static JsonObject DEFAULTS;
 
-    public static void save() {
+    /**
+     * Erst in eine Hilfsdatei schreiben, dann austauschen: bricht das Spiel mitten im Speichern ab (Absturz, Prozess beendet),
+     * bleibt die alte Datei ganz statt halb geschrieben zu sein. Nur ein Speichern gleichzeitig.
+     */
+    public static synchronized void save() {
         try {
-            Files.writeString(file(), GSON.toJson(toJson()), StandardCharsets.UTF_8);
+            Path f = file();
+            Path tmp = f.resolveSibling("teizenclient.json.tmp");
+            Files.writeString(tmp, GSON.toJson(toJson()), StandardCharsets.UTF_8);
+            try {
+                Files.move(tmp, f, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            } catch (java.nio.file.AtomicMoveNotSupportedException ex) {
+                Files.move(tmp, f, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
         } catch (Exception e) {
             TeizenClient.LOG.warn("Config konnte nicht gespeichert werden", e);
         }
