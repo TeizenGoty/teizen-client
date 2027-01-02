@@ -121,6 +121,18 @@ public final class Profiles {
         Chat.ok("Profil §f" + p.name() + "§a an – " + n + " Cheats dazu eingeschaltet.");
     }
 
+    /** Einstellungen, die ein An/Aus-Profil geändert hat, wieder zurücksetzen. */
+    private static void restoreOldSettings(ModuleManager mm) {
+        for (Map.Entry<String, Map<String, String>> e : oldSettings.entrySet()) {
+            Module m = mm.byName(e.getKey());
+            if (m == null) continue;
+            for (Map.Entry<String, String> s : e.getValue().entrySet()) {
+                Setting st = m.setting(s.getKey());
+                if (st != null) set(st, s.getValue());
+            }
+        }
+    }
+
     /** Aktives Profil aus: eingeschaltete Cheats aus, alte Einstellungen zurück. */
     public static void off(boolean say) {
         if (active == null) { if (say) Chat.info("Kein Profil an."); return; }
@@ -193,6 +205,8 @@ public final class Profiles {
     /** Vorheriger Zustand für "Rückgängig": welche Cheats an waren. */
     private static List<String> undoState;
     private static String undoActive;
+    /** Einstellungen von vor dem Laden (nur wenn das Profil "mit Einstellungen" geladen wurde) – für "Rückgängig". */
+    private static Map<String, Map<String, String>> undoSettings;
 
     /** Wird vom Laden nie ausgeschaltet. */
     private static boolean keep(Module m) {
@@ -211,8 +225,10 @@ public final class Profiles {
         List<String> before = new ArrayList<>();
         for (Module m : mm.all()) if (m.isEnabled()) before.add(m.name);
         String beforeActive = active;
+        restoreOldSettings(mm); // war vorher ein An/Aus-Profil aktiv: dessen geänderte Einstellungen zurück, nicht hängen lassen
         turnedOn.clear();
         oldSettings.clear();
+        Map<String, Map<String, String>> savedSettings = new HashMap<>();
         Set<String> want = new LinkedHashSet<>();
         for (String mn : p.modules()) { Module m = mm.byName(mn); if (m != null) want.add(m.name); }
         int off = 0, on = 0;
@@ -224,17 +240,30 @@ public final class Profiles {
             if (m == null || !ModuleManager.shown(m)) continue;
             if (p.withSettings) {
                 Map<String, String> st = p.settings().get(m.name);
-                if (st != null) for (Map.Entry<String, String> e : st.entrySet()) { Setting s = m.setting(e.getKey()); if (s != null) set(s, e.getValue()); }
+                if (st != null) {
+                    Map<String, String> old = new HashMap<>();
+                    for (Map.Entry<String, String> e : st.entrySet()) {
+                        Setting s = m.setting(e.getKey());
+                        if (s == null) continue;
+                        old.put(e.getKey(), value(s));
+                        set(s, e.getValue());
+                    }
+                    if (!old.isEmpty()) savedSettings.put(m.name, old);
+                }
             }
             if (!m.isEnabled()) { m.setEnabled(true); if (m.isEnabled()) on++; }
         }
+        int nowOn = 0;
+        for (String mn : want) { Module m = mm.byName(mn); if (m != null && m.isEnabled()) nowOn++; }
+        int missing = want.size() - nowOn;
         undoState = before;
         undoActive = beforeActive;
+        undoSettings = savedSettings.isEmpty() ? null : savedSettings;
         active = p.name();
         p.uses++;
         p.lastUsed = System.currentTimeMillis();
         Config.save();
-        Chat.ok("Profil §f" + p.name() + "§a geladen – " + want.size() + " Cheats an" + (off > 0 ? ", " + off + " andere aus" : "") + (p.withSettings ? " (mit Einstellungen)" : "") + ".");
+        Chat.ok("Profil §f" + p.name() + "§a geladen – " + nowOn + " Cheats an" + (off > 0 ? ", " + off + " andere aus" : "") + (missing > 0 ? ", " + missing + " nicht verfügbar" : "") + (p.withSettings ? " (mit Einstellungen)" : "") + ".");
     }
 
     public static boolean canUndo() { return undoState != null; }
@@ -246,11 +275,20 @@ public final class Profiles {
         Set<String> want = new LinkedHashSet<>(undoState);
         for (Module m : mm.all()) if (m.isEnabled() && !want.contains(m.name) && !keep(m)) m.setEnabled(false);
         for (String mn : want) { Module m = mm.byName(mn); if (m != null && !m.isEnabled()) m.setEnabled(true); }
+        boolean settingsBack = undoSettings != null;
+        if (undoSettings != null) {
+            for (Map.Entry<String, Map<String, String>> e : undoSettings.entrySet()) {
+                Module m = mm.byName(e.getKey());
+                if (m == null) continue;
+                for (Map.Entry<String, String> v : e.getValue().entrySet()) { Setting st = m.setting(v.getKey()); if (st != null) set(st, v.getValue()); }
+            }
+        }
         active = undoActive;
         undoState = null;
         undoActive = null;
+        undoSettings = null;
         Config.save();
-        Chat.ok("Rückgängig – Cheats wie vorher.");
+        Chat.ok("Rückgängig – Cheats" + (settingsBack ? " und Einstellungen" : "") + " wie vorher.");
     }
 
     /** Alle Cheats aus (außer Notaus). */
@@ -265,6 +303,7 @@ public final class Profiles {
         }
         undoState = before;
         undoActive = active;
+        undoSettings = null;
         active = null;
         Config.save();
         return n;
@@ -376,10 +415,23 @@ public final class Profiles {
             JsonObject o = com.google.gson.JsonParser.parseString(json).getAsJsonObject();
             Profile p = parse(o);
             String nn = freeName(validName(p.name()) ? p.name() : "Import");
-            Profile c = new Profile(nn, p.modules(), p.settings(), false);
+            // Unbekannte Cheat-Namen (Tippfehler, anderer Client) nicht übernehmen
+            ModuleManager mm = TeizenClient.modules();
+            List<String> known = new ArrayList<>();
+            Map<String, Map<String, String>> knownSet = new LinkedHashMap<>();
+            for (String mn : p.modules()) {
+                Module m = mm.byName(mn);
+                if (m == null) continue;
+                known.add(m.name);
+                Map<String, String> st = p.settings().get(mn);
+                if (st != null) knownSet.put(m.name, st);
+            }
+            Profile c = new Profile(nn, known, knownSet, false);
             c.color = p.color; c.withSettings = p.withSettings;
             ALL.put(key(nn), c);
             Config.save();
+            int dropped = p.modules().size() - known.size();
+            if (dropped > 0) Chat.info("Import: " + dropped + " unbekannte(r) Cheat(s) ignoriert.");
             return c;
         } catch (RuntimeException e) {
             return null;

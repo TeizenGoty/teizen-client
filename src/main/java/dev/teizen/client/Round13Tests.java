@@ -2982,9 +2982,35 @@ final class Round13Tests {
                 get(Radar.class).setEnabled(true);
                 boolean addCur = tp != null && dev.teizen.client.core.Profiles.addCurrent(tp) >= 1 && tp.modules().stream().anyMatch(n -> n.equalsIgnoreCase("Radar"));
                 log("Profil jetzige rein: " + addCur);
+                // Rückgängig stellt auch Einstellungen wieder her (Profil "mit Einstellungen"); Import wirft Unbekanntes raus
+                boolean setBack = false, impClean = false;
+                try {
+                    var zm = get(Zoom.class);
+                    var zs = zm.setting("Faktor");
+                    String zname = zs == null ? null : "Faktor";
+                    if (zs == null) for (var e : zm.settings.entrySet()) if (e.getValue().type == dev.teizen.client.core.Setting.Type.NUMBER) { zs = e.getValue(); zname = e.getKey(); break; }
+                    if (tp != null && zs != null) {
+                        double orig = zs.num();
+                        tp.withSettings = true;
+                        tp.settings().computeIfAbsent("Zoom", k -> new java.util.LinkedHashMap<>()).put(zname, Double.toString(orig > 55.0 ? 45.0 : 70.0));
+                        dev.teizen.client.core.Profiles.load("Test Lade Platz");
+                        boolean changed = Math.abs(zs.num() - orig) > 0.01;
+                        dev.teizen.client.core.Profiles.undo();
+                        setBack = changed && Math.abs(zs.num() - orig) < 0.01;
+                        log("Profil Rückgängig Einstellung: " + zname + " orig=" + orig + " geändert=" + changed + " danach=" + zs.num());
+                        tp.withSettings = false;
+                    }
+                    String bad = "TEIZEN-PROFIL:" + java.util.Base64.getEncoder().encodeToString(
+                            "{\"name\":\"Test Import Bad\",\"cheats\":[\"Zoom\",\"GibtsNicht\"]}".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    var bp = dev.teizen.client.core.Profiles.importText(bad);
+                    impClean = bp != null && bp.modules().size() == 1 && bp.modules().get(0).equals("Zoom");
+                    if (bp != null) dev.teizen.client.core.Profiles.delete(bp.name());
+                } catch (Throwable ex2) { log("Profil Einstellungen-Test Fehler: " + ex2); }
+                log("Profil Rückgängig mit Einstellungen=" + setBack + ", Import ohne Unbekanntes=" + impClean);
                 boolean share = imp != null && imp.modules().size() == 3;
                 result("Profil-Menü: speichern=" + yes(saved) + ", umbenennen=" + yes(ren) + ", laden genau=" + yes(exact) + ", rückgängig=" + yes(undo) + ", teilen=" + yes(share) + ", jetzige rein=" + yes(addCur) + ", leeres Profil=" + yes(emptyOk)
-                        + " " + ok(saved && ren && exact && undo && share && addCur && emptyOk));
+                        + ", Rückgängig mit Einstellungen=" + yes(setBack) + ", Import ohne Unbekanntes=" + yes(impClean)
+                        + " " + ok(saved && ren && exact && undo && share && addCur && emptyOk && setBack && impClean));
                 if (imp != null) dev.teizen.client.core.Profiles.delete(imp.name());
                 get(Radar.class).setEnabled(false);
                 mc.gui.setScreen(new dev.teizen.client.gui.ProfilesScreen(null));
